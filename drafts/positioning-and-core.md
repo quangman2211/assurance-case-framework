@@ -95,8 +95,7 @@ Liệt kê theo kiến thức sẵn có; riêng Problem Frames và ADD đã tra 
 | `templates/solution-space.md`, ADR | Thêm cột nguồn |
 
 **Phép kiểm mới trong `checks/`:**
-- K ô ① có địa chỉ đoạn và `kiem_doan` khớp.
-- K ô ③ có người nói và ngày; quá hạn thì vàng.
+- ~~K ô ① có nguồn; K ô ③ có người nói và ngày~~: xong, SR-19. Còn: `kiem_doan` không chạy được ở CI (cần bộ não); ô ③ quá hạn thì vàng chưa làm.
 - Mỗi R và BP có gốc trỏ vào "Lựa chọn của tôi".
 - Bản đồ khoảng trống không chứa đáp án hay lời khuyên.
 - SR đổi mà không có R hoặc BP mới thì báo (cổng ②/④).

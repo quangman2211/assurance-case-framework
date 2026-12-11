@@ -57,6 +57,9 @@ checks = ["checks/src/bin/guard/main.rs#check_root_names"]
 [SR-18]
 checks = ["checks/src/trace.rs#sr18"]
 
+[SR-19]
+checks = ["checks/src/quadrant.rs#sr19"]
+
 # Fitness function của các architecture characteristic (SR-12, C-15).
 
 [AC-1]
