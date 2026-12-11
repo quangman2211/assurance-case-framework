@@ -38,7 +38,7 @@ const PROTECTION: &[(&str, &str)] = &[
 
 /// Các job của `.github/workflows/checks.yml` phải là check bắt buộc (SR-1). Thiếu một
 /// job ở đây thì job đó đỏ mà PR vẫn merge được.
-const REQUIRED_CHECKS: &[&str] = &["unit-tests", "guard", "proof1"];
+const REQUIRED_CHECKS: &[&str] = &["unit-tests", "guard", "proof1", "mutants"];
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -352,7 +352,7 @@ mod tests {
 
     #[test]
     fn bao_ve_nhanh() {
-        let good = r#"{"required_status_checks": {"strict": true, "contexts": ["unit-tests", "guard", "proof1"]}, "enforce_admins": true, "required_pull_request_reviews": {"require_code_owner_reviews": true, "dismiss_stale_reviews": true}, "allow_force_pushes": false, "allow_deletions": false}"#;
+        let good = r#"{"required_status_checks": {"strict": true, "contexts": ["unit-tests", "guard", "proof1", "mutants"]}, "enforce_admins": true, "required_pull_request_reviews": {"require_code_owner_reviews": true, "dismiss_stale_reviews": true}, "allow_force_pushes": false, "allow_deletions": false}"#;
         assert!(check_protection(good).is_empty());
         let bad = good.replace("\"enforce_admins\": true", "\"enforce_admins\": false");
         assert_eq!(check_protection(&bad).len(), 1);
