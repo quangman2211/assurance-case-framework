@@ -61,9 +61,12 @@ Môi trường hôm nay, khi chưa có phần mềm hoặc bất kể phần m�
 - Con số hiện trạng ("hôm nay có 71.015 tệp"). Ghi kèm ngày ở Quy trình hôm nay; chỉ thành K khi chuỗi chứng minh cần, dưới dạng quy luật ("số tệp lớn hơn sức đọc của một phiên agent").
 - Quy luật chuỗi chứng minh cần nhưng đang sai. Không ghi như thể đúng. Ghi vào Unknowns (mục 11): hoặc thu hẹp R, hoặc thêm một máy khác làm cho nó đúng. Chủ dự án chọn.
 
-| ID | Domain knowledge | Evidence | Verified by, date | Used by R | Re-verification |
-|---|---|---|---|---|---|
-| K-1 | Khi … thì … | MS-…; đo; tra kèm địa chỉ nguồn | | R-… | theo dõi khi chạy thật / kiểm lại khi … đổi |
+| ID | Domain knowledge | Quadrant | Evidence | Verified by, date | Used by R | Re-verification |
+|---|---|---|---|---|---|---|
+| K-1 | Khi … thì … | ① | MS-…; đo; tra kèm địa chỉ đoạn trong bộ não | | R-… | theo dõi khi chạy thật / kiểm lại khi … đổi |
+| K-2 | Khi … thì … | ③ | chủ dự án nói, ngày … | chủ dự án, ngày … | R-… | hỏi lại khi … đổi |
+
+Cột Quadrant (README mục Choices: four quadrants, C-52): ① là sự thật công khai, Evidence phải có địa chỉ đoạn đã qua `kiem_doan` hoặc một phép đo; ③ là sự thật riêng, Evidence là "chủ dự án nói" kèm ngày. Bộ não không có nguồn cho một điều thì nó là riêng (C-54).
 
 Một K không dùng cho R nào thì máy báo vàng: có thể là lịch sử ghi nhầm chỗ.
 
@@ -130,4 +133,12 @@ Chia miền bài toán thành miền con và xếp loại. Đây vẫn là phân
 
 ## 11. Unknowns
 
-Điều khách chưa nói. Mỗi dòng ghi ai sẽ trả lời.
+Điều khách chưa nói. Mỗi dòng ghi ai sẽ trả lời. Đây cũng là bản đồ khoảng trống của mô hình 4 ô: mỗi dòng ghi thuộc ô nào và vì sao.
+
+| Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |
+|---|---|---|---|
+| … | ④ | chạm R-…, BP-…, rủi ro, ngân sách, kế hoạch, gu; hoặc làm đổi Specification | chủ dự án |
+| … | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
+| … | ① | bộ não có nguồn, chưa tra | agent |
+
+Dòng ô ④ không có cột đáp án hay lời khuyên: phương án và lời khuyên ghi ở `choices.md` khi hỏi (C-34).
