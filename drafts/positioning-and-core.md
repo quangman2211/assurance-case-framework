@@ -89,7 +89,7 @@ Hình bốn chủ đề (README) là bảng khi đã điền đủ. Hình vòng 
 
 ## 5. Cách thiết kế có thể cắm vào
 
-Liệt kê theo kiến thức sẵn có, chưa tra nguyên văn.
+Liệt kê theo kiến thức sẵn có; riêng Problem Frames và ADD đã tra (xem dưới bảng).
 
 | Cột | Cách thiết kế hợp |
 |---|---|
@@ -97,18 +97,21 @@ Liệt kê theo kiến thức sẵn có, chưa tra nguyên văn.
 | Specification | Design by Contract (Meyer), quality attribute scenario của Attribute-Driven Design (SEI) |
 | Design | DDD (bounded context, aggregate), OOAD, functional domain modeling, information hiding (Parnas), hexagonal hoặc clean architecture |
 
-Đáng tra trước: Problem Frames (cùng tác giả với Zave–Jackson) và ADD (nối đặc tính kiến trúc với quyết định).
+Đã tra trong bộ não (12/12/2026; mỗi câu trích đã qua `kiem_doan`, khớp từng chữ):
+
+- **Problem Frames.** Kho không có sách gốc của Jackson (2001); chỉ có nguồn thứ cấp. Graham tóm Jackson: "He defines a problem frame as a structure consisting of principal parts and a solution task." (`isbn-9780470775639` mục 67, đoạn 1). Graham cũng nhận xét problem frame "describe not a solution but a suitable approach to finding a solution" (cùng sách, mục 69, đoạn 2). Hợp với cột Problem space: miền, hiện tượng chung giữa các miền, và yêu cầu, giống bảng PH và K của mẫu. Muốn đưa vào mẫu như nguồn chính thì cần sách gốc (tải về phải xin phép).
+- **ADD.** Bass và cộng sự: "In architectural design, we turn decisions about architectural drivers into structures" (`isbn-9780136885979` mục 266, đoạn 1). Cùng mục: driver gồm ASR, chức năng, ràng buộc, mối quan tâm kiến trúc và mục đích thiết kế; ADD chạy theo vòng (round) gồm các bước 1–7, bước 2–7 lặp. Hợp với cột Design: architecture characteristics và decisions của mẫu là driver và quyết định của ADD.
+
+Đưa hai cách này vào mẫu hay không vẫn chờ chủ dự án chốt mục 2 và 3.
 
 ## 6. Việc còn mở
 
 | Việc | Ai |
 |---|---|
 | Chốt định vị ở mục 2 và lõi ở mục 3 | Chủ dự án |
-| Viết bộ kiểm cho Proof 1: R chưa có lập luận, lập luận dùng K chưa kiểm, dòng không có gốc | Agent |
-| Sửa bảng K của ví dụ bộ não theo hướng dẫn mới: ghi quy luật, không ghi lịch sử | Agent |
 | R-2 của bộ não: thu hẹp, hay thêm hook ép agent gửi kiểm trích dẫn | Chủ dự án |
-| Tra nguyên văn Problem Frames và ADD trước khi đưa vào mẫu | Agent |
-| Tra trùng tên trước khi công bố | Agent |
+| Giữ tên hay không (kết quả tra ở `drafts/name-check.md`) | Chủ dự án |
+| Đưa Problem Frames, ADD vào mẫu (đã tra, mục 5) | Chủ dự án |
 | Điền solution space cho ví dụ bộ não | Agent |
 | Chốt các điểm ở mục 7.7 (ô ④, hồ sơ bối cảnh, hook) | Chủ dự án |
 | Nếu chốt mục 7: thêm ba mẫu mới, cột Ô và Nguồn cho bảng K, các phép kiểm mới | Agent |

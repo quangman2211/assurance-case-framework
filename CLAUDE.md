@@ -86,15 +86,16 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
 ## Việc còn mở
 
 Chủ dự án quyết:
+- Giữ tên "Assurance Case Framework" hay không: agent đã tra, kết quả ở `drafts/name-check.md`.
 - Chốt định vị (nháp mục 2), lõi (mục 3) và việc ghép 4 ô (mục 7).
 - Bốn điểm ở mục 7.7 của nháp:
   1. Ở ô ④ agent được đưa gì.
   2. Hồ sơ bối cảnh có nạp vào bộ não không.
   3. Câu "công khai hay riêng" dựa vào bộ não hay vào phán đoán của agent.
   4. Có dùng hook chặn agent ghi vào tệp lựa chọn không.
+- Đưa Problem Frames và ADD vào mẫu: agent đã tra, kết quả ở nháp mục 5.
 - R-2 của bộ não: thu hẹp lại, hay thêm hook ép agent kiểm trích dẫn.
 
 Agent làm, sau khi được chốt:
 - Điền solution space cho ví dụ bộ não.
-- Tra nguyên văn Problem Frames và ADD trước khi đưa vào mẫu.
-- Tra xem tên đã có ai dùng chưa (GSN, SACM) trước khi công bố.
+
