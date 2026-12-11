@@ -71,6 +71,7 @@ Chỉ chủ dự án được sửa tệp này. Agent không tự thêm, sửa h
 | C-22 | Giữ nguyên đăng nhập `gh` của `quangman2211` trên máy chạy agent | design constraint | lựa chọn của chủ dự án; chưa truy về dòng nào ở problem space | gỡ token của chủ dự án khỏi môi trường agent; agent chạy dưới user Windows riêng; giữ nguyên | gỡ khỏi môi trường agent | chủ dự án | 11/12/2026 |
 | C-23 | Bật cổng merge cho repo bằng cách để repo public | design constraint | K-8; R-2 | để repo public; nâng GitHub Pro | để repo public | chủ dự án | 11/12/2026 |
 | C-24 | Commit trong repo dùng email noreply của GitHub, không dùng email cá nhân; lịch sử đã viết lại theo email này | design constraint | C-23 | đổi email rồi viết lại lịch sử; giữ email cá nhân | đổi trước khi công khai | chủ dự án | 11/12/2026 |
+| C-25 | Chủ dự án chỉ phải duyệt PR chạm `choices.md`, `problem-space.md`, `.github/`. Bỏ `CLAUDE.md` và `vocabulary.md` khỏi CODEOWNERS | design constraint | BP-1; R-2; lý do của chủ dự án: duyệt mọi PR tốn thời gian | giữ 5 nhóm tệp; thu hẹp còn 3 nhóm; cho agent tự duyệt (phải đổi R-2) | giữ 5 nhóm tệp | chủ dự án | 11/12/2026 |
 
 ## Not yet chosen
 

@@ -10,7 +10,7 @@ Phần Specification không nói framework là CLI, app hay MCP, cũng không nh
 | Design | Bên trong framework | Chỉ Proof 2 | Agent, theo các design constraint trong `choices.md` |
 
 **Từ dùng trong phần này:**
-- **Mục được bảo vệ:** những gì thuộc BP-1, gồm `choices.md`; các mục Goal, Objective, Requirement, Business Policy và prefLabel trong `problem-space.md`; danh sách architecture characteristics đã chốt.
+- **Mục được bảo vệ:** những gì thuộc BP-1, gồm `choices.md`; các mục Goal, Objective, Requirement, Business Policy và prefLabel trong `problem-space.md`; danh sách architecture characteristics đã chốt. Ở mức tệp, CODEOWNERS khoá `choices.md`, `problem-space.md` và `.github/` (C-25)
 - **Chỗ chung:** nhánh chính của repo, nơi mọi thay đổi phải đi vào qua merge (PH-4).
 - **Đỏ:** framework báo một check không đạt, kèm lý do (PH-8).
 
@@ -87,6 +87,7 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 | KL-6 | Không hứa xoá nợ có trước; chỉ hứa không thêm nợ mới | R-8 | C-16 |
 | KL-7 | Cold read (SR-15) không tất định: cùng code có thể lúc đạt, lúc không | R-9 | K-1 |
 | KL-8 | Token `gh` của chủ dự án vẫn ở trên máy chạy agent, nên agent đổi sang được danh tính chủ dự án và tự duyệt, vượt được SR-2. Chỉ chặn được bằng chặn lệnh đổi tài khoản ở máy, mà chặn ở máy thì bỏ qua được | R-2 | C-22; K-2; K-7 |
+| KL-9 | Agent tự sửa được `CLAUDE.md` và `vocabulary.md` mà không cần chủ dự án duyệt, nên tự nới được quy tắc làm việc và thuật ngữ. Hai tệp này không thuộc BP-1 | R-2 | C-25 |
 
 # Design: bên trong máy
 
