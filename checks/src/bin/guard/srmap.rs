@@ -13,10 +13,8 @@ pub const SR_MAP: &str = "checks/sr-map.toml";
 pub fn parse(text: &str) -> BTreeMap<String, BTreeSet<String>> {
     let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut cur: Option<String> = None;
+    // Dòng chú thích và dòng trống không bắt đầu bằng `[` hay `checks`, nên tự bị bỏ qua.
     for line in text.lines().map(str::trim) {
-        if line.starts_with('#') || line.is_empty() {
-            continue;
-        }
         if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
             cur = Some(name.trim().to_string());
             out.entry(name.trim().to_string()).or_default();
