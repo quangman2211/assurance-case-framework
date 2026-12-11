@@ -198,7 +198,7 @@ Các nguồn dưới đây đọc nguyên văn qua bộ não ngày 11/12/2026, t
 | Ba mức yêu cầu của Sommerville | `isbn-9781000593815` mục 23 |
 | Assurance case: claim, argument, evidence | `isbn-9781439862551` mục 226, 229 |
 | Early solution ideas, rationale | `oreilly-0735622671` mục 126; `isbn-9781394152742` mục 104 |
-| schema.org (`ChooseAction`, `Recommendation`, `DefinedTerm`, `isBasedOn`) | schema.org, tra ngày 11/12/2026 |
+| schema.org (`ChooseAction`, `Recommendation`, `DefinedTerm`, `isBasedOn`) | https://schema.org/ChooseAction: "The act of expressing a preference from a set of options or a large or unbounded set of choices/options."; https://schema.org/Recommendation: "Recommendation is a type of Review that suggests or proposes something as the best option or best course of action."; https://schema.org/DefinedTerm: "A word, name, acronym, phrase, etc. with a formal definition."; https://schema.org/isBasedOn: "A resource from which this work is derived or from which it is a modification or adaptation."; tra ngày 11/12/2026 |
 
 Bản gốc đã tải và đọc ngày 11/12/2026: xem `sources.md`.
 

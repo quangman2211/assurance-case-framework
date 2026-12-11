@@ -63,7 +63,7 @@ Môi trường hôm nay, khi chưa có phần mềm hoặc bất kể phần m�
 
 | ID | Domain knowledge | Evidence | Verified by, date | Used by R | Re-verification |
 |---|---|---|---|---|---|
-| K-1 | Khi … thì … | MS-…, đo, tra | | R-… | theo dõi khi chạy thật / kiểm lại khi … đổi |
+| K-1 | Khi … thì … | MS-…; đo; tra kèm địa chỉ nguồn | | R-… | theo dõi khi chạy thật / kiểm lại khi … đổi |
 
 Một K không dùng cho R nào thì máy báo vàng: có thể là lịch sử ghi nhầm chỗ.
 

@@ -61,7 +61,7 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 
 | ID | Framework phải | Phenomena | Trace | Check |
 |---|---|---|---|---|
-| SR-16 | Trên mọi bảng trong các tệp `.md` của repo, trừ `drafts/`: báo đỏ khi một dòng có ô ghi đúng từ "tra" (không tính "chưa tra") mà trong cả dòng không có địa chỉ nguồn kiểm được: địa chỉ trong kho (`isbn-…` hay `oreilly-…` kèm mục), hoặc URL kèm câu trích nguyên văn (BP-4). Dòng có "chưa tra" thì đánh dấu, và đỏ nếu mã của dòng (hay thuật ngữ, với Glossary) chưa có ở cột Codes của Unknowns. Báo đỏ hoặc khi một câu trích nguyên văn không khớp từng chữ với nguồn | PH-6, PH-8 | R-6; BP-4; C-9, C-40 | bước 7 |
+| SR-16 | Trên mọi bảng trong các tệp `.md` của repo, trừ `drafts/`: trừ bảng Unknowns: báo đỏ khi một dòng có ô ghi đúng từ "tra" (là một mục riêng trong ô, có thể kèm ngày; không tính "chưa tra" và chữ "tra" trong câu văn) mà trong cả dòng không có địa chỉ nguồn kiểm được: địa chỉ trong kho (`isbn-…` hay `oreilly-…` kèm mục), hoặc URL kèm câu trích nguyên văn (BP-4). Dòng có "chưa tra" thì đánh dấu, và đỏ nếu mã của dòng (hay thuật ngữ, với Glossary) chưa có ở cột Codes của Unknowns. Báo đỏ hoặc khi một câu trích nguyên văn không khớp từng chữ với nguồn | PH-6, PH-8 | R-6; BP-4; C-9, C-40 | bước 7 |
 
 ### Argument: S, K ⊢ R
 
