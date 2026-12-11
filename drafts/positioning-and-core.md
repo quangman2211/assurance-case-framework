@@ -80,7 +80,7 @@ Liệt kê theo kiến thức sẵn có; riêng Problem Frames và ADD đã tra 
 ![Vòng đời khi ghép mô hình 4 ô và bộ não](../figures/lifecycle-four-quadrants.svg)
 
 **Vòng đời:**
-- Thêm cổng 4 ô ở các bước 1, 2, 4, 6, 8.
+- ~~Thêm cổng 4 ô ở các bước 1, 2, 4, 6, 8~~: xong, README mục Lifecycle.
 - Thêm bước 2b: chủ dự án nghiên cứu bằng bộ não rồi viết "Lựa chọn của tôi". Bước này không chặn các lát khác.
 - Bước 3 đổi từ "duyệt R agent viết" sang "R lấy từ lựa chọn chủ dự án đã viết". Như vậy bỏ được điểm duyệt cuối cùng, cũng là chỗ dễ mắc automation bias nhất.
 
