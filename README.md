@@ -165,14 +165,16 @@ Hình đặt chín bước lên ba cột: problem space, Specification (lời h�
 | 3. Confirm | Chủ dự án | Xác nhận R, chốt rủi ro, trả lời câu A/B trong Unknowns | `problem-space.md`, `choices.md` |
 | 4. Specification | Agent | Viết phần Specification của `templates/solution-space.md`: system requirements, bảng S, K ⊢ R, known limitations | `solution-space.md` phần Specification |
 | 5. Proof 1 | Máy | Kiểm mỗi R có đủ lời hứa cộng K không | |
-| 6. Cold read | Agent mới | Đọc hai tầng, chạm dữ liệu thật, rồi chỉ nêu điều làm đổi kết quả ở problem space. Quy ước không vào tài liệu mà thành check | |
-| 7. Red checks | Agent | Viết competency questions, lời hứa và đặc tính thành check trước khi có mã. Check đỏ thì dừng, không chỉnh đề | `checks/` |
+| 6. Cold read | Agent mới | Đọc hai tầng, chạm dữ liệu thật, rồi chỉ nêu điều làm đổi kết quả ở problem space. Quy ước không vào tài liệu mà thành check. **Xong khi** mỗi điểm có một trạng thái: đã sửa; đã ghi vào Unknowns (có mã và người giữ); hoặc đã ghi thành KL. Điểm làm sai một dòng "đạt" hay đổi điều chặn merge thì phải sửa. **Khi sửa:** sửa ít nhất, không thêm SR hay luật mới trừ khi chủ dự án vừa chọn; một phiên mới chỉ đọc lại phần vừa đổi (C-44) | `drafts/` |
+| 7. Red checks | Agent | Viết bộ kiểm Proof 1 trước (C-44). Rồi viết competency questions, lời hứa và đặc tính thành check trước khi có mã. Check đỏ thì dừng, không chỉnh đề. Check đỏ nằm trên nhánh và merge cùng code khi xanh (SR-1) | `checks/` |
 | 8. Design and code | Agent | Viết phần Design (architecture characteristics, bounded contexts, decisions, design constraints), rồi viết mã | `solution-space.md` phần Design, `src/` |
 | 9. Proof 2 | Máy | Các check trong `checks/` chạy xanh | |
 
 Ba vòng quay lại, cả ba đều về problem space:
 - **Từ bước 5, chuỗi đứt:** một R thiếu mắt xích, hoặc cần một K đang sai. Agent ghi vào Unknowns rồi hỏi chủ dự án (xem mục Who edits what).
 - **Từ bước 6, còn mơ hồ:** agent sửa problem space cho rõ.
+
+**Khi nào hỏi chủ dự án (C-45, theo BP-3, BP-4):** trước khi hỏi, agent xét từng điểm. Phải đổi một điều BP-1 liệt kê thì luôn hỏi, dù suy ra được. Ghi lại đúng chữ một điều chủ dự án đã chọn (có dòng C) không tính là đổi. Ngoài hai trường hợp đó: suy ra được từ R, BP, K hay dòng C đã có thì agent tự sửa, ghi mã làm căn cứ; là cách làm bên trong (ô ②) thì agent tự quyết, ghi vào Design. Hai dòng đã có mâu thuẫn mà không suy ra được dòng nào thắng thì hỏi.
 - **Từ bước 8, bất ngờ về thế giới:** agent thêm K kèm evidence rồi chạy lại Proof 1. Nếu điều bất ngờ chỉ là cách làm bên trong thì sửa phần Design, không quay lại.
 
 Lựa chọn của chủ dự án có thể đến ở bất kỳ bước nào. Khi đó xử lý theo mục Early solution ideas.

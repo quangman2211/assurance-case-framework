@@ -1,9 +1,17 @@
 # Solution space: Design
 
-Bên trong máy. Phần Specification ở `specification.md` (C-27).
-
-Chưa viết. Làm ở bước 8, sau khi chủ dự án chọn hình thái sản phẩm (CLI, app, MCP, hay kết hợp), từ các phương án thoả phần Specification.
+Bên trong máy. Phần Specification ở `specification.md` (C-27). Agent quyết (ô ②), theo các design constraint trong `choices.md`; mỗi quyết định ghi căn cứ. Phần còn lại của Design viết ở bước 8; hình thái sản phẩm đã chọn ở C-43.
 
 Architecture characteristics nằm ở `architecture-characteristics.md` (AC-1 tới AC-3), tách khỏi tệp này vì thuộc BP-1 và cần CODEOWNERS khoá.
 
-Design constraint đã có trong `choices.md`: C-7, C-8, C-10, C-11, C-13, C-15 tới C-18, C-20.
+Design constraint đã có trong `choices.md`: C-7, C-8, C-10, C-11, C-13, C-15 tới C-18, C-20, C-39, C-43.
+
+## Decisions
+
+| ID | Decision | Rationale | Date |
+|---|---|---|---|
+| D-1 | Crate Rust (C-28, C-43) đặt trong `checks/`, không thêm tên mới ở gốc repo | C-35: tên ở gốc là tên công khai; đặt bên trong thì không cần đổi `.github/public-names.txt` | 11/12/2026 |
+| D-2 | Bước 7 và bước 8 của một lát đi chung một nhánh; check đỏ được commit trên nhánh, merge cùng code khi xanh | SR-1 chặn merge khi còn check tất định đỏ; README bước 7 | 11/12/2026 |
+| D-3 | Thay đổi trỏ về dòng C bằng dòng cuối commit `Choice: C-n` | SR-4 cần chỗ trỏ máy đọc được; quy ước | 11/12/2026 |
+| D-4 | Miễn SR-7 (tệp cấu hình công cụ, C-38): `.gitignore`, `.github/`, `Cargo.toml`, `Cargo.lock`, tệp cấu hình formatter và linter. `figures/*.svg` truy qua tài liệu nhúng hình. `examples/` truy về G-2 qua README của từng ví dụ | C-38. `CLAUDE.md` không miễn: nó chứa quy tắc làm việc, phải truy được | 11/12/2026 |
+| D-5 | Lớp giữ của `checks/` (C-41): bảng ánh xạ SR → check và code ở `checks/sr-map.toml`; cấu hình mutation testing ở `checks/mutants.toml`; các check của R-2 trong `checks/guard/`. Khoá trong CODEOWNERS ngay, trước khi có tệp | C-41; SR-2 xét theo CODEOWNERS nên tên phải có trước | 11/12/2026 |

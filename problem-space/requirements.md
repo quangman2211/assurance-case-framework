@@ -21,7 +21,7 @@ Problem space gồm hai tệp, tách theo người sửa (C-27):
 
 ## 1. Ends
 
-**Vision:** agent làm phần mềm mà chủ dự án không cần soát (CLAUDE.md; tên framework chốt ngày 11/12/2026).
+**Vision:** agent làm phần mềm mà chủ dự án không cần soát (CLAUDE.md). Tên sản phẩm: Assurance Case Framework (chủ dự án chốt ngày 11/12/2026; tên công khai, C-35).
 
 | ID | Goal | Attributed to, date |
 |---|---|---|
