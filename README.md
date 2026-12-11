@@ -122,8 +122,12 @@ Bảng bốn chủ đề và cách tách hai loại thứ tự là suy luận gh
 
 ```
 du-an/
-  problem-space.md     một tệp cho tới khi phải tách
-  solution-space.md    một tệp cho tới khi phải tách
+  problem-space.md     một tệp cho tới khi phải tách; tách thì thành thư mục:
+    requirements.md      phần chủ dự án đổi (Ends, BP, R, Scope, Glossary)
+    domain-knowledge.md  phần agent thêm (K, PH, scenario, Unknowns)
+  solution-space.md    một tệp cho tới khi phải tách; tách thì thành thư mục:
+    specification.md
+    design.md
   choices.md           lựa chọn của chủ dự án; chỉ chủ dự án sửa
   checks/              check: ca thật, đặc tính, quy ước
   src/
@@ -139,6 +143,7 @@ Giống tách module trong code.
 2. Ở solution space: tách khi một thuật ngữ mang hai nghĩa. Mỗi nghĩa là một bounded context, mỗi context một tệp có ubiquitous language riêng: `solution-space/<context>.md`.
 3. Ở cả hai tầng: tách khi một mục phức tạp tới mức có thuật ngữ con riêng. Tệp chính giữ một dòng tóm tắt và đường dẫn.
 4. Không tách theo loại tài liệu (thuật ngữ riêng, quyết định riêng, tính năng riêng), vì một khái niệm sẽ bị rải ra nhiều nơi.
+5. Tách khi hai phần của một tệp có người sửa khác nhau, hoặc được giao đọc riêng. CODEOWNERS khoá theo tệp, và agent đọc theo tệp: lời giao "chỉ đọc mục X" thì agent vẫn đọc được phần còn lại. Ranh giới tệp phải trùng ranh giới quyền sửa và ranh giới đọc.
 
 ## Terminology rules
 

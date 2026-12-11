@@ -1,0 +1,10 @@
+# Tệp agent cold read được đọc (C-27). Mỗi dòng một mẫu glob, tính từ gốc repo.
+README.md
+vocabulary.md
+choices.md
+architecture-characteristics.md
+problem-space/requirements.md
+problem-space/domain-knowledge.md
+solution-space/specification.md
+.github/CODEOWNERS
+.github/branch-protection.json
