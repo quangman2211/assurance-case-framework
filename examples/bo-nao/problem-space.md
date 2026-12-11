@@ -8,30 +8,30 @@ Nguồn viết tắt: M1 = `docs/1-muc-tieu-va-boi-canh.md`; M2 = `docs/2-dong-n
 
 **Vision:** "để agent khi ra quyết định sẽ có nguồn dữ liệu để tra cứu" (M1).
 
-| Mã | Goal | Ai nói, khi nào |
+| ID | Goal | Attributed to, date |
 |---|---|---|
 | G-1 | "Bộ não tra cứu và trả lời được thắc mắc của anh" | chủ dự án, M1 |
 | G-2 | Giữ lại điều nảy ra trong phiên (để sau) | chủ dự án, M1 |
 | G-3 | Biết việc đã làm ở dự án khác (để sau) | chủ dự án, M1 |
 | G-5 | Bán bộ khung cho người khác (để sau) | chủ dự án, M1 |
 
-| Mã | Objective | Phục vụ Goal | Hạn | Tiêu chí đo | Mức khách đã gật | Hôm nay |
+| ID | Objective | Goal | Deadline | Measure | Target | Baseline |
 |---|---|---|---|---|---|---|
 | O-1 | Trả lời đúng thắc mắc thật, kèm đúng chỗ trích | G-1 | **chưa có** | Trên 50 thắc mắc (TM): số câu đúng; kèm số lần chủ dự án phải tự chỉ đích danh nguồn | ít nhất 80% | 03/12/2026: 1 lần chỉ đích danh, sau khoảng 62 phút |
 | O-2 | Trích không sai chữ | G-1 | **chưa có** | Số chỗ trích sai chữ; agent khác kiểm, chủ dự án không chấm tay | 0 trên 50 chỗ trích liên tiếp | 02/12/2026: 31 trên 32 khớp |
 
 Theo BMM, Objective phải có hạn. Cả hai đang thiếu hạn: đưa vào mục 11.
 
-## 2. Influencers và Assessments
+## 2. Influencers and Assessments
 
-| Mã | Influencer | Trong / ngoài | Loại | Ai nhận ra, khi nào |
+| ID | Influencer | Internal / External | Category (BMM) | Attributed to, date |
 |---|---|---|---|---|
-| IF-1 | Đọc lý thuyết một khái niệm, sai 1-2 chữ là nghĩa đã khác | ngoài | Environment | chủ dự án, M1 |
-| IF-2 | Kho sách của chủ dự án là epub dựng lại từ trang O'Reilly, tiếng Anh; một phần có bản dịch | trong | Resource | M2 |
-| IF-3 | Agent chuyển epub sang markdown không theo chuẩn nào, nên rơi bảng và hình | ngoài | Technology | chủ dự án, M1 |
-| IF-4 | Có API xếp lại bên ngoài (DeepInfra) | ngoài | Supplier | phiên chính, 11/12/2026 |
+| IF-1 | Đọc lý thuyết một khái niệm, sai 1-2 chữ là nghĩa đã khác | external | Environment | chủ dự án, M1 |
+| IF-2 | Kho sách của chủ dự án là epub dựng lại từ trang O'Reilly, tiếng Anh; một phần có bản dịch | internal | Resource | M2 |
+| IF-3 | Agent chuyển epub sang markdown không theo chuẩn nào, nên rơi bảng và hình | external | Technology | chủ dự án, M1 |
+| IF-4 | Có API xếp lại bên ngoài (DeepInfra) | external | Supplier | phiên chính, 11/12/2026 |
 
-| Mã | Đánh giá | Lên Ends nào | Phán đoán | Potential Impact | Ai đánh giá, khi nào |
+| ID | Influencer | Affects Ends | Judgment | Potential Impact | Attributed to, date |
 |---|---|---|---|---|---|
 | AS-1 | IF-1 | O-2 | Một chữ sai trong đoạn trích làm hỏng câu trả lời | Risk | chủ dự án, M1 |
 | AS-2 | IF-3 | O-1 | Bảng, hình rơi thì thắc mắc cần bảng không trả lời được | Risk | chủ dự án, M1 |
@@ -40,7 +40,7 @@ Theo BMM, Objective phải có hạn. Cả hai đang thiếu hạn: đưa vào m
 
 ## 3. Business Policies
 
-| Mã | Business Policy | Ai đặt, khi nào |
+| ID | Business Policy | Attributed to, date |
 |---|---|---|
 | BP-1 | Chủ dự án không ghi sổ, không chấm tay | chủ dự án, M1 |
 | BP-2 | Sách chủ dự án mua, chỉ dùng nội bộ | chủ dự án, M1 |
@@ -49,14 +49,14 @@ Theo BMM, Objective phải có hạn. Cả hai đang thiếu hạn: đưa vào m
 
 ## 4. Domain knowledge
 
-**Ai làm:** chủ dự án, một người, làm việc 100% cùng agent (GC 47).
+**Actors:** chủ dự án, một người, làm việc 100% cùng agent (GC 47).
 
-**Quy trình hôm nay, khi cần kiến thức:**
+**As-is process, khi cần kiến thức:**
 1. Chủ dự án tự mở sách, chép đoạn, dán vào prompt.
 2. Agent tra 13 quyển bản dịch markdown trong `sach/` bằng đọc tệp và tìm chữ.
 3. Agent vào Drive, chọn sách theo tên thư mục, tải về, tự chuyển sang markdown; lần sau làm lại từ đầu.
 
-| Mã | Sự thật về môi trường | Đã kiểm là đúng bởi, khi nào |
+| ID | Domain knowledge | Verified by, date |
 |---|---|---|
 | K-1 | Script lưu từng chương O'Reilly thành MHTML, dựng thành epub, đẩy lên Drive `Ebook-Goc` | M2 |
 | K-2 | Ngày 06/12/2026: 71.015 tệp epub, 782 GiB; 305 quyển có bản dịch | agent đếm, M2 |
@@ -67,16 +67,16 @@ Theo BMM, Objective phải có hạn. Cả hai đang thiếu hạn: đưa vào m
 
 ## 5. Phenomena
 
-| Mã | Hiện tượng | Loại |
+| ID | Phenomenon | Control |
 |---|---|---|
-| PH-1 | Chủ dự án nảy ra một thắc mắc | môi trường điều khiển, phần mềm không thấy |
-| PH-2 | Thắc mắc được gõ thành câu hỏi gửi đi | môi trường điều khiển, phần mềm thấy |
-| PH-3 | Đoạn sách trả về kèm chỗ trích | phần mềm điều khiển |
-| PH-4 | Chủ dự án đọc đoạn và dùng được hay không | môi trường điều khiển, phần mềm không thấy |
-| PH-5 | Epub có mặt trên Drive `Ebook-Goc` | môi trường điều khiển, phần mềm thấy (khi có quyền) |
-| PH-6 | Một agent ghi một câu mang chỗ trích | môi trường điều khiển, phần mềm thấy (khi được gửi kiểm) |
+| PH-1 | Chủ dự án nảy ra một thắc mắc | environment-controlled, hidden |
+| PH-2 | Thắc mắc được gõ thành câu hỏi gửi đi | environment-controlled, shared |
+| PH-3 | Đoạn sách trả về kèm chỗ trích | machine-controlled |
+| PH-4 | Chủ dự án đọc đoạn và dùng được hay không | environment-controlled, hidden |
+| PH-5 | Epub có mặt trên Drive `Ebook-Goc` | environment-controlled, shared (khi có quyền) |
+| PH-6 | Một agent ghi một câu mang chỗ trích | environment-controlled, shared (khi được gửi kiểm) |
 
-| Hiện tượng | Cần gì từ chủ dự án | Đã có chưa |
+| Phenomenon | Needed from owner | Available |
 |---|---|---|
 | PH-5 | Đường dẫn Drive, quyền đọc, cài rclone, chỉ chỗ tệp cấu hình, bấm cấp quyền Google | Có (lần thử 11/12/2026) |
 | PH-5 | Đồng ý dung lượng mỗi lần tải sách | Hỏi theo từng lần |
@@ -84,7 +84,7 @@ Theo BMM, Objective phải có hạn. Cả hai đang thiếu hạn: đưa vào m
 
 ## 6. Requirements
 
-| Mã | Khi có phần mềm thì | Khách đã xác nhận, khi nào |
+| ID | Requirement | Confirmed by, date |
 |---|---|---|
 | R-1 | Chủ dự án không còn phải tự mở sách, chép đoạn, dán vào prompt | M1 |
 | R-2 | Đoạn nào mang chỗ trích thì khớp từng chữ với sách | M1 |
@@ -92,9 +92,9 @@ Theo BMM, Objective phải có hạn. Cả hai đang thiếu hạn: đưa vào m
 | R-4 | Chủ dự án không phải chỉ đích danh quyển cần | M1 |
 | R-5 | Sách không có thì chủ dự án được báo là không có, không nhận đoạn lạc đề | KC câu 25, chưa có lời chủ dự án nói thẳng |
 
-## 7. Motivating scenarios và competency questions
+## 7. Motivating scenarios and competency questions
 
-| Mã | Chuyện thật | Lời giải khách mong |
+| ID | Scenario (date, source) | Expected solution |
 |---|---|---|
 | MS-1 | 01/12/2026, phiên 31390682: "use case hay user story nó khác nhau cái gì. Vì sao phải chọn 1 trong 2" | Đoạn nguyên văn từ Wiegers, chương 8 hoặc chương 20 |
 | MS-2 | 02/12/2026, phiên 7f09bec1: "Miền BC Miền con khác gì nhau" | Đoạn nguyên văn từ *Learning DDD* chương 3, Millett, hoặc *Implementing DDD* chương 2 |
@@ -102,7 +102,7 @@ Theo BMM, Objective phải có hạn. Cả hai đang thiếu hạn: đưa vào m
 | MS-4 | 02/12/2026: câu ghi là nguyên văn mà không có trong sách (K-4) | Không khớp từng chữ thì không mang chỗ trích |
 | MS-5 | 03/12/2026: tải 43 quyển, sau 62 phút mới ra Wiegers (K-5) | Ra quyển Wiegers mà không ai chỉ; bảng còn |
 
-| Mã | Từ scenario | Câu hỏi | Đầu vào | Kết quả đúng | Tầng | Ai xác nhận |
+| ID | Scenario | Question | Input | Expected answer | Tier | Confirmed by |
 |---|---|---|---|---|---|---|
 | CQ-1 | MS-5 | Quyển nào trong kho bàn chủ đề này? | "software requirements" | Có Wiegers *Software Requirements* | 1 | chưa có |
 | CQ-2 | MS-1 | Đoạn nào trả lời thắc mắc này? | "Use case và user story khác nhau ở chỗ nào, và khi nào nên dùng cái nào?" | Wiegers chương 8 "Use cases and user stories" hoặc chương 20 | 2 (dùng CQ-1) | KC câu 11, chủ dự án duyệt |
@@ -117,7 +117,7 @@ Theo BMM, Objective phải có hạn. Cả hai đang thiếu hạn: đưa vào m
 
 ## 9. Glossary
 
-| Nhãn chính | Tên khác | Designation | Ví dụ | Nguồn |
+| prefLabel | altLabel | definition (designation) | example | Source |
 |---|---|---|---|---|
 | thắc mắc | câu hỏi; information need (IR) | Điều chủ dự án cần biết để làm việc, rộng hơn chữ gõ vào ô tìm | MS-1 | lời khách; tên IR theo *Relevant Search* mục 1.3.1 |
 | đoạn nguyên văn | nguyên văn; passage (IR) | Chữ chép từ sách, khớp từng chữ | | lời khách |
@@ -133,9 +133,9 @@ Theo BMM, Objective phải có hạn. Cả hai đang thiếu hạn: đưa vào m
 
 Chưa chép sang. Bản hiện có: `docs/3-mien-con.md` của bo-nao-phan-mem (SD-1 tới SD-8). Khi chép phải bỏ phần nói về lời giải, chỉ giữ miền con, loại và lý do.
 
-## 11. Chưa biết
+## 11. Unknowns
 
-| Điều chưa biết | Ai trả lời |
+| Unknown (TBD/TBR) | Answered by |
 |---|---|
 | Hạn của O-1 và O-2 | chủ dự án |
 | "Trả lời thắc mắc" khác "đưa đoạn nguyên văn kèm chỗ trích" thế nào | chủ dự án |
