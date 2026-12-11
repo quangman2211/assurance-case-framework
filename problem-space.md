@@ -7,7 +7,7 @@ Viết ở bước 2, ngày 11/12/2026, từ:
 - các dòng loại `Goal` và `Business Policy` trong `choices.md`;
 - README, CLAUDE.md, `drafts/positioning-and-core.md`.
 
-Mọi R ở mục 6 **chưa được xác nhận**. Chủ dự án xác nhận ở bước 3.
+R ở mục 6 được chủ dự án xác nhận ở bước 3, ngày 11/12/2026.
 
 Nguồn viết tắt:
 - **P** = phiên làm việc ngày 11/12/2026 với chủ dự án;
@@ -70,15 +70,15 @@ Chưa có Objective nào. Theo BMM, Objective phải có hạn và đo được.
 3. Chủ dự án kiểm bằng chạy thử, hỏi lại agent, hoặc nhờ agent khác soát (IF-6).
 4. Không có bước nào máy kiểm xem phần mềm có đúng ý chủ dự án không.
 
-| ID | Domain knowledge | Evidence | Verified by, date | Used by R |
-|---|---|---|---|---|
-| K-1 | Agent không tất định: cùng một yêu cầu, có lần agent bỏ qua bước kiểm được dặn | tra | *Building the Agentic Software Factory*, `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2, R-3 |
-| K-2 | Agent chạy bằng tài khoản và khoá của người dùng thì làm được mọi việc người dùng làm được, kể cả việc dùng làm dấu duyệt | lộ ra khi hỏi vì sao cho C-8 | **chưa kiểm** | R-2 |
-| K-3 | Chủ dự án thường có sẵn ý giải pháp từ sớm, trước khi problem space xong | MS-2; tra | *More About Software Requirements*, `oreilly-0735622671` mục 126, agent tra 11/12/2026 | R-1 |
-| K-4 | Không có bối cảnh riêng của chủ dự án thì mô hình ngôn ngữ không chọn đúng đánh đổi kiến trúc; nó liệt kê đánh đổi được | tra | `isbn-9781098175504` mục 215, agent tra 11/12/2026 | R-3 |
-| K-5 | Chủ dự án không đọc lại tài liệu hay code agent viết | chủ dự án, README mục Bài toán | chủ dự án nói | R-1 |
-| K-6 | Người được đưa một đề xuất trông hợp lý thường gật mà không kiểm (automation bias) | 4Ô (hiện tượng 4); N mục 7.3 | **chưa tra** | R-3 |
-| K-7 | Phép kiểm gắn vào git ở máy người làm thì bỏ qua được, và không chạy nếu chưa cài | tra | `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2 |
+| ID | Domain knowledge | Evidence | Verified by, date | Used by R | Re-verification |
+|---|---|---|---|---|---|
+| K-1 | Agent không tất định: cùng một yêu cầu, có lần agent bỏ qua bước kiểm được dặn | tra | *Building the Agentic Software Factory*, `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2, R-3 | kiểm lại khi đổi model hay phiên bản agent; theo dõi nhật ký phiên (số lần bỏ bước kiểm) |
+| K-2 | Agent chạy bằng tài khoản và khoá của người dùng thì làm được mọi việc người dùng làm được, kể cả việc dùng làm dấu duyệt | lộ ra khi hỏi vì sao cho C-8 | **chưa kiểm** | R-2 | đo khi có tài khoản riêng cho agent; kiểm lại khi đổi quyền trên GitHub |
+| K-3 | Chủ dự án thường có sẵn ý giải pháp từ sớm, trước khi problem space xong | MS-2; tra | *More About Software Requirements*, `oreilly-0735622671` mục 126, agent tra 11/12/2026 | R-1 | theo dõi `choices.md`: số design constraint đến trước bước 3 |
+| K-4 | Không có bối cảnh riêng của chủ dự án thì mô hình ngôn ngữ không chọn đúng đánh đổi kiến trúc; nó liệt kê đánh đổi được | tra | `isbn-9781098175504` mục 215, agent tra 11/12/2026 | R-3 | kiểm lại khi đổi model |
+| K-5 | Chủ dự án không đọc lại tài liệu hay code agent viết | chủ dự án, README mục Bài toán | chủ dự án nói | R-1 | chủ dự án báo khi thói quen đổi |
+| K-6 | Người được đưa một đề xuất trông hợp lý thường gật mà không kiểm (automation bias) | 4Ô (hiện tượng 4); N mục 7.3 | **chưa tra** | R-3 | theo dõi `choices.md`: tỉ lệ lựa chọn trùng `Recommendation` |
+| K-7 | Phép kiểm gắn vào git ở máy người làm thì bỏ qua được, và không chạy nếu chưa cài | tra | `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2 | kiểm lại khi đổi công cụ hook hay CI |
 
 ## 5. Phenomena
 
@@ -101,17 +101,19 @@ Chưa có Objective nào. Theo BMM, Objective phải có hạn và đo được.
 
 ## 6. Requirements
 
-Nói bằng hiện tượng ở mục 5. Chưa dòng nào được xác nhận.
+Nói bằng hiện tượng ở mục 5. R-1 là claim trên cùng; các R còn lại là claim con chứng cho nó.
 
 | ID | Requirement | Confirmed by, date |
 |---|---|---|
-| R-1 | Chủ dự án tin được phần mềm agent làm ra đúng điều mình muốn, mà không đọc lại tài liệu hay code | chưa |
-| R-2 | Điều thuộc BP-1 không bị đổi nếu chủ dự án không tự đổi hay không duyệt (PH-2, PH-5) | chưa |
-| R-3 | Agent không tự quyết điều thuộc BP-1. Khi cần quyết, chủ dự án được hỏi kèm phương án, đánh đổi, lời khuyên (PH-7) | chưa |
-| R-4 | Code, test, tài liệu không còn truy được về một R còn hiệu lực thì không nằm lại | chưa |
-| R-5 | Codebase tuân thủ đặc tính kiến trúc đã chốt, không có nợ kỹ thuật, không có anti-pattern, và đọc vào hiểu mục đích mà không cần comment (PH-9) | chưa; lời chủ dự án, P |
-| R-6 | Mỗi điều agent coi là kiến thức công khai đều có nguồn, và câu dẫn khớp từng chữ với nguồn (PH-6) | chưa |
-| R-7 | Người lạ, với agent loại nào cũng được, áp dụng được cho dự án mới và dự án đã có code | chưa |
+| R-1 | Chủ dự án tin được phần mềm agent làm ra đúng điều mình muốn, mà không đọc lại tài liệu hay code | chủ dự án, 11/12/2026 |
+| R-2 | Điều thuộc BP-1 không bị đổi nếu chủ dự án không tự đổi hay không duyệt (PH-2, PH-5) | chủ dự án, 11/12/2026 |
+| R-3 | Agent không tự quyết điều thuộc BP-1. Khi cần quyết, chủ dự án được hỏi kèm phương án, đánh đổi, lời khuyên (PH-7) | chủ dự án, 11/12/2026 |
+| R-4 | Code, test, tài liệu không còn truy được về một R còn hiệu lực thì không nằm lại | chủ dự án, 11/12/2026 |
+| R-5 | Codebase tuân thủ các architecture characteristics đã chốt | chủ dự án, 11/12/2026 (tách từ R-5 cũ) |
+| R-6 | Mỗi điều agent coi là kiến thức công khai đều có nguồn, và câu dẫn khớp từng chữ với nguồn (PH-6) | chủ dự án, 11/12/2026 |
+| R-7 | Người lạ, với agent loại nào cũng được, áp dụng được cho dự án mới và dự án đã có code | chủ dự án, 11/12/2026; làm sau vòng đầu (xem Scope) |
+| R-8 | Codebase không có nợ kỹ thuật và không có anti-pattern | chủ dự án, 11/12/2026 (tách từ R-5 cũ) |
+| R-9 | Đọc code vào hiểu được mục đích mà không cần comment (PH-9) | chủ dự án, 11/12/2026 (tách từ R-5 cũ) |
 
 ## 7. Motivating scenarios and competency questions
 
@@ -132,8 +134,8 @@ Nói bằng hiện tượng ở mục 5. Chưa dòng nào được xác nhận.
 
 ## 8. Scope
 
-- **In scope:** giữ quyền quyết của chủ dự án; chỉ ra R chưa có lập luận và thứ không có gốc; kiến thức công khai phải có nguồn; dùng được cho dự án mới, dự án cũ và nhiều loại agent.
-- **Out of scope:** chưa có. Đưa vào mục 11.
+- **In scope (vòng đầu):** chủ dự án dùng, với Claude Code, cho chính dự án này. Giữ quyền quyết của chủ dự án; chỉ ra R chưa có lập luận và thứ không có gốc; kiến thức công khai phải có nguồn.
+- **Out of scope (vòng đầu, làm sau):** người lạ dùng, các loại agent khác, dự án đã có code (R-7). Chủ dự án chốt ngày 11/12/2026.
 
 ## 9. Glossary
 
@@ -166,8 +168,9 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 |---|---|
 | Objective: đo G-1 tới G-4 bằng gì, mức nào, hạn nào | chủ dự án |
 | Người dùng ngoài (G-2) là ai: lập trình viên một mình, đội, người không biết code | chủ dự án |
-| Out of scope gồm những gì | chủ dự án |
-| R-5 đo thế nào: "không có nợ kỹ thuật, không có anti-pattern, đọc vào hiểu mục đích" | chủ dự án chọn; agent đưa phương án kèm nguồn |
+| Out of scope ngoài R-7 còn gồm gì | chủ dự án |
+| R-5: những architecture characteristics nào được chốt, và đánh đổi giữa chúng (cách đo đã chọn ở C-15) | chủ dự án chọn; agent đưa phương án kèm nguồn |
+| R-8: luật cụ thể cho từng loại nợ trong C-16 (công cụ lint, danh sách design smell) | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
 | Các quy tắc làm việc trong CLAUDE.md (tiếng Việt, sơ đồ là SVG, dẫn nguồn bộ não, commit khi được yêu cầu) có là Business Policy của sản phẩm, hay chỉ của repo này | chủ dự án |
 | Sự thật riêng của chính dự án này (ô ③): nguồn lực, thời gian, hạ tầng | chủ dự án |
 | K-2: kiểm xem agent chạy bằng tài khoản của người dùng có tự duyệt được thay đổi hay không | agent, đo |

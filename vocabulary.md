@@ -20,6 +20,12 @@ Tên mã (G, R, K…) giữ nguyên trong mọi ngôn ngữ.
 | claim | | ≠ `schema:Claim` | điều cần chứng minh | Điều assurance case phải chứng minh. Ở framework: một R | Knight, như trên; GSN gọi là Goal |
 | argument | | không có | lập luận | Cách suy ra claim từ các claim con và bằng chứng. Ở framework: bảng S, K ⊢ R | Knight, như trên; GSN gọi là Strategy |
 | evidence | | không có | bằng chứng | Thứ chứng cho claim. Ở framework: phép kiểm chạy xanh | Knight, như trên; GSN gọi là Solution |
+| confidence argument | | không có | lập luận về độ tin | Nhánh lập luận riêng, chứng rằng evidence đủ để tin claim. Ở framework: mutation score, cold read | Hawkins 2011, qua `isbn-9780133416169` mục 27 |
+| assurance deficit | | không có | chỗ hở của bảo đảm | Chỗ không có evidence thuyết phục, khiến chưa tin trọn được lập luận | như trên |
+| mutation testing | | không có | kiểm bằng đột biến | Cố tình cài lỗi nhỏ vào code; test không đỏ thì test yếu. Mutation score là tỉ lệ lỗi cài vào bị bắt | Aniche, `isbn-9781633439931` mục 98 |
+| equivalent mutant | | không có | mutant tương đương | Mutant đổi code mà không đổi hành vi, nên không test nào giết được | `isbn-9780128151228` mục 112; Aniche, `isbn-9781633439931` mục 98 |
+| re-verification | | không có | kiểm lại | Kiểm lại một K khi thế giới đổi, để assurance case còn hiệu lực | DEOS, `isbn-9781498736282` mục 30; tên là coined |
+| testing in production | | không có | kiểm khi chạy thật | Kiểm qua ba giai đoạn deploy, release, post release | Sridharan, `isbn-9781492033431` mục 12 |
 | vertical slice | | không có | lát | Một phần việc cắt dọc từ yêu cầu tới code, làm ra đúng một assurance case | *Being Agile*, `isbn-9780133375640` mục 115; *Agile Guide to Business Analysis*, `isbn-9780134191164` mục 96 |
 | Proof 1 | | không có | chứng minh 1 | Kiểm S, K ⊢ R: lời hứa ở cửa cộng quy luật môi trường đủ để R đạt | coined; quan hệ "Env, Spec ⊨ Req" theo Jackson, `isbn-9780128019573` mục 40 |
 | Proof 2 | | không có | chứng minh 2 | Kiểm code thoả S: các phép kiểm trong `checks/` chạy xanh | coined |

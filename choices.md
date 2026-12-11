@@ -52,6 +52,17 @@ Chỉ chủ dự án được sửa tệp này. Agent không tự thêm, sửa h
 |---|---|---|---|---|---|---|---|
 | C-14 | `choices.md` nhận lựa chọn của chủ dự án ở bất kỳ bước nào. Mỗi lựa chọn có cột Type và Rationale. Lựa chọn thuộc phía giải pháp thì agent hỏi "vì sao" tới khi chạm một dòng ở problem space; điều mới lộ ra thì thêm vào problem space; không chạm được dòng nào thì ghi "lựa chọn của chủ dự án" và máy đánh dấu | Business Policy | K-3 | áp dụng; bàn thêm | áp dụng | chủ dự án | 11/12/2026 |
 
+## Measures for requirements
+
+| ID | Choice | Type | Rationale | `actionOption` | `Recommendation` | `agent` | `endTime` |
+|---|---|---|---|---|---|---|---|
+| C-15 | Đo R-5: đặc tính đo được thì có fitness function chạy ở CI, có ngưỡng. Đặc tính chưa có cách đo thì một agent khác soát mỗi lần merge, và đặc tính đó được ghi vào Unknowns | design constraint | R-5; K-1 | fitness function ở CI; agent soát theo danh sách; kết hợp | fitness function ở CI | chủ dự án | 11/12/2026 |
+| C-16 | Đo R-8 bằng danh mục 4 loại nợ: code debt (lint, static analysis), design debt (design smell, vi phạm luật thiết kế), test debt (thiếu test), documentation debt (tài liệu lỗi thời). Ngưỡng: không thêm vi phạm mới | design constraint | R-8 | danh mục 4 loại; chỉ nợ có "lãi" theo lịch sử git; kết hợp | danh mục 4 loại | chủ dự án | 11/12/2026 |
+| C-17 | Đo R-9 bằng hai cách: luật tĩnh (tên lấy từ ubiquitous language, comment chỉ được nói "vì sao") và cold read (agent mới đọc code đã bỏ comment, đoán mục đích từng module, so với SR mà module truy về) | design constraint | R-9; K-1 | kết hợp; chỉ cold read; chỉ luật tĩnh | kết hợp | chủ dự án | 11/12/2026 |
+| C-18 | Kiểm độ mạnh của evidence: mutation testing chạy ở CI cho code thực hiện SR, có ngưỡng mutation score. Mutation score và cold read (C-17) là evidence của confidence argument | design constraint | R-1; K-1 | mutation testing cho code thực hiện SR; cho toàn bộ code; không làm, chỉ coverage | cho code thực hiện SR | chủ dự án | 11/12/2026 |
+| C-19 | Mỗi K có cột Re-verification: K đo được thì theo dõi khi chạy thật (vòng đầu: nhật ký phiên của chủ dự án); K tra từ nguồn thì kiểm lại khi thứ nó nói tới đổi. K kiểm lại mà sai thì Proof 1 đỏ, ghi vào Unknowns và hỏi chủ dự án | Business Policy | R-1; R-2 | mỗi K có cách và lúc kiểm lại; chỉ kiểm lại khi có sự cố; để sau vòng đầu | mỗi K có cách và lúc kiểm lại | chủ dự án | 11/12/2026 |
+| C-20 | Ngưỡng của C-18: trên code mới hoặc vừa sửa có thực hiện SR, không còn mutant sống chưa giải thích. Mỗi mutant sống phải bị giết bằng test mới, hoặc được ghi là mutant tương đương kèm lý do và được một agent khác xác nhận | design constraint | C-18; K-1 | không mutant sống chưa giải thích; số cố định (ví dụ 80%); không giảm so với lần trước | không mutant sống chưa giải thích | chủ dự án | 11/12/2026 |
+
 ## Not yet chosen
 
 - Hình thức sản phẩm: CLI, app, MCP server, hay kết hợp.
@@ -67,4 +78,7 @@ Chỉ chủ dự án được sửa tệp này. Agent không tự thêm, sửa h
 | C-4 (fitness function) | *Building Evolutionary Architectures 2nd*, `isbn-9781492097532` mục 20; *Software Architecture Metrics*, `isbn-9781098112226` mục 26; *Architecture as Code*, `isbn-9798341640368` mục 11, 52, 55 |
 | C-10 | ADR-3, ADR-6 của `bo-nao-phan-mem` |
 | C-12, C-13 | schema.org (`ChooseAction`, `Recommendation`, `Claim`), đặc tả FOAF, tra ngày 11/12/2026; *Designing Semantic Knowledge Graphs*, `isbn-9798868818233` mục 84, 124, 171 |
+| C-20 | *Advances in Computers*, `isbn-9780128151228` mục 112; *Effective Software Testing*, `isbn-9781633439931` mục 98; *Vibe Coding Architecture at Scale*, `isbn-9781808654916` mục 45; *AI-Native Software Engineering*, `oreilly-0642572352530` mục 190 |
+| C-18, C-19 | *Effective Software Testing*, `isbn-9781633439931` mục 98; Hawkins 2011 qua *Cyber-Physical Systems*, `isbn-9780133416169` mục 27; DEOS, *Open Systems Dependability 2nd*, `isbn-9781498736282` mục 30; Sridharan, *Distributed Systems Observability*, `isbn-9781492033431` mục 12 |
+| C-15, C-16, C-17 | *Building Evolutionary Architectures 2nd*, `isbn-9781492097532` mục 20; *Refactoring for Software Design Smells*, `isbn-9780128013977` mục 22; *Software Design in the Age of AI*, `isbn-9780138227814` mục 122; *Clean Code 2nd*, `isbn-9780135398586` mục 40; Evans, *Domain-Driven Design*, `oreilly-0321125215` mục 146 |
 | C-14 | *More About Software Requirements*, `oreilly-0735622671` mục 126; *INCOSE Needs and Requirements Manual*, `isbn-9781394152742` mục 104 |

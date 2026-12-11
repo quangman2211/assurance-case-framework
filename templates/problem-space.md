@@ -61,11 +61,13 @@ Môi trường hôm nay, khi chưa có phần mềm hoặc bất kể phần m�
 - Con số hiện trạng ("hôm nay có 71.015 tệp"). Ghi kèm ngày ở Quy trình hôm nay; chỉ thành K khi chuỗi chứng minh cần, dưới dạng quy luật ("số tệp lớn hơn sức đọc của một phiên agent").
 - Quy luật chuỗi chứng minh cần nhưng đang sai. Không ghi như thể đúng. Ghi vào Unknowns (mục 11): hoặc thu hẹp R, hoặc thêm một máy khác làm cho nó đúng. Chủ dự án chọn.
 
-| ID | Domain knowledge | Evidence | Verified by, date | Used by R |
-|---|---|---|---|---|
-| K-1 | Khi … thì … | MS-…, đo, tra | | R-… |
+| ID | Domain knowledge | Evidence | Verified by, date | Used by R | Re-verification |
+|---|---|---|---|---|---|
+| K-1 | Khi … thì … | MS-…, đo, tra | | R-… | theo dõi khi chạy thật / kiểm lại khi … đổi |
 
 Một K không dùng cho R nào thì máy báo vàng: có thể là lịch sử ghi nhầm chỗ.
+
+Thế giới đổi thì K có thể hết đúng. Cột Re-verification ghi cách và lúc kiểm lại: K đo được thì theo dõi khi chạy thật; K tra từ nguồn thì kiểm lại khi thứ nó nói tới đổi (phiên bản agent, công cụ, quy trình). K kiểm lại mà sai thì Proof 1 đỏ: ghi vào Unknowns, hỏi chủ dự án (DEOS, `isbn-9781498736282` mục 30).
 
 ## 5. Phenomena
 
