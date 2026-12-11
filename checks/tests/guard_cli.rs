@@ -86,3 +86,58 @@ fn hook_va_write() {
     assert_eq!(code, 2);
     assert!(err.contains("Cách dùng"));
 }
+
+#[test]
+fn sr_map_them_va_bo() {
+    let d = repo("srmap", OWNERS);
+    let git = |a: &[&str]| {
+        assert!(Command::new("git")
+            .arg("-C")
+            .arg(&d)
+            .args(a)
+            .output()
+            .unwrap()
+            .status
+            .success())
+    };
+    std::fs::create_dir_all(d.join("checks")).unwrap();
+    std::fs::write(
+        d.join("checks/sr-map.toml"),
+        "[SR-1]\nchecks = [\"a.rs\"]\n",
+    )
+    .unwrap();
+    git(&["-c", "user.email=t@t", "-c", "user.name=t", "add", "-A"]);
+    git(&[
+        "-c",
+        "user.email=t@t",
+        "-c",
+        "user.name=t",
+        "commit",
+        "-qm",
+        "đầu",
+    ]);
+    git(&["branch", "base"]);
+    let root = d.to_str().unwrap();
+    let (code, out, _) = guard(&["sr-map", "base", root], &d, "");
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("sr-map: xanh"));
+    std::fs::write(d.join("checks/sr-map.toml"), "[SR-1]\nchecks = []\n").unwrap();
+    git(&[
+        "-c",
+        "user.email=t@t",
+        "-c",
+        "user.name=t",
+        "commit",
+        "-qam",
+        "bỏ",
+    ]);
+    let (code, out, _) = guard(&["sr-map", "base", root], &d, "");
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("ĐỎ") && out.contains("a.rs"));
+    let (code, _, err) = guard(&["sr-map", "khong-co", root], &d, "");
+    assert_eq!(code, 2);
+    assert!(err.contains("sr-map:"));
+    let (code, _, err) = guard(&["sr-map"], &d, "");
+    assert_eq!(code, 2);
+    assert!(err.contains("Cách dùng"));
+}

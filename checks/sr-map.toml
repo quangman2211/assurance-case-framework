@@ -8,7 +8,7 @@
 checks = [".github/workflows/checks.yml"]
 
 [SR-2]
-checks = ["checks/src/bin/guard/main.rs#check_codeowners", "checks/src/bin/guard/main.rs#check_protection"]
+checks = ["checks/src/bin/guard/main.rs#check_codeowners", "checks/src/bin/guard/main.rs#check_protection", "checks/src/bin/guard/srmap.rs#sr_map"]
 
 [SR-3]
 checks = ["checks/src/bin/guard/main.rs#warning", "checks/src/bin/guard/main.rs#hook", ".claude/settings.json"]
