@@ -72,13 +72,17 @@ Chưa có Objective nào. Theo BMM, Objective phải có hạn và đo được.
 
 | ID | Domain knowledge | Evidence | Verified by, date | Used by R | Re-verification |
 |---|---|---|---|---|---|
-| K-1 | Agent không tất định: cùng một yêu cầu, có lần agent bỏ qua bước kiểm được dặn | tra | *Building the Agentic Software Factory*, `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2, R-3 | kiểm lại khi đổi model hay phiên bản agent; theo dõi nhật ký phiên (số lần bỏ bước kiểm) |
-| K-2 | Agent chạy bằng tài khoản và khoá của người dùng thì làm được mọi việc người dùng làm được, kể cả việc dùng làm dấu duyệt | lộ ra khi hỏi vì sao cho C-8 | **chưa kiểm** | R-2 | đo khi có tài khoản riêng cho agent; kiểm lại khi đổi quyền trên GitHub |
+| K-1 | Agent không tất định: cùng một yêu cầu, có lần agent bỏ qua bước kiểm được dặn | tra | *Building the Agentic Software Factory*, `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2, R-3, R-4, R-9 | kiểm lại khi đổi model hay phiên bản agent; theo dõi nhật ký phiên (số lần bỏ bước kiểm) |
+| K-2 | Agent chạy bằng tài khoản và khoá của người dùng thì làm được mọi việc người dùng làm được, kể cả việc dùng làm dấu duyệt | lộ ra khi hỏi vì sao cho C-8; đo | agent đo 11/12/2026: agent đang chạy bằng tài khoản `quangman2211` của chủ dự án, quyền admin trên repo, và đã commit, push bằng danh tính đó. Máy còn đăng nhập sẵn một tài khoản công ty, agent đổi sang được bằng một lệnh. **Đúng.** Cùng ngày agent chuyển sang bot `quangman-agent` (C-21): quyền push, không admin (đọc lời mời của repo bị từ chối 403); git push dùng tài khoản `gh` đang chọn; commit trong worktree mang tên bot. Hai tài khoản kia vẫn đăng nhập (C-22), nên K-2 vẫn đúng: xem KL-8 | R-2 | đo khi có tài khoản riêng cho agent; kiểm lại khi đổi quyền trên GitHub |
 | K-3 | Chủ dự án thường có sẵn ý giải pháp từ sớm, trước khi problem space xong | MS-2; tra | *More About Software Requirements*, `oreilly-0735622671` mục 126, agent tra 11/12/2026 | R-1 | theo dõi `choices.md`: số design constraint đến trước bước 3 |
 | K-4 | Không có bối cảnh riêng của chủ dự án thì mô hình ngôn ngữ không chọn đúng đánh đổi kiến trúc; nó liệt kê đánh đổi được | tra | `isbn-9781098175504` mục 215, agent tra 11/12/2026 | R-3 | kiểm lại khi đổi model |
 | K-5 | Chủ dự án không đọc lại tài liệu hay code agent viết | chủ dự án, README mục Bài toán | chủ dự án nói | R-1 | chủ dự án báo khi thói quen đổi |
 | K-6 | Người được đưa một đề xuất trông hợp lý thường gật mà không kiểm (automation bias) | 4Ô (hiện tượng 4); N mục 7.3 | **chưa tra** | R-3 | theo dõi `choices.md`: tỉ lệ lựa chọn trùng `Recommendation` |
 | K-7 | Phép kiểm gắn vào git ở máy người làm thì bỏ qua được, và không chạy nếu chưa cài | tra | `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2 | kiểm lại khi đổi công cụ hook hay CI |
+| K-8 | Chỗ chung chỉ nhận thay đổi đi qua cổng merge; chỉ danh tính có quyền quản trị mới vượt được cổng | lộ ra khi viết Argument cho R-2; đo; tra | agent đo 11/12/2026: nhánh `master` không được bảo vệ; repo private trên gói miễn phí không bật được branch protection hay ruleset (GitHub trả 403).. Repo đổi public ngày 11/12/2026 (C-23). Cùng ngày bật bảo vệ `master` theo `.github/branch-protection.json` (áp cả cho admin, cấm force push, tệp trong `.github/CODEOWNERS` cần chủ dự án duyệt); agent thử đẩy thẳng bằng danh tính admin thì bị từ chối (GH006). **Đúng, trừ check bắt buộc:** chưa có check nào được bắt buộc vì `checks/` chưa có mã Kể cả khi có cổng, danh tính có quyền vượt vẫn đi được "cửa hông" (*Cybersecurity & AI Auditing*, `isbn-9781807603717` mục 147) | R-2 | kiểm lại khi đổi quyền hay cấu hình repo |
+| K-9 | Một agent mới, không có comment, đoán đúng mục đích của code thì chủ dự án đọc code đó cũng hiểu | lộ ra khi viết Argument cho R-9 | **chưa kiểm, chưa tra** | R-9 | so lời đoán của cold read với nhận xét của chủ dự án trên vài module |
+| K-10 | Nợ kỹ thuật gồm các loại code debt, design debt, test debt, documentation debt | tra | *Refactoring for Software Design Smells*, `isbn-9780128013977` mục 22, agent tra 11/12/2026. Sách gọi đây là các loại **đã biết**, không nói là đủ | R-8 | kiểm lại khi gặp một dạng nợ không thuộc bốn loại |
+| K-11 | Chủ dự án có kho nguồn tra được nguyên văn và kiểm được câu trích | chủ dự án, P (IF-7) | agent dùng trong phiên 11/12/2026 | R-6 | kiểm lại khi bộ não đổi phiên bản |
 
 ## 5. Phenomena
 
@@ -93,6 +97,7 @@ Chưa có Objective nào. Theo BMM, Objective phải có hạn và đo được.
 | PH-7 | Agent hỏi chủ dự án một câu cần quyết | environment-controlled, shared |
 | PH-8 | Kết quả kiểm được báo ra: đạt hay không, vì sao | machine-controlled |
 | PH-9 | Chủ dự án hiểu, hay không hiểu, mục đích của một phần code khi đọc vào | environment-controlled, hidden |
+| PH-10 | Một lần ghi tệp hay một lần merge bị từ chối | machine-controlled |
 
 | Phenomenon | Needed from owner or user | Available |
 |---|---|---|
@@ -175,6 +180,9 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 | Sự thật riêng của chính dự án này (ô ③): nguồn lực, thời gian, hạ tầng | chủ dự án |
 | K-2: kiểm xem agent chạy bằng tài khoản của người dùng có tự duyệt được thay đổi hay không | agent, đo |
 | K-6: tra nguồn cho automation bias | agent, tra |
+| K-8: thêm check bắt buộc vào bảo vệ nhánh khi `checks/` có mã (SR-1) | agent, bước 7 |
+| C-22 chưa truy về dòng nào ở problem space: vì sao giữ token `gh` của chủ dự án trên máy chạy agent | chủ dự án |
+| K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | chủ dự án nhận xét vài module; agent tra |
 | "owner" có trong bộ từ vựng chuẩn nào không | agent, tra |
 | Kết quả đúng của CQ-1 tới CQ-5 chưa có lời chủ dự án xác nhận | chủ dự án |
 | Bản nháp mục 2 (định vị), mục 3 (lõi) và mục 7 (ghép 4 ô) chưa chốt; problem space này đã dùng một phần mục 7 | chủ dự án |

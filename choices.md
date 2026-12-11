@@ -63,6 +63,15 @@ Chỉ chủ dự án được sửa tệp này. Agent không tự thêm, sửa h
 | C-19 | Mỗi K có cột Re-verification: K đo được thì theo dõi khi chạy thật (vòng đầu: nhật ký phiên của chủ dự án); K tra từ nguồn thì kiểm lại khi thứ nó nói tới đổi. K kiểm lại mà sai thì Proof 1 đỏ, ghi vào Unknowns và hỏi chủ dự án | Business Policy | R-1; R-2 | mỗi K có cách và lúc kiểm lại; chỉ kiểm lại khi có sự cố; để sau vòng đầu | mỗi K có cách và lúc kiểm lại | chủ dự án | 11/12/2026 |
 | C-20 | Ngưỡng của C-18: trên code mới hoặc vừa sửa có thực hiện SR, không còn mutant sống chưa giải thích. Mỗi mutant sống phải bị giết bằng test mới, hoặc được ghi là mutant tương đương kèm lý do và được một agent khác xác nhận | design constraint | C-18; K-1 | không mutant sống chưa giải thích; số cố định (ví dụ 80%); không giảm so với lần trước | không mutant sống chưa giải thích | chủ dự án | 11/12/2026 |
 
+## Agent identity
+
+| ID | Choice | Type | Rationale | `actionOption` | `Recommendation` | `agent` | `endTime` |
+|---|---|---|---|---|---|---|---|
+| C-21 | Agent dùng một machine user riêng: username `quangman-agent`, email riêng của bot (ghi ở cấu hình máy, không ghi vào repo), quyền Write trên repo. Không dùng tài khoản công ty làm bot. Chủ dự án cho sửa dòng này ngày 11/12/2026 để bỏ tên công ty trước khi công khai | design constraint | C-8; K-2; R-2 | machine user; GitHub App; token chia quyền của chủ dự án. Username: `quangman2211-bot`, `quangman-agent`, `acf-agent`. Email: Gmail riêng cho bot; alias email cá nhân | machine user; `quangman2211-bot`; Gmail riêng, không dùng email công ty | chủ dự án | 11/12/2026 |
+| C-22 | Giữ nguyên đăng nhập `gh` của `quangman2211` trên máy chạy agent | design constraint | lựa chọn của chủ dự án; chưa truy về dòng nào ở problem space | gỡ token của chủ dự án khỏi môi trường agent; agent chạy dưới user Windows riêng; giữ nguyên | gỡ khỏi môi trường agent | chủ dự án | 11/12/2026 |
+| C-23 | Bật cổng merge cho repo bằng cách để repo public | design constraint | K-8; R-2 | để repo public; nâng GitHub Pro | để repo public | chủ dự án | 11/12/2026 |
+| C-24 | Commit trong repo dùng email noreply của GitHub, không dùng email cá nhân; lịch sử đã viết lại theo email này | design constraint | C-23 | đổi email rồi viết lại lịch sử; giữ email cá nhân | đổi trước khi công khai | chủ dự án | 11/12/2026 |
+
 ## Not yet chosen
 
 - Hình thức sản phẩm: CLI, app, MCP server, hay kết hợp.
