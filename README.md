@@ -224,6 +224,13 @@ Ba vòng quay lại, cả ba đều về problem space:
 
 Lựa chọn của chủ dự án có thể đến ở bất kỳ bước nào. Khi đó xử lý theo mục Early solution ideas.
 
+**Cổng 4 ô ở các bước 1, 2, 4, 6, 8 (C-52, C-54).** Gặp một điều chưa biết, agent hỏi bộ não trước:
+- bộ não có đoạn nguồn: điều đó là công khai. Sự thật thì agent tra rồi ghi thành K ô ① (SR-19); lựa chọn thì agent tự quyết, ghi vào Design (ô ②);
+- bộ não không có: điều đó là riêng. Agent ghi một dòng Unknowns có ô ③ hoặc ④ và lý do (SR-20), rồi hỏi chủ dự án. Ô ④ thì agent đưa phương án kèm được mất, lời khuyên ghi riêng (C-34);
+- lựa chọn công khai mà làm đổi Specification thì chuyển xuống ô ④ (SR-21 báo khi SR đổi mà không có dòng C).
+
+![Vòng đời khi ghép mô hình 4 ô và bộ não](figures/lifecycle-four-quadrants.svg)
+
 Thời gian thì đi zíc zắc và quay vòng giữa hai phần, nhưng trace chỉ đi một chiều: mỗi dòng bên phải chỉ về một dòng bên trái. Nhờ vậy, khi problem space đổi, máy chỉ ra được các dòng solution space bị ảnh hưởng.
 
 ## Sources

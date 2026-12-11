@@ -128,3 +128,4 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 | owner, actor, user, as-is process, Business | Các thuật ngữ này có prefLabel trong bộ từ vựng chuẩn nào không (Glossary, `vocabulary.md`) | ① | bộ từ vựng chuẩn tra được | agent, tra |
 | IF-9 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | ① | bộ não có nguồn, chưa tra | agent, tra |
 |  | Bao lâu thì một K ô ③ coi là cũ, phải hỏi lại chủ dự án (nháp mục 7.5: "quá hạn thì vàng") | ④ | chạm nhịp hỏi chủ dự án và rủi ro dùng sự thật cũ | chủ dự án |
+|  | Nháp mục 7.5 đề xuất đổi bước 3 thành "R lấy từ lựa chọn chủ dự án đã viết" (bỏ bước duyệt R) và thêm bước 2b (chủ dự án tự nghiên cứu bằng bộ não). C-52 nhận cách ghép ô, chưa nói về hai thay đổi vòng đời này | ④ | chạm vai trò của chủ dự án trong vòng đời | chủ dự án |
