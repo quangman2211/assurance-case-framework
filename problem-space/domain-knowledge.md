@@ -127,7 +127,6 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 | C-22 | C-22 chưa truy về dòng nào ở problem space: vì sao giữ token `gh` của chủ dự án trên máy chạy agent | chủ dự án |
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | chủ dự án nhận xét vài module; agent tra |
 | owner, actor, user, as-is process, Business | Các thuật ngữ này có prefLabel trong bộ từ vựng chuẩn nào không (Glossary, `vocabulary.md`) | agent, tra |
-| choice, recommendation | Trích nguyên văn định nghĩa schema.org cho hai dòng Glossary ở `problem-space/requirements.md` (SR-16, BP-4); câu trích đã có ở README mục Sources | agent, tra |
 | IF-9 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | agent, tra |
 |  | Bản nháp mục 2 (định vị), mục 3 (lõi) và mục 7 (ghép 4 ô) chưa chốt; problem space này đã dùng một phần mục 7 | chủ dự án |
 | AC-1, AC-2, AC-3 | Fitness function của AC-1 tới AC-3 viết ở bước 7 (SR-12) | agent, bước 7 |
