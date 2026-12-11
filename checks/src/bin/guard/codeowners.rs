@@ -1,4 +1,4 @@
-//! Đọc `.github/CODEOWNERS` và tìm ai giữ một đường dẫn.
+//! Đọc `.github/CODEOWNERS` và tìm ai giữ một đường dẫn (AC-1, SR-2).
 //!
 //! GitHub lấy luật khớp **cuối cùng** cho mỗi tệp, nên một dòng thêm ở cuối có thể gỡ
 //! chủ dự án khỏi một tệp đã khoá. Hàm `owners_of` làm đúng như vậy để bắt được kiểu đó.

@@ -1,6 +1,6 @@
 # Vocabulary
 
-Bảng thuật ngữ của framework. Mọi tiêu đề mục, tên cột, tên tệp và từ khoá trong framework dùng **prefLabel** ở đây. Câu chữ nội dung viết bằng tiếng của người dùng; `altLabel` ghi tên theo tiếng đó.
+Bảng thuật ngữ của framework. Mọi tiêu đề mục, tên cột, tên tệp và từ khoá trong framework dùng **prefLabel** ở đây. Câu chữ nội dung viết bằng tiếng của người dùng; `altLabel` ghi tên theo tiếng đó. Dùng thuật ngữ chuẩn để người ngoài đọc hiểu được framework (G-2); quy tắc chọn tên theo C-12.
 
 ## Quy tắc chọn thuật ngữ
 

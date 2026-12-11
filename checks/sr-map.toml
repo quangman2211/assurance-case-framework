@@ -1,0 +1,58 @@
+# Bảng ánh xạ SR → check và code (SR-18, C-41). Tệp khoá: thêm, bớt hay đổi đích phải
+# qua chủ dự án duyệt, nên agent không gỡ được check của một SR mà không ai thấy.
+# Đích: "đường/dẫn" hoặc "đường/dẫn#hàm". SR chưa có check thì để rỗng và ghi Unknowns.
+# Danh sách này cũng là "code thực hiện SR" cho mutation testing (SR-11, C-18).
+
+[SR-1]
+checks = [".github/workflows/checks.yml"]
+
+[SR-2]
+checks = ["checks/src/bin/guard/main.rs#check_codeowners", "checks/src/bin/guard/main.rs#check_protection"]
+
+[SR-3]
+checks = ["checks/src/bin/guard/main.rs#write_warning"]
+
+[SR-4]
+checks = []
+
+[SR-5]
+checks = []
+
+[SR-6]
+checks = ["checks/src/proof1.rs#sr6"]
+
+[SR-7]
+checks = ["checks/src/trace.rs#sr7"]
+
+[SR-8]
+checks = []
+
+[SR-9]
+checks = ["checks/src/proof1.rs#sr9"]
+
+[SR-10]
+checks = ["checks/src/proof1.rs#sr10"]
+
+[SR-11]
+checks = []
+
+[SR-12]
+checks = []
+
+[SR-13]
+checks = []
+
+[SR-14]
+checks = []
+
+[SR-15]
+checks = ["checks/cold_read_scope.py#main"]
+
+[SR-16]
+checks = ["checks/src/sources.rs#sr16"]
+
+[SR-17]
+checks = ["checks/src/bin/guard/main.rs#check_root_names"]
+
+[SR-18]
+checks = ["checks/src/trace.rs#sr18"]
