@@ -63,6 +63,9 @@ checks = ["checks/src/quadrant.rs#sr19"]
 [SR-20]
 checks = ["checks/src/quadrant.rs#sr20"]
 
+[SR-21]
+checks = ["checks/src/sr4.rs#spec_without_choice", "checks/src/sr4.rs#sr4"]
+
 # Fitness function của các architecture characteristic (SR-12, C-15).
 
 [AC-1]

@@ -49,6 +49,7 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 | SR-18 | Báo đỏ khi một SR không có check nào trong bảng ánh xạ SR → check và code, hoặc khi bảng trỏ tới một check không tồn tại | PH-3, PH-8 | R-1; R-4; C-41 | bước 7 |
 | SR-19 | Báo đỏ khi một K không ghi ô của mô hình 4 ô (cột Quadrant), hoặc nguồn không đúng với ô: ô ① cần Evidence có "tra", "đo" hoặc một MS; ô ③ cần "chủ dự án" và một ngày; ô ② và ④ là lựa chọn, không được ghi thành K | PH-8 | R-3; R-6; C-52, C-54 | bước 7 |
 | SR-20 | Báo đỏ khi một dòng Unknowns không ghi ô (cột Quadrant) hay lý do (cột Why this quadrant), hoặc người trả lời không đúng với ô: ô ③ và ④ do chủ dự án, ô ① và ② do agent | PH-8 | R-3; C-52 | bước 7 |
+| SR-21 | Báo (không chặn) khi một thay đổi thêm, đổi hay bỏ một SR mà dòng SR đó không trỏ về lựa chọn C nào và không commit nào có dòng `Choice:`: lời hứa ở cửa đổi thì thuộc ô ④ | PH-8 | R-3; C-52 | bước 7 |
 
 ### Chất lượng codebase
 
@@ -72,7 +73,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | Requirement | System requirements | Domain knowledge | Tình trạng |
 |---|---|---|---|
 | R-2 | SR-1, SR-2, SR-17; SR-3 phụ | K-1 (agent có thể bỏ bước, nên cần cổng ở merge); K-7 (chặn lúc ghi bỏ qua được, nên SR-3 chỉ cảnh báo, C-29); K-2, K-8 (agent không có danh tính chủ dự án thì không tự duyệt được, cũng không vượt được cổng) | đạt: K-2 đúng; K-8 đúng cả phần đẩy thẳng lẫn phần duyệt CODEOWNERS (PR #8 bị từ chối, đo 11/12/2026); agent chạy bằng bot `quangman-agent` (C-21). Giới hạn KL-8, KL-9, KL-12, KL-18 |
-| R-3 | SR-2, SR-4, SR-5, SR-6, SR-19, SR-20 | K-4 (agent liệt kê được đánh đổi dù không chọn đúng được; SR-4 bắt cột Tradeoffs, C-34) | đạt, nếu K-6 coi là giới hạn (KL-5) |
+| R-3 | SR-2, SR-4, SR-5, SR-6, SR-19, SR-20, SR-21 | K-4 (agent liệt kê được đánh đổi dù không chọn đúng được; SR-4 bắt cột Tradeoffs, C-34) | đạt, nếu K-6 coi là giới hạn (KL-5) |
 | R-4 | SR-1, SR-7, SR-8, SR-18 | K-1 | đạt |
 | R-5 | SR-1, SR-12 | K-1 (agent có thể bỏ bước, nên fitness function phải chạy ở CI, không dựa vào agent) | đạt: đã chốt AC-1 tới AC-3 (C-26), SR-12 đòi mỗi đặc tính có fitness function |
 | R-6 | SR-1, SR-16, SR-19 | K-11 (có kho nguồn tra được nguyên văn) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho), KL-10 và KL-15 |

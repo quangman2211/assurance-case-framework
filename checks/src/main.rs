@@ -204,14 +204,20 @@ fn run_sr4(base: &str, root: &std::path::Path) -> ExitCode {
         }
         Ok(f) => {
             for x in &f {
-                println!("ĐỎ    {} {}", x.sr, x.msg);
+                let tag = if x.level == Level::Red {
+                    "ĐỎ    "
+                } else {
+                    "BÁO   "
+                };
+                println!("{tag}{} {}", x.sr, x.msg);
             }
+            let red = f.iter().filter(|x| x.level == Level::Red).count();
             println!(
-                "\nSR-4: {} — {} đỏ",
-                if f.is_empty() { "xanh" } else { "đỏ" },
-                f.len()
+                "\nSR-4: {} — {red} đỏ, {} báo (SR-21)",
+                if red == 0 { "xanh" } else { "đỏ" },
+                f.len() - red
             );
-            if f.is_empty() {
+            if red == 0 {
                 ExitCode::SUCCESS
             } else {
                 ExitCode::FAILURE

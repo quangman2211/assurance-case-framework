@@ -1,6 +1,10 @@
 //! SR-4: một thay đổi đổi mục được bảo vệ phải trỏ về một dòng `choices.md` đủ trường, bằng
 //! dòng `Choice: C-n` trong commit (D-3). So bản ở nhánh gốc với bản hiện tại theo mục, không
 //! theo tệp: Assessment (C-42) và lớp giữ của `checks/` (C-41) được miễn.
+//!
+//! SR-21 (C-52, ranh giới ② và ④): một SR thêm, đổi hay bỏ mà dòng SR không trỏ về một
+//! lựa chọn C nào và không commit nào có dòng `Choice:` thì báo (không chặn), để chủ dự án
+//! thấy lời hứa ở cửa đổi mà không có lựa chọn của mình đứng sau.
 
 use crate::proof1::{codes, Finding, Level};
 use crate::table::{self, Table};
@@ -72,6 +76,36 @@ pub fn changed(path: &str, before: &str, after: &str) -> Vec<String> {
     keys.into_iter()
         .filter(|k| a.get(*k) != b.get(*k))
         .map(|k| format!("{path}: {k}"))
+        .collect()
+}
+
+pub const SPEC: &str = "solution-space/specification.md";
+
+/// Các dòng SR của Specification: mã → cả dòng.
+pub fn sr_rows(text: &str) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for t in table::parse(Path::new(SPEC), text) {
+        for r in &t.rows {
+            let id = r.cells.first().map(|c| c.trim()).unwrap_or("");
+            if id.starts_with("SR-") && codes(id) == [id] {
+                out.insert(id.to_string(), r.cells.join(" | "));
+            }
+        }
+    }
+    out
+}
+
+/// SR-21: các SR đổi giữa hai bản mà dòng SR (bản mới, hoặc bản cũ nếu đã bỏ) không có mã C.
+pub fn spec_without_choice(before: &str, after: &str) -> Vec<String> {
+    let (a, b) = (sr_rows(before), sr_rows(after));
+    let keys: BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+    keys.into_iter()
+        .filter(|k| a.get(*k) != b.get(*k))
+        .filter(|k| {
+            let row = b.get(*k).or(a.get(*k)).map(String::as_str).unwrap_or("");
+            !codes(row).iter().any(|c| c.starts_with("C-"))
+        })
+        .map(|k| k.to_string())
         .collect()
 }
 
@@ -151,6 +185,21 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
     }
     for c in &cited {
         out.extend(choice_problems(&choices, c).into_iter().map(f));
+    }
+    if cited.is_empty() {
+        let before = git(root, &["show", &format!("{mb}:{SPEC}")]).unwrap_or_default();
+        let after = std::fs::read_to_string(root.join(SPEC)).unwrap_or_default();
+        for id in spec_without_choice(&before, &after) {
+            out.push(Finding {
+                sr: "SR-21",
+                file: PathBuf::from(SPEC),
+                line: 1,
+                level: Level::Mark,
+                msg: format!(
+                    "{id} đổi mà không trỏ về lựa chọn C nào: lời hứa ở cửa đổi thì là ô ④ (C-52)"
+                ),
+            });
+        }
     }
     Ok(out)
 }
@@ -243,5 +292,36 @@ mod tests {
             choice_problems(ch, "C-9"),
             vec!["C-9 không có trong choices.md"]
         );
+    }
+
+    const SPEC_A: &str = "| ID | Framework phải | Trace |\n|---|---|---|\n| SR-1 | a | R-1; C-3 |\n| SR-2 | b | R-1 |\n| SR-3 | c | R-2 |\n";
+
+    #[test]
+    fn sr_doi_khong_lua_chon() {
+        assert_eq!(sr_rows(SPEC_A).len(), 3);
+        assert!(spec_without_choice(SPEC_A, SPEC_A).is_empty());
+        let b = "| ID | Framework phải | Trace |\n|---|---|---|\n| SR-1 | a2 | R-1; C-3 |\n| SR-2 | b2 | R-1 |\n| SR-4 | d | R-1; C-9 |\n";
+        // SR-1 đổi nhưng có C; SR-2 đổi không có C; SR-3 bỏ, bản cũ không có C; SR-4 mới có C.
+        assert_eq!(spec_without_choice(SPEC_A, b), vec!["SR-2", "SR-3"]);
+        let note = "| ID | x |\n|---|---|\n| SR-1 là ghi chú | y |\n";
+        assert!(sr_rows(note).is_empty());
+    }
+
+    #[test]
+    fn sr21_tren_repo() {
+        let d = crate::testutil::repo(&[("choices.md", ""), (SPEC, SPEC_A)]);
+        crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        crate::testutil::write(&d, &[(SPEC, &SPEC_A.replace("| b |", "| b2 |"))]);
+        crate::testutil::git(&d, &["commit", "-qam", "đổi SR-2"]);
+        let f = sr4(&d, "base").unwrap();
+        assert_eq!(f.len(), 1);
+        assert_eq!((f[0].sr, f[0].level), ("SR-21", Level::Mark));
+        assert!(f[0].msg.starts_with("SR-2 "));
+        crate::testutil::git(
+            &d,
+            &["commit", "-q", "--allow-empty", "-m", "x\n\nChoice: C-1"],
+        );
+        let f = sr4(&d, "base").unwrap();
+        assert!(f.iter().all(|x| x.sr != "SR-21"));
     }
 }
