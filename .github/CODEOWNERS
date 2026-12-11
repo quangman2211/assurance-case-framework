@@ -5,9 +5,9 @@
 /problem-space/requirements.md  @quangman2211
 /architecture-characteristics.md  @quangman2211
 
-# Lớp giữ của checks/ (C-31, C-41): bảng ánh xạ SR → check, cấu hình mutation testing,
+# Lớp giữ của checks/ (C-31, C-41): cấu hình mutation testing,
+# (bảng ánh xạ checks/sr-map.toml không khoá ở đây: guard sr-map giữ, chỉ cho thêm, C-55),
 # các check của R-2 (tên ở solution-space/design.md, D-5).
-/checks/sr-map.toml   @quangman2211
 /checks/mutants.toml  @quangman2211
 /checks/src/bin/guard/  @quangman2211
 /checks/Cargo.toml     @quangman2211

@@ -5,8 +5,11 @@
 //! - `guard check [gốc]`: fitness function của AC-1 và SR-17. Đỏ thì mã thoát 1.
 //! - `guard write <gốc> <đường dẫn>`: lõi của SR-3, cảnh báo khi agent sắp ghi vào tệp khoá.
 //!   Chỉ cảnh báo, luôn thoát 0 (C-29).
+//! - `guard sr-map <nhánh gốc> [gốc]`: `checks/sr-map.toml` chỉ được thêm, không được bỏ,
+//!   trừ khi có lựa chọn của chủ dự án (C-55).
 
 mod codeowners;
+mod srmap;
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -21,7 +24,6 @@ const MUST_BE_LOCKED: &[&str] = &[
     "problem-space/requirements.md",
     "architecture-characteristics.md",
     ".github/",
-    "checks/sr-map.toml",
     "checks/mutants.toml",
     "checks/src/bin/guard/",
     "checks/Cargo.toml",
@@ -50,8 +52,32 @@ fn main() -> ExitCode {
         }
         Some("write") if args.len() == 3 => write_warning(Path::new(&args[1]), &args[2]),
         Some("hook") => hook(),
+        Some("sr-map") if args.len() >= 2 => {
+            let root = args.get(2).map(String::as_str).unwrap_or(".");
+            match srmap::sr_map(Path::new(root), &args[1]) {
+                Err(e) => {
+                    eprintln!("sr-map: {e}");
+                    ExitCode::from(2)
+                }
+                Ok(red) => {
+                    for r in &red {
+                        println!("ĐỎ    {r}");
+                    }
+                    println!(
+                        "\nsr-map: {} — {} đỏ",
+                        if red.is_empty() { "xanh" } else { "đỏ" },
+                        red.len()
+                    );
+                    if red.is_empty() {
+                        ExitCode::SUCCESS
+                    } else {
+                        ExitCode::FAILURE
+                    }
+                }
+            }
+        }
         _ => {
-            eprintln!("Cách dùng: guard check [gốc repo] | guard write <gốc repo> <đường dẫn> | guard hook");
+            eprintln!("Cách dùng: guard check [gốc repo] | guard write <gốc repo> <đường dẫn> | guard hook | guard sr-map <nhánh gốc> [gốc repo]");
             ExitCode::from(2)
         }
     }
