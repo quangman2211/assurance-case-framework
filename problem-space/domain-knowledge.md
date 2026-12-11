@@ -28,20 +28,20 @@ Phần agent thêm và sửa của problem space, kèm evidence. Phần của ch
 3. Chủ dự án kiểm bằng chạy thử, hỏi lại agent, hoặc nhờ agent khác soát (IF-6).
 4. Không có bước nào máy kiểm xem phần mềm có đúng ý chủ dự án không.
 
-| ID | Domain knowledge | Evidence | Verified by, date | Used by R | Re-verification |
-|---|---|---|---|---|---|
-| K-1 | Agent không tất định: cùng một yêu cầu, có lần agent bỏ qua bước kiểm được dặn | tra | *Building the Agentic Software Factory*, `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2, R-4, R-5 | kiểm lại khi đổi model hay phiên bản agent; theo dõi nhật ký phiên (số lần bỏ bước kiểm) |
-| K-2 | Agent chạy bằng tài khoản và khoá của người dùng thì làm được mọi việc người dùng làm được, kể cả việc dùng làm dấu duyệt | lộ ra khi hỏi vì sao cho C-8; đo | agent đo 11/12/2026: agent đang chạy bằng tài khoản `quangman2211` của chủ dự án, quyền admin trên repo, và đã commit, push bằng danh tính đó. Máy còn đăng nhập sẵn một tài khoản công ty, agent đổi sang được bằng một lệnh. **Đúng.** Cùng ngày agent chuyển sang bot `quangman-agent` (C-21): quyền push, không admin (đọc lời mời của repo bị từ chối 403); git push dùng tài khoản `gh` đang chọn; commit trong worktree mang tên bot. Hai tài khoản kia vẫn đăng nhập (C-22), nên K-2 vẫn đúng: xem KL-8 | R-2 | đo khi có tài khoản riêng cho agent; kiểm lại khi đổi quyền trên GitHub |
-| K-3 | Chủ dự án thường có sẵn ý giải pháp từ sớm, trước khi problem space xong | MS-2; tra | *More About Software Requirements*, `oreilly-0735622671` mục 126, agent tra 11/12/2026 | không có (căn cứ của C-14) | theo dõi `choices.md`: số design constraint đến trước bước 3 |
-| K-4 | Không có bối cảnh riêng của chủ dự án thì mô hình ngôn ngữ không chọn đúng đánh đổi kiến trúc; nó liệt kê đánh đổi được | tra | `isbn-9781098175504` mục 215, agent tra 11/12/2026 | R-3 | kiểm lại khi đổi model |
-| K-5 | Chủ dự án không đọc lại tài liệu hay code agent viết | chủ dự án, README mục Bài toán | chủ dự án nói | R-1 | chủ dự án báo khi thói quen đổi |
-| K-6 | Người được đưa một đề xuất trông hợp lý thường gật mà không kiểm (automation bias) | 4Ô (hiện tượng 4); N mục 7.3 | **chưa tra** | không có (căn cứ của KL-5) | theo dõi `choices.md`: tỉ lệ lựa chọn trùng `Recommendation` |
-| K-7 | Phép kiểm gắn vào git ở máy người làm thì bỏ qua được, và không chạy nếu chưa cài | tra | `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2 | kiểm lại khi đổi công cụ hook hay CI |
-| K-8 | Chỗ chung chỉ nhận thay đổi đi qua cổng merge; chỉ danh tính có quyền quản trị mới vượt được cổng | lộ ra khi viết Argument cho R-2; đo; tra | agent đo 11/12/2026: nhánh `master` không được bảo vệ; repo private trên gói miễn phí không bật được branch protection hay ruleset (GitHub trả 403).. Repo đổi public ngày 11/12/2026 (C-23). Cùng ngày bật bảo vệ `master` theo `.github/branch-protection.json` (áp cả cho admin, cấm force push, tệp trong `.github/CODEOWNERS` cần chủ dự án duyệt); agent thử đẩy thẳng bằng danh tính admin thì bị từ chối (GH006). **Đúng, trừ check bắt buộc:** chưa có check nào được bắt buộc vì `checks/` chưa có mã Kể cả khi có cổng, danh tính có quyền vượt vẫn đi được "cửa hông" (*Cybersecurity & AI Auditing*, `isbn-9781807603717` mục 147) Ngày 11/12/2026, sau khi bật ba check bắt buộc (PR #7): PR #8 chạm `choices.md`, ba check xanh, không có duyệt của chủ dự án; bot `gh pr merge` bị từ chối ("base branch policy prohibits the merge"). **Đúng** | R-2 | kiểm lại khi đổi quyền hay cấu hình repo |
-| K-9 | Một agent mới, không có comment, đoán đúng mục đích của code thì chủ dự án đọc code đó cũng hiểu | lộ ra khi viết Argument cho R-9 | **chưa kiểm, chưa tra** | R-9 | so lời đoán của cold read với nhận xét của chủ dự án trên vài module |
-| K-10 | Nợ kỹ thuật gồm các loại code debt, design debt, test debt, documentation debt | tra | *Refactoring for Software Design Smells*, `isbn-9780128013977` mục 22, agent tra 11/12/2026. Sách gọi đây là các loại **đã biết**, không nói là đủ | R-8 | kiểm lại khi gặp một dạng nợ không thuộc bốn loại |
-| K-11 | Chủ dự án có kho nguồn tra được nguyên văn và kiểm được câu trích | chủ dự án, P (IF-7) | agent dùng trong phiên 11/12/2026 | R-6 | kiểm lại khi bộ não đổi phiên bản |
-| K-12 | Với code do AI viết, biên dịch sạch hoặc kiểm kiểu chặt là cổng rẻ mà cho tín hiệu cao nhất | tra | *AI-Native Software Engineering*, `oreilly-0642572352530` mục 188, agent tra 11/12/2026. Sách nói chung cho ngôn ngữ có trình biên dịch hoặc kiểm kiểu chặt, không riêng Rust | không có (căn cứ của C-28) | kiểm lại khi đổi model hay đổi ngôn ngữ |
+| ID | Domain knowledge | Quadrant | Evidence | Verified by, date | Used by R | Re-verification |
+|---|---|---|---|---|---|---|
+| K-1 | Agent không tất định: cùng một yêu cầu, có lần agent bỏ qua bước kiểm được dặn | ① | tra | *Building the Agentic Software Factory*, `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2, R-4, R-5 | kiểm lại khi đổi model hay phiên bản agent; theo dõi nhật ký phiên (số lần bỏ bước kiểm) |
+| K-2 | Agent chạy bằng tài khoản và khoá của người dùng thì làm được mọi việc người dùng làm được, kể cả việc dùng làm dấu duyệt | ① | lộ ra khi hỏi vì sao cho C-8; đo | agent đo 11/12/2026: agent đang chạy bằng tài khoản `quangman2211` của chủ dự án, quyền admin trên repo, và đã commit, push bằng danh tính đó. Máy còn đăng nhập sẵn một tài khoản công ty, agent đổi sang được bằng một lệnh. **Đúng.** Cùng ngày agent chuyển sang bot `quangman-agent` (C-21): quyền push, không admin (đọc lời mời của repo bị từ chối 403); git push dùng tài khoản `gh` đang chọn; commit trong worktree mang tên bot. Hai tài khoản kia vẫn đăng nhập (C-22), nên K-2 vẫn đúng: xem KL-8 | R-2 | đo khi có tài khoản riêng cho agent; kiểm lại khi đổi quyền trên GitHub |
+| K-3 | Chủ dự án thường có sẵn ý giải pháp từ sớm, trước khi problem space xong | ① | MS-2; tra | *More About Software Requirements*, `oreilly-0735622671` mục 126, agent tra 11/12/2026 | không có (căn cứ của C-14) | theo dõi `choices.md`: số design constraint đến trước bước 3 |
+| K-4 | Không có bối cảnh riêng của chủ dự án thì mô hình ngôn ngữ không chọn đúng đánh đổi kiến trúc; nó liệt kê đánh đổi được | ① | tra | `isbn-9781098175504` mục 215, agent tra 11/12/2026 | R-3 | kiểm lại khi đổi model |
+| K-5 | Chủ dự án không đọc lại tài liệu hay code agent viết | ③ | chủ dự án, README mục Bài toán | chủ dự án nói, ghi vào repo ngày 11/12/2026 (commit 592682d) | R-1 | chủ dự án báo khi thói quen đổi |
+| K-6 | Người được đưa một đề xuất trông hợp lý thường gật mà không kiểm (automation bias) | ① | 4Ô (hiện tượng 4); N mục 7.3 | **chưa tra** | không có (căn cứ của KL-5) | theo dõi `choices.md`: tỉ lệ lựa chọn trùng `Recommendation` |
+| K-7 | Phép kiểm gắn vào git ở máy người làm thì bỏ qua được, và không chạy nếu chưa cài | ① | tra | `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2 | kiểm lại khi đổi công cụ hook hay CI |
+| K-8 | Chỗ chung chỉ nhận thay đổi đi qua cổng merge; chỉ danh tính có quyền quản trị mới vượt được cổng | ① | lộ ra khi viết Argument cho R-2; đo; tra | agent đo 11/12/2026: nhánh `master` không được bảo vệ; repo private trên gói miễn phí không bật được branch protection hay ruleset (GitHub trả 403).. Repo đổi public ngày 11/12/2026 (C-23). Cùng ngày bật bảo vệ `master` theo `.github/branch-protection.json` (áp cả cho admin, cấm force push, tệp trong `.github/CODEOWNERS` cần chủ dự án duyệt); agent thử đẩy thẳng bằng danh tính admin thì bị từ chối (GH006). **Đúng, trừ check bắt buộc:** chưa có check nào được bắt buộc vì `checks/` chưa có mã Kể cả khi có cổng, danh tính có quyền vượt vẫn đi được "cửa hông" (*Cybersecurity & AI Auditing*, `isbn-9781807603717` mục 147) Ngày 11/12/2026, sau khi bật ba check bắt buộc (PR #7): PR #8 chạm `choices.md`, ba check xanh, không có duyệt của chủ dự án; bot `gh pr merge` bị từ chối ("base branch policy prohibits the merge"). **Đúng** | R-2 | kiểm lại khi đổi quyền hay cấu hình repo |
+| K-9 | Một agent mới, không có comment, đoán đúng mục đích của code thì chủ dự án đọc code đó cũng hiểu | ③ | lộ ra khi viết Argument cho R-9 | **chưa kiểm, chưa tra** | R-9 | so lời đoán của cold read với nhận xét của chủ dự án trên vài module |
+| K-10 | Nợ kỹ thuật gồm các loại code debt, design debt, test debt, documentation debt | ① | tra | *Refactoring for Software Design Smells*, `isbn-9780128013977` mục 22, agent tra 11/12/2026. Sách gọi đây là các loại **đã biết**, không nói là đủ | R-8 | kiểm lại khi gặp một dạng nợ không thuộc bốn loại |
+| K-11 | Chủ dự án có kho nguồn tra được nguyên văn và kiểm được câu trích | ③ | chủ dự án, P (IF-7) | agent dùng trong phiên 11/12/2026 | R-6 | kiểm lại khi bộ não đổi phiên bản |
+| K-12 | Với code do AI viết, biên dịch sạch hoặc kiểm kiểu chặt là cổng rẻ mà cho tín hiệu cao nhất | ① | tra | *AI-Native Software Engineering*, `oreilly-0642572352530` mục 188, agent tra 11/12/2026. Sách nói chung cho ngôn ngữ có trình biên dịch hoặc kiểm kiểu chặt, không riêng Rust | không có (căn cứ của C-28) | kiểm lại khi đổi model hay đổi ngôn ngữ |
 
 ## 3. Phenomena
 
@@ -114,17 +114,16 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 
 ## 6. Unknowns
 
-| Codes | Unknown (TBD/TBR) | Answered by |
-|---|---|---|
-| R-1, G-1, G-2, G-3, G-4, G-5 | Objective: đo G-1 tới G-5 bằng gì, mức nào, hạn nào | chủ dự án |
-| G-2 | Người dùng ngoài (G-2) là ai: lập trình viên một mình, đội, người không biết code | chủ dự án |
-| R-7 | Out of scope ngoài R-7 còn gồm gì | chủ dự án |
-| R-8, SR-13 | R-8: luật cụ thể cho design debt, test debt, documentation debt trong C-16 (code debt đã có: clippy không cảnh báo, rustfmt, D-12) | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
-|  | Các quy tắc làm việc trong CLAUDE.md (tiếng Việt, sơ đồ là SVG, dẫn nguồn bộ não, commit khi được yêu cầu) có là Business Policy của sản phẩm, hay chỉ của repo này | chủ dự án |
-|  | Sự thật riêng của chính dự án này (ô ③): nguồn lực, thời gian, hạ tầng | chủ dự án |
-| K-6 | K-6: tra nguồn cho automation bias | agent, tra |
-| C-22 | C-22 chưa truy về dòng nào ở problem space: vì sao giữ token `gh` của chủ dự án trên máy chạy agent | chủ dự án |
-| K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | chủ dự án nhận xét vài module; agent tra |
-| owner, actor, user, as-is process, Business | Các thuật ngữ này có prefLabel trong bộ từ vựng chuẩn nào không (Glossary, `vocabulary.md`) | agent, tra |
-| IF-9 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | agent, tra |
-|  | Bản nháp mục 2 (định vị), mục 3 (lõi) và mục 7 (ghép 4 ô) chưa chốt; problem space này đã dùng một phần mục 7 | chủ dự án |
+| Codes | Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |
+|---|---|---|---|---|
+| R-1, G-1, G-2, G-3, G-4, G-5 | Objective: đo G-1 tới G-5 bằng gì, mức nào, hạn nào | ④ | chạm Objective | chủ dự án |
+| G-2 | Người dùng ngoài (G-2) là ai: lập trình viên một mình, đội, người không biết code | ④ | chạm Goal | chủ dự án |
+| R-7 | Out of scope ngoài R-7 còn gồm gì | ④ | chạm Scope | chủ dự án |
+| R-8, SR-13 | R-8: luật cụ thể cho design debt, test debt, documentation debt trong C-16 (code debt đã có: clippy không cảnh báo, rustfmt, D-12) | ② | luật nợ có nguồn trong ngành; chạm đánh đổi thì thành ④ | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
+|  | Các quy tắc làm việc trong CLAUDE.md (tiếng Việt, sơ đồ là SVG, dẫn nguồn bộ não, commit khi được yêu cầu) có là Business Policy của sản phẩm, hay chỉ của repo này | ④ | chạm Business Policy | chủ dự án |
+|  | Sự thật riêng của chính dự án này (ô ③): nguồn lực, thời gian, hạ tầng | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
+| K-6 | K-6: tra nguồn cho automation bias | ① | bộ não có nguồn, chưa tra | agent, tra |
+| C-22 | C-22 chưa truy về dòng nào ở problem space: vì sao giữ token `gh` của chủ dự án trên máy chạy agent | ④ | chạm lựa chọn C-22 | chủ dự án |
+| K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án nhận xét vài module; agent tra |
+| owner, actor, user, as-is process, Business | Các thuật ngữ này có prefLabel trong bộ từ vựng chuẩn nào không (Glossary, `vocabulary.md`) | ① | bộ từ vựng chuẩn tra được | agent, tra |
+| IF-9 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | ① | bộ não có nguồn, chưa tra | agent, tra |
