@@ -70,6 +70,8 @@ jobs:
           cargo mutants --no-shuffle --in-diff ../pr.diff $ARGS
           code=$?
           set -e
-          # 0: không mutant sống; 2: có mutant sống, xét tiếp với mutants.toml; khác: lỗi.
-          if [ "$code" != 0 ] && [ "$code" != 2 ]; then exit "$code"; fi
+          # 0: không mutant sống; 2: có mutant sống, xét tiếp với mutants.toml; 3: có mutant làm
+          # test chạy quá giờ (vòng lặp không dừng), tức test đã không qua, coi như bị bắt.
+          # Mã khác là lỗi (https://mutants.rs/exit-codes.html).
+          if [ "$code" != 0 ] && [ "$code" != 2 ] && [ "$code" != 3 ]; then exit "$code"; fi
       - run: cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin checks -- mutants-report checks/mutants.out/missed.txt .
