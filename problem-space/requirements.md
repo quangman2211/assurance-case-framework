@@ -16,8 +16,8 @@ Nguồn viết tắt:
 - **4Ô** = tài liệu "Mô hình 4 ô quyết định khi làm việc với agent" của chủ dự án.
 
 Problem space gồm hai tệp, tách theo người sửa (C-27):
-- `requirements.md` (tệp này): Ends, Business Policies, Requirements, Scope, Glossary. Chỉ chủ dự án đổi; CODEOWNERS khoá.
-- `domain-knowledge.md`: Influencers và Assessments, Domain knowledge, Phenomena, Motivating scenarios, Subdomains, Unknowns. Agent thêm, kèm evidence.
+- `requirements.md` (tệp này): Ends, Business Policies, Requirements, Scope, Glossary, Assessments (C-42). Chỉ chủ dự án đổi; CODEOWNERS khoá.
+- `domain-knowledge.md`: Influencers, Domain knowledge, Phenomena, Motivating scenarios, Subdomains, Unknowns. Agent thêm, kèm evidence.
 
 ## 1. Ends
 
@@ -77,8 +77,8 @@ Nhãn chính theo BP-5. "chưa tra" nghĩa là chưa tìm được bộ từ v�
 | Solution (GSN) | bằng chứng; evidence | Bằng chứng, ví dụ kết quả kiểm | phép kiểm xanh | GSN, như trên |
 | domain knowledge | K; quy luật môi trường; Context, Assumption (GSN) | Điều luôn đúng về môi trường, kể cả hành vi người và agent | K-1 | Zave và Jackson 1997 (`isbn-9781000593815` mục 45) |
 | owner | chủ dự án | Người duy nhất được đổi những điều ở BP-1 | | chưa tra |
-| choice | lựa chọn; `schema:ChooseAction` | Một lần chủ dự án chọn giữa các phương án | C-1 | schema.org, tra 11/12/2026 |
-| recommendation | lời khuyên; `schema:Recommendation` | Đề xuất của agent về phương án nên chọn; không phải lựa chọn | | schema.org, tra 11/12/2026 |
+| choice | lựa chọn; `schema:ChooseAction` | Một lần chủ dự án chọn giữa các phương án | C-1 | https://schema.org/ChooseAction, tra 11/12/2026 |
+| recommendation | lời khuyên; `schema:Recommendation` | Đề xuất của agent về phương án nên chọn; không phải lựa chọn | | https://schema.org/Recommendation, tra 11/12/2026 |
 | design constraint | ràng buộc thiết kế | Ý giải pháp đưa vào như một yêu cầu; nên kèm lý do | C-7 | Wiegers, `oreilly-0735622671` mục 126; INCOSE `isbn-9781394152742` mục 104 |
 | rationale | vì sao; lý do | Câu nói vì sao một yêu cầu hay ràng buộc tồn tại | cột Rationale của `choices.md` | như trên |
 | architecture characteristic | đặc tính kiến trúc | Điều phần mềm phải có mà không trực tiếp thuộc chức năng nghiệp vụ, như dễ bảo trì, dễ kiểm | | FoSA 2nd, `isbn-9781098175504` mục 37, 43 |
@@ -86,3 +86,12 @@ Nhãn chính theo BP-5. "chưa tra" nghĩa là chưa tìm được bộ từ v�
 | vertical slice | lát | Một phần việc cắt dọc từ yêu cầu tới code, làm ra đúng một assurance case | | `isbn-9780133375640` mục 115; `isbn-9780134191164` mục 96 |
 | public / private, fact / choice | ô ①②③④ | Hai trục chia khoảng trống thông tin: công khai hay riêng, sự thật hay lựa chọn | | 4Ô; đặt mới |
 
+## 6. Assessments
+
+Đánh giá một Influencer (ở `domain-knowledge.md`) ảnh hưởng tới Ends ra sao. Agent đề xuất qua PR, chủ dự án duyệt (C-42).
+
+| ID | Influencer | Affects Ends | Judgment | Potential Impact | Attributed to, date |
+|---|---|---|---|---|---|
+| AS-1 | IF-1, IF-4 | G-1 | Agent lấy cách làm phổ biến lấp vào chỗ chủ dự án lẽ ra phải chọn; phần mềm đúng theo lời agent hiểu, sai ý chủ dự án | Risk | chủ dự án, P ("sợ agent tự quyết thay anh"); N mục 7.1 |
+| AS-2 | IF-2 | G-1 | Rác tích tụ làm codebase khó hiểu, và chủ dự án không soát nên không ai dọn | Risk | chủ dự án, P ("sợ rác tích tụ") |
+| AS-3 | IF-7 | G-2 | Nếu chỉ dùng được khi có bộ não thì người lạ không dùng được | Risk | agent, P; chủ dự án chọn hướng ở C-9 |

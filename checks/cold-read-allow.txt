@@ -8,3 +8,4 @@ problem-space/domain-knowledge.md
 solution-space/specification.md
 .github/CODEOWNERS
 .github/branch-protection.json
+.github/public-names.txt

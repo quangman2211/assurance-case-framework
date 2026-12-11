@@ -62,7 +62,7 @@ Theo Dorst và Cross, làm lời giải sẽ lộ ra điều bất ngờ về b�
 | Phần | Ai được sửa | Sửa xong thì |
 |---|---|---|
 | Ends, Requirements, Business Policies, prefLabel trong Glossary | Chỉ chủ dự án | Chạy lại Proof 1 |
-| Assessment có Potential Impact là Risk | Agent đề xuất, chủ dự án chốt | Kiểm có AC hoặc KL |
+| Assessment (`requirements.md`) | Agent đề xuất qua PR, chủ dự án duyệt (C-42) | Kiểm có AC hoặc KL |
 | Domain knowledge, Phenomena, Influencers | Agent thêm, kèm evidence và người kiểm | Chạy lại Proof 1 |
 | altLabel trong Glossary | Agent thêm, kèm nguồn | Không phải chạy gì |
 | Specification (lời hứa ở cửa) | Agent | Chạy lại Proof 1 và Proof 2 |
@@ -123,7 +123,7 @@ Bảng bốn chủ đề và cách tách hai loại thứ tự là suy luận gh
 ```
 du-an/
   problem-space.md     một tệp cho tới khi phải tách; tách thì thành thư mục:
-    requirements.md      phần chủ dự án đổi (Ends, BP, R, Scope, Glossary)
+    requirements.md      phần chủ dự án đổi (Ends, BP, R, Scope, Glossary, Assessments)
     domain-knowledge.md  phần agent thêm (K, PH, scenario, Unknowns)
   solution-space.md    một tệp cho tới khi phải tách; tách thì thành thư mục:
     specification.md
