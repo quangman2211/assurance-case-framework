@@ -126,7 +126,7 @@ Tên các bước đều là coined, trừ "Specification". "Cold read" và "Red
 
 ## Draft terms
 
-Thuật ngữ của bản nháp `drafts/positioning-and-core.md`, chưa chốt.
+Core, Frame, Pluggable chốt ngày 12/12/2026 (C-51), dùng trong README mục Positioning and core. Các dòng còn lại vẫn là thuật ngữ nháp.
 
 | prefLabel | altLabel (vi) | definition | Nguồn |
 |---|---|---|---|

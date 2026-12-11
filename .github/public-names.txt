@@ -1,4 +1,5 @@
 # Tên công khai ở gốc repo (BP-1, C-35). Chỉ chủ dự án đổi; SR-17 so với tệp này.
+.claude
 .github
 .gitignore
 CLAUDE.md

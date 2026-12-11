@@ -10,7 +10,7 @@ fn exempt(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     path.starts_with("drafts/")
         || path.starts_with(".github/")
-        || path == "checks/claude-hook.json"
+        || path == ".claude/settings.json"
         || matches!(
             name,
             ".gitignore"

@@ -22,54 +22,11 @@ Rủi ro chưa kiểm: có thể đã có công cụ hoặc bài báo trùng tê
 
 ## 2. Framework là loại gì
 
-Trong ngành, chữ "framework" có nhiều nghĩa:
-
-| Loại | Là gì | Ví dụ |
-|---|---|---|
-| Philosophy, approach | Cách nghĩ, nguyên tắc; không có bước cố định | DDD (Millett gọi là "development philosophy" và xếp "DDD is a framework" vào hiểu lầm phổ biến) |
-| Methodology, method | Các bước theo thứ tự, mỗi bước có sản phẩm | RUP; Grüninger và Fox |
-| Framework quy trình | Khung gồm vai trò, sản phẩm, quy tắc | Scrum, TOGAF |
-| Framework phần mềm | Thư viện code để cắm code vào | Spring, Axon |
-| Pattern language | Tập mẫu giải pháp có tên | Tactical pattern của DDD |
-
-SDD (spec-driven development) là một cách làm, cùng tầng với TDD. Các SDD framework là Spec Kit, Kiro, BMAD, GSD Core và `sdd-ops`. Böckeler chia SDD làm ba kiểu (theo *Enterprise Agentic Engineering*, chương 2):
-- spec-first: spec dùng xong thì bỏ;
-- spec-anchored: giữ cả spec lẫn code;
-- spec-as-source: chỉ giữ spec, code sinh lại.
-
-DDD và SDD đều là cách làm, nhưng nằm trên hai trục khác nhau, nên ghép được với nhau. Giống DDD đi cùng TDD.
-
-![Framework nằm trên trục nào](../figures/three-axes.svg)
-
-**Định vị đề xuất:** Assurance Case Framework là framework quy trình và bảo đảm, **không phải một cách thiết kế**.
-- Nó quy định thứ tự làm, quyết định ghi ở đâu và kiểm bằng gì.
-- Nó **chứa** SDD: thứ tự viết spec trước code nằm ở các bước 4 đến 9.
-- Cách thiết kế (DDD, ADD…) cắm vào bên trong.
-- Phần SDD và DDD đều không có: problem space đứng trước spec, và hai phép chứng minh thay cho người soát.
-
-Có đúng một quy tắc mang tính thiết kế: tách Specification khỏi Design. Quy tắc này cùng tinh thần information hiding của Parnas, nhưng áp ở biên của cả hệ thống.
-
-Câu giới thiệu đề xuất: *"Assurance Case Framework: framework quy trình và bảo đảm, để agent làm phần mềm mà chủ dự án không cần soát; dùng SDD cho thứ tự spec trước code, và cắm DDD hay cách thiết kế khác vào bên trong."*
+Đã chốt (C-50), chuyển vào README mục Positioning and core.
 
 ## 3. Lõi
 
-Lõi là phần bỏ đi thì không còn là framework này nữa.
-
-![Lõi của Assurance Case Framework](../figures/core-rings.svg)
-
-| Vòng | Gồm | Bỏ hoặc thay thì sao |
-|---|---|---|
-| Lõi | Assurance case của mỗi lát, kèm quy tắc chỉ chủ dự án được đổi claim | Không còn là framework này |
-| Khung | Ba cột, mũi tên "vì sao" một chiều, bảng ai được sửa gì, vòng đời 9 bước | Lõi vẫn đúng về ý, nhưng máy không kiểm được: lại cần người soát |
-| Phần thay được | DDD/ADD, SDD, thuật ngữ BMM và SKOS, định dạng markdown, công cụ chạy kiểm | Thay bằng thứ cùng loại, vẫn là framework này |
-
-Ba phần của lõi, ví dụ bộ não:
-
-| Phần | Là gì | Ví dụ | Ai lo |
-|---|---|---|---|
-| Claim | R chủ dự án đã xác nhận | R-1: không còn phải chép sách | Chủ dự án, một lần |
-| Lập luận | S, K ⊢ R | SR-1 (câu tìm vào, đoạn kèm chỗ trích ra) + K (agent luôn tra trước) ⇒ R-1 | Agent viết, máy kiểm |
-| Bằng chứng | Phép kiểm xanh trên code thật | 50 câu, đúng đoạn ≥ 80%, trích khớp từng chữ | Máy |
+Đã chốt (C-51), chuyển vào README mục Positioning and core.
 
 ## 4. Chín bước điền vào ô nào
 
@@ -108,69 +65,15 @@ Liệt kê theo kiến thức sẵn có; riêng Problem Frames và ADD đã tra 
 
 | Việc | Ai |
 |---|---|
-| Chốt định vị ở mục 2 và lõi ở mục 3 | Chủ dự án |
-| R-2 của bộ não: thu hẹp, hay thêm hook ép agent gửi kiểm trích dẫn | Chủ dự án |
-| Giữ tên hay không (kết quả tra ở `drafts/name-check.md`) | Chủ dự án |
+| Đổi mẫu và thêm check theo mục 7.5 | Agent |
+| Nạp hồ sơ bối cảnh vào bộ não (C-53) | Agent, ở repo bộ não |
 | Đưa Problem Frames, ADD vào mẫu (đã tra, mục 5) | Chủ dự án |
 | Chốt các điểm ở mục 7.7 (ô ④, hồ sơ bối cảnh, hook) | Chủ dự án |
 | Nếu chốt mục 7: thêm ba mẫu mới, cột Ô và Nguồn cho bảng K, các phép kiểm mới | Agent |
 
-## 7. Ghép mô hình 4 ô và bộ não (phân tích 11/12/2026, chưa chốt)
+## 7. Ghép mô hình 4 ô và bộ não
 
-Nguồn ý tưởng: tài liệu "Mô hình 4 ô quyết định khi làm việc với agent" của chủ dự án (11/12/2026). Mô hình chia khoảng trống theo hai trục: công khai hay riêng, sự thật hay lựa chọn. Agent tự lo nửa công khai (① sự thật, ② lựa chọn). Chủ dự án cung cấp sự thật riêng một lần (③) và quyết lựa chọn riêng (④). Ở ô ④ agent không đề xuất đáp án.
-
-### 7.1 Hai mô hình lo hai nửa của bài toán
-
-| Nửa | Câu hỏi | Mô hình lo |
-|---|---|---|
-| Đầu vào | Mỗi điều phải đúng thì ai biết, ai quyết? | 4 ô: bảo vệ claim |
-| Đầu ra | Quyết rồi thì ghi ở đâu, máy kiểm bằng gì? | Framework: chứng minh claim được đáp ứng |
-
-- **Chỉ có framework:** máy chứng minh code thoả R, nhưng không chứng minh R đúng ý chủ dự án. Agent lấy cách làm phổ biến (①) lấp vào lựa chọn riêng (④), ghi thành BP trông hợp lý, chủ dự án gật ở bước 3. Hai phép chứng minh vẫn xanh mà phần mềm sai ý, vì claim sai từ gốc.
-- **Chỉ có 4 ô:** khoảng trống được phân loại đúng, nhưng không có chỗ ghi có mã, không có máy kiểm, và đổi phương án thì code cũ và test cũ vẫn nằm lại.
-
-### 7.2 Ô nào ghi vào đâu
-
-| Ô | Ghi vào | Ai sửa |
-|---|---|---|
-| ① Công khai, sự thật | K, nguồn là địa chỉ đoạn trong bộ não | Agent, kèm bằng chứng |
-| ③ Riêng, sự thật | K hoặc PH, nguồn là "chủ dự án nói, ngày…" (hồ sơ bối cảnh) | Chủ dự án cung cấp |
-| ② Công khai, lựa chọn | Design hoặc ADR | Agent |
-| ④ Riêng, lựa chọn | R, BP, Objective, Risk; nguồn là "Lựa chọn của tôi #n" | Chỉ chủ dự án |
-
-Trục sự thật/lựa chọn trùng với câu indicative (K) / optative (R) của Zave–Jackson. Bảng "Ai được sửa gì" trong README trở thành hệ quả của bảng này.
-
-Hai phép thử để đặt một luật:
-1. "Làm bằng sổ tay và bút bi thì luật còn đúng không?" Còn đúng thì thuộc problem space, không thì thuộc solution space.
-2. "Khách có nhìn thấy nó không?" Thấy thì thuộc Specification, không thì thuộc Design.
-
-Ranh giới ② và ④ mà máy kiểm được: **lựa chọn công khai làm đổi Specification, hoặc chạm một dòng ở problem space (ngân sách, rủi ro, kế hoạch, gu), thì chuyển xuống ô ④.** Câu này trả lời câu hỏi mở số 4 của tài liệu.
-
-### 7.3 Bốn hiện tượng, ai giải
-
-| Hiện tượng trong tài liệu | 4 ô | Framework |
-|---|---|---|
-| 1. Lẫn luật nghiệp vụ với luật phần mềm | Phép thử sổ tay | Ba cột |
-| 2. Đổi phương án, code cũ còn lại | | Truy vết: không về được R còn hiệu lực thì đỏ |
-| 3. Test phình | | Test không truy về SR còn hiệu lực thì xoá |
-| 4. Người duyệt cho qua (automation bias) | Agent không đề xuất ở ô ④ | Chỉ chủ dự án đổi claim; phần còn lại máy chứng minh |
-
-### 7.4 Vai trò của bộ não
-
-Bộ não là IR system cho kiến thức công khai: trả đoạn nguyên văn kèm chỗ trích, không viết câu trả lời.
-
-| Chỗ | Vai trò |
-|---|---|
-| Ô ① | Nguồn của mọi K "đã tra"; `kiem_doan` kiểm trích khớp từng chữ. Không có bộ não thì agent tra bằng trí nhớ của mô hình, tức đúng cơ chế lấy ① lấp ④ |
-| Ô ④ | Phục vụ nghiên cứu: đưa đoạn nguồn các cách làm, không khuyên, nên không neo chủ dự án |
-| Ô ② | Cấp lý do cho ADR |
-| Câu "công khai hay riêng" | Có thể thay bằng câu máy trả lời được: "bộ não có đoạn nguồn không?" |
-| Ô ③ | Không chứa; nguồn là chủ dự án |
-
-Giới hạn:
-- Không có đoạn chưa chắc là không công khai: có thể kho thiếu, ghi là "kho thiếu".
-- Đoạn có thể đã cũ: cần ngày tra, ưu tiên bản gốc chính thức.
-- `kiem_doan` kiểm chữ, không kiểm suy luận: phần đó do Proof 1 và bước thử đoán lo.
+Đã chốt (C-52 tới C-54). Mục 7.1 tới 7.4 chuyển vào README mục Choices: four quadrants. Bốn điểm của mục 7.7: ô ④ theo C-34; nạp hồ sơ vào bộ não (C-53); công khai khi bộ não có nguồn (C-54); hook lúc ghi chỉ cảnh báo, không chặn (C-29). Còn lại dưới đây là việc agent làm.
 
 ### 7.5 Framework đổi những gì
 
@@ -209,13 +112,6 @@ Giới hạn:
 3. Ô ③ không phải cung cấp một lần là xong: mỗi dòng cần ngày, và khi gặp bất ngờ thì hỏi lại.
 4. Hiện tượng 2 và 3 cần truy vết của framework, phân loại không tự giải được.
 5. Decision fatigue đang bị tranh cãi (các thí nghiệm ego depletion không lặp lại được; điều này viết từ trí nhớ, chưa tra). Lập luận vẫn đứng được chỉ với automation bias.
-
-### 7.7 Chủ dự án cần quyết (liệt kê, không khuyên)
-
-- Ở ô ④ agent được làm gì: không đưa gì; đưa phương án kèm nguồn, không khuyên; hay đưa kèm lời khuyên.
-- Hồ sơ bối cảnh có nạp vào bộ não thành một kho riêng không.
-- Câu "công khai hay riêng" dựa vào việc bộ não có đoạn nguồn, hay dựa vào phán đoán của agent.
-- Có dùng hook để chặn agent ghi vào "Lựa chọn của tôi" không.
 
 ## Nguồn đã đọc hôm nay
 

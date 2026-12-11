@@ -8,3 +8,7 @@ target/
 # cargo-mutants (SR-11)
 mutants.out/
 mutants.out.old/
+
+# Claude Code (C-48): chỉ settings.json vào repo
+.claude/*
+!.claude/settings.json
