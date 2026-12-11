@@ -39,7 +39,7 @@ SDD (spec-driven development) là một cách làm, cùng tầng với TDD. Các
 
 DDD và SDD đều là cách làm, nhưng nằm trên hai trục khác nhau, nên ghép được với nhau. Giống DDD đi cùng TDD.
 
-![Framework nằm trên trục nào](../hinh/ba-truc.svg)
+![Framework nằm trên trục nào](../figures/three-axes.svg)
 
 **Định vị đề xuất:** Assurance Case Framework là framework quy trình và bảo đảm, **không phải một cách thiết kế**.
 - Nó quy định thứ tự làm, quyết định ghi ở đâu và kiểm bằng gì.
@@ -55,7 +55,7 @@ Câu giới thiệu đề xuất: *"Assurance Case Framework: framework quy trì
 
 Lõi là phần bỏ đi thì không còn là framework này nữa.
 
-![Lõi của Assurance Case Framework](../hinh/loi-ba-vong.svg)
+![Lõi của Assurance Case Framework](../figures/core-rings.svg)
 
 | Vòng | Gồm | Bỏ hoặc thay thì sao |
 |---|---|---|
@@ -81,11 +81,11 @@ Hình bốn chủ đề (README) là bảng khi đã điền đủ. Hình vòng 
 | 2. Viết problem space | Agent | Yêu cầu, Đặc tính KT, DDD × Problem space |
 | 3. Xác nhận R, chốt rủi ro | Chủ dự án | Không điền; đánh dấu đã gật |
 | 4. Viết Specification | Agent | Yêu cầu, Đặc tính KT, DDD × Specification |
-| 5. Chứng minh 1 | Máy | Không điền; đối chiếu Problem space với Specification |
+| 5. Proof 1 | Máy | Không điền; đối chiếu Problem space với Specification |
 | 6. Thử đoán | Agent mới | Không điền; sửa chỗ mơ hồ |
 | 7. Viết phép kiểm | Agent | Gắn phép kiểm vào Đặc tính KT × Specification (đỏ) |
 | 8. Thiết kế và code | Agent | Yêu cầu, Đặc tính KT, DDD × Design |
-| 9. Chứng minh 2 | Máy | Không điền; đối chiếu Specification với Design (xanh) |
+| 9. Proof 2 | Máy | Không điền; đối chiếu Specification với Design (xanh) |
 
 ## 5. Cách thiết kế có thể cắm vào
 
@@ -104,7 +104,7 @@ Liệt kê theo kiến thức sẵn có, chưa tra nguyên văn.
 | Việc | Ai |
 |---|---|
 | Chốt định vị ở mục 2 và lõi ở mục 3 | Chủ dự án |
-| Viết bộ kiểm cho chứng minh 1: R chưa có lập luận, lập luận dùng K chưa kiểm, dòng không có gốc | Agent |
+| Viết bộ kiểm cho Proof 1: R chưa có lập luận, lập luận dùng K chưa kiểm, dòng không có gốc | Agent |
 | Sửa bảng K của ví dụ bộ não theo hướng dẫn mới: ghi quy luật, không ghi lịch sử | Agent |
 | R-2 của bộ não: thu hẹp, hay thêm hook ép agent gửi kiểm trích dẫn | Chủ dự án |
 | Tra nguyên văn Problem Frames và ADD trước khi đưa vào mẫu | Agent |
@@ -168,11 +168,11 @@ Bộ não là IR system cho kiến thức công khai: trả đoạn nguyên văn
 Giới hạn:
 - Không có đoạn chưa chắc là không công khai: có thể kho thiếu, ghi là "kho thiếu".
 - Đoạn có thể đã cũ: cần ngày tra, ưu tiên bản gốc chính thức.
-- `kiem_doan` kiểm chữ, không kiểm suy luận: phần đó do chứng minh 1 và bước thử đoán lo.
+- `kiem_doan` kiểm chữ, không kiểm suy luận: phần đó do Proof 1 và bước thử đoán lo.
 
 ### 7.5 Framework đổi những gì
 
-![Vòng đời khi ghép mô hình 4 ô và bộ não](../hinh/vong-doi-bon-o.svg)
+![Vòng đời khi ghép mô hình 4 ô và bộ não](../figures/lifecycle-four-quadrants.svg)
 
 **Vòng đời:**
 - Thêm cổng 4 ô ở các bước 1, 2, 4, 6, 8.
@@ -183,13 +183,13 @@ Giới hạn:
 
 | Mẫu | Thay đổi |
 |---|---|
-| `mau/problem-space.md`, bảng K | Thêm cột "Ô" (① hoặc ③) và "Nguồn" (địa chỉ đoạn, hoặc người nói kèm ngày) |
-| `mau/ban-do-khoang-trong.md` (mới) | Mỗi dòng: mã, câu hỏi, vì sao là ô ④ (chạm dòng nào), trạng thái. Không có cột đề xuất |
-| `mau/ho-so-boi-canh.md` (mới) | Sự thật riêng (ô ③), mỗi dòng có ngày |
-| `mau/lua-chon-cua-toi.md` (mới) | Chủ dự án viết; mỗi lựa chọn một dòng có mã để R, BP trỏ về |
-| `mau/solution-space.md`, ADR | Thêm cột nguồn |
+| `templates/problem-space.md`, bảng K | Thêm cột "Ô" (① hoặc ③) và "Nguồn" (địa chỉ đoạn, hoặc người nói kèm ngày) |
+| `templates/ban-do-khoang-trong.md` (mới) | Mỗi dòng: mã, câu hỏi, vì sao là ô ④ (chạm dòng nào), trạng thái. Không có cột đề xuất |
+| `templates/ho-so-boi-canh.md` (mới) | Sự thật riêng (ô ③), mỗi dòng có ngày |
+| `templates/lua-chon-cua-toi.md` (mới) | Chủ dự án viết; mỗi lựa chọn một dòng có mã để R, BP trỏ về |
+| `templates/solution-space.md`, ADR | Thêm cột nguồn |
 
-**Phép kiểm mới trong `kiem/`:**
+**Phép kiểm mới trong `checks/`:**
 - K ô ① có địa chỉ đoạn và `kiem_doan` khớp.
 - K ô ③ có người nói và ngày; quá hạn thì vàng.
 - Mỗi R và BP có gốc trỏ vào "Lựa chọn của tôi".
