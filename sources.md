@@ -1,6 +1,6 @@
 # Bản gốc của các nguồn
 
-Tải và đọc ngày 11/12/2026. Tệp nằm ở `cbok/framework-templates/ban-goc/` trên máy chủ dự án (PDF, kèm bản chữ trích ra để tra). Không đưa vào repo này: bản gốc thuộc quyền của tác giả và nhà xuất bản.
+Tải và đọc ngày 11/12/2026. Tệp nằm ở `cbok/framework-templates/ban-goc/` trên máy chủ dự án (PDF, kèm bản chữ trích ra để tra). Không đưa vào repo này: bản gốc thuộc quyền của tác giả và nhà xuất bản. Tệp này giữ nguồn kiểm được cho những gì framework lấy từ sách (BP-4, R-6).
 
 | Khái niệm dùng trong framework | Bản gốc | Tệp | Lấy từ | Đã đọc |
 |---|---|---|---|---|

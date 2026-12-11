@@ -4,6 +4,7 @@
 mod proof1;
 mod sources;
 mod table;
+mod trace;
 
 use proof1::{Dossier, Level};
 use std::path::PathBuf;
@@ -45,6 +46,15 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
             return ExitCode::from(2);
         }
     }
+    // SR-7 và SR-18 cũng chạy trong job proof1 (D-8).
+    match trace::load_files(root) {
+        Ok(files) => findings.extend(trace::sr7(&trace::Graph::new(&dossier), &files)),
+        Err(e) => {
+            eprintln!("SR-7: không lấy được danh sách tệp từ git: {e}");
+            return ExitCode::from(2);
+        }
+    }
+    findings.extend(trace::sr18(root, &dossier));
     findings.sort_by(|a, b| (a.level, &a.file, a.line).cmp(&(b.level, &b.file, b.line)));
     for f in &findings {
         let tag = match f.level {

@@ -121,7 +121,7 @@ impl Dossier {
     }
 
     /// Mã được định nghĩa: ô đầu của một hàng chỉ gồm đúng một mã.
-    fn defined(&self) -> BTreeSet<String> {
+    pub fn defined(&self) -> BTreeSet<String> {
         let mut set = BTreeSet::new();
         for t in &self.tables {
             for r in &t.rows {
@@ -138,7 +138,7 @@ impl Dossier {
 
     /// Mã ở cột Codes của Unknowns (C-37). Chỉ cột Codes, không cả câu, để một mã
     /// nhắc tình cờ trong câu không gỡ chặn được.
-    fn unknown_codes(&self) -> BTreeSet<String> {
+    pub fn unknown_codes(&self) -> BTreeSet<String> {
         let mut set = BTreeSet::new();
         for t in self.tables_with(&["Codes", "Unknown (TBD/TBR)"]) {
             for r in &t.rows {

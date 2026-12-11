@@ -130,4 +130,5 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 | IF-9 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | agent, tra |
 |  | Bản nháp mục 2 (định vị), mục 3 (lõi) và mục 7 (ghép 4 ô) chưa chốt; problem space này đã dùng một phần mục 7 | chủ dự án |
 | AC-1, AC-2, AC-3 | Fitness function của AC-1 tới AC-3 viết ở bước 7 (SR-12) | agent, bước 7 |
+| SR-4, SR-5, SR-8, SR-11, SR-12, SR-14 | Check của các SR này chưa viết; bảng ánh xạ `checks/sr-map.toml` để rỗng (SR-18) | agent, bước 7 |
 | CQ-1, CQ-2, CQ-3, CQ-5 | Đáp án CQ-1, CQ-2, CQ-5, luật CQ-3 và TC-7, TC-14, TC-15 đổi sau PR #5 (cold read 3) | chủ dự án duyệt PR |
