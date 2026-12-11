@@ -14,7 +14,7 @@ Hai cột phân loại (C-14):
   - `Business Policy`: quy định chủ dự án đặt, thuộc problem space;
   - `Design Constraint`: ràng buộc lên lời giải, thuộc solution space;
   - `Suggestion`: gợi ý; agent được làm khác nếu có lý do.
-- **Rationale:** dòng mà lựa chọn này truy về, gồm mã trong `problem-space.md` (G, IF, AS, BP, K, R) hoặc một dòng C khác. `gốc` (root) nghĩa là bản thân nó là điều chủ dự án muốn, không có tầng trên. Một `Design Constraint` không có rationale thì máy báo.
+- **Rationale:** dòng mà lựa chọn này truy về, gồm mã trong `problem-space/` (G, IF, AS, BP, K, R) hoặc một dòng C khác. `gốc` (root) nghĩa là bản thân nó là điều chủ dự án muốn, không có tầng trên. Một `Design Constraint` không có rationale thì máy báo.
 
 Chỉ chủ dự án được sửa tệp này. Agent không tự thêm, sửa hay xoá dòng nào.
 
@@ -73,6 +73,7 @@ Chỉ chủ dự án được sửa tệp này. Agent không tự thêm, sửa h
 | C-24 | Commit trong repo dùng email noreply của GitHub, không dùng email cá nhân; lịch sử đã viết lại theo email này | design constraint | C-23 | đổi email rồi viết lại lịch sử; giữ email cá nhân | đổi trước khi công khai | chủ dự án | 11/12/2026 |
 | C-25 | Chủ dự án chỉ phải duyệt PR chạm `choices.md`, `problem-space.md`, `.github/`. Bỏ `CLAUDE.md` và `vocabulary.md` khỏi CODEOWNERS | design constraint | BP-1; R-2; lý do của chủ dự án: duyệt mọi PR tốn thời gian | giữ 5 nhóm tệp; thu hẹp còn 3 nhóm; cho agent tự duyệt (phải đổi R-2) | giữ 5 nhóm tệp | chủ dự án | 11/12/2026 |
 | C-26 | Architecture characteristics của vòng đầu: Security, Testability, Portability. Danh sách nằm trong `architecture-characteristics.md` | Business Policy | R-5; BP-1; C-4 | Security; Testability; Portability; Simplicity; Extensibility; Reliability (chọn ba) | Security, Testability, Portability | chủ dự án | 11/12/2026 |
+| C-27 | Mỗi tệp là một khối đọc trọn vẹn, tách theo người sửa: `problem-space/requirements.md` (Ends, BP, R, Scope, Glossary; khoá), `problem-space/domain-knowledge.md` (phần agent sửa), `solution-space/specification.md`, `solution-space/design.md`. Agent cold read được ghi lại mọi tệp đã chạm; chạm ngoài danh sách được phép thì lần cold read đó không được tính | design constraint | K-1; R-1; cold read lần 1 (A2) | dán đoạn vào lời giao; bớt công cụ; môi trường riêng; tách tệp; ghi lại và kiểm | tách tệp cộng ghi lại và kiểm. Tên: `domain-knowledge.md`, `specification.md` + `design.md` (không thư mục), `requirements.md` | chủ dự án | 11/12/2026 |
 
 ## Not yet chosen
 

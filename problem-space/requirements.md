@@ -1,0 +1,87 @@
+# Problem space: Requirements
+
+Chỉ mô tả thế giới, không mô tả lời giải. Ở đây "phần mềm" là chính framework: thứ người dùng tải về để làm việc với agent. Thế giới gồm chủ dự án, người dùng, các agent và dự án của họ.
+
+Viết ở bước 2, ngày 11/12/2026, từ:
+- lời chủ dự án trong phiên ngày 11/12/2026;
+- các dòng loại `Goal` và `Business Policy` trong `choices.md`;
+- README, CLAUDE.md, `drafts/positioning-and-core.md`.
+
+R ở mục Requirements được chủ dự án xác nhận ở bước 3, ngày 11/12/2026.
+
+Nguồn viết tắt:
+- **P** = phiên làm việc ngày 11/12/2026 với chủ dự án;
+- **C-n** = dòng n trong `choices.md`;
+- **N** = `drafts/positioning-and-core.md`;
+- **4Ô** = tài liệu "Mô hình 4 ô quyết định khi làm việc với agent" của chủ dự án.
+
+Problem space gồm hai tệp, tách theo người sửa (C-27):
+- `requirements.md` (tệp này): Ends, Business Policies, Requirements, Scope, Glossary. Chỉ chủ dự án đổi; CODEOWNERS khoá.
+- `domain-knowledge.md`: Influencers và Assessments, Domain knowledge, Phenomena, Motivating scenarios, Subdomains, Unknowns. Agent thêm, kèm evidence.
+
+## 1. Ends
+
+**Vision:** agent làm phần mềm mà chủ dự án không cần soát (CLAUDE.md; tên framework chốt ngày 11/12/2026).
+
+| ID | Goal | Attributed to, date |
+|---|---|---|
+| G-1 | Chủ dự án tin được phần mềm agent làm ra đúng điều mình muốn mà không phải soát | chủ dự án, README mục Bài toán |
+| G-2 | Người khác cũng dùng được: người lạ tải về và tự dùng | chủ dự án, P (C-1) |
+| G-3 | Dùng được cho cả dự án mới lẫn dự án đã có code | chủ dự án, P (C-2) |
+| G-4 | Dùng được với nhiều loại agent, không riêng một hãng | chủ dự án, P (C-3) |
+
+Chưa có Objective nào. Theo BMM, Objective phải có hạn và đo được. Đưa vào mục 11.
+
+## 2. Business Policies
+
+| ID | Business Policy | Attributed to, date |
+|---|---|---|
+| BP-1 | Chỉ chủ dự án được đổi Goal, Requirement, Business Policy, đặc tính kiến trúc và đánh đổi giữa chúng | chủ dự án, README mục Ai được sửa gì; P (C-4) |
+| BP-2 | Khi một điều thuộc quyền chủ dự án cần quyết, agent đưa các phương án, đánh đổi, kèm lời khuyên; chủ dự án chọn | chủ dự án, P (C-5) |
+| BP-3 | Agent tự sửa lỗi của mình. Chỉ khi muốn sửa mà phải đổi điều thuộc BP-1 thì agent dừng và hỏi | chủ dự án, P (C-6) |
+| BP-4 | Agent chỉ tự quyết một điều khi đưa ra được nguồn kiểm được: địa chỉ trong kho, hoặc link kèm trích nguyên văn. Không có nguồn thì hỏi | chủ dự án, P (C-9) |
+| BP-5 | Khái niệm dùng thuật ngữ tiếng Anh của bộ từ vựng chuẩn; chỉ đặt mới khi không bộ nào có | chủ dự án, P (C-12) |
+| BP-6 | Ý giải pháp chủ dự án đưa ra lúc nào cũng được nhận. Agent hỏi "vì sao" tới khi chạm một dòng ở problem space | chủ dự án, P (C-14) |
+
+## 3. Requirements
+
+Nói bằng hiện tượng ở mục 5. R-1 là claim trên cùng; các R còn lại là claim con chứng cho nó.
+
+| ID | Requirement | Confirmed by, date |
+|---|---|---|
+| R-1 | Chủ dự án tin được phần mềm agent làm ra đúng điều mình muốn, mà không đọc lại tài liệu hay code | chủ dự án, 11/12/2026 |
+| R-2 | Điều thuộc BP-1 không bị đổi nếu chủ dự án không tự đổi hay không duyệt (PH-2, PH-5) | chủ dự án, 11/12/2026 |
+| R-3 | Agent không tự quyết điều thuộc BP-1. Khi cần quyết, chủ dự án được hỏi kèm phương án, đánh đổi, lời khuyên (PH-7) | chủ dự án, 11/12/2026 |
+| R-4 | Code, test, tài liệu không còn truy được về một R còn hiệu lực thì không nằm lại | chủ dự án, 11/12/2026 |
+| R-5 | Codebase tuân thủ các architecture characteristics đã chốt | chủ dự án, 11/12/2026 (tách từ R-5 cũ) |
+| R-6 | Mỗi điều agent coi là kiến thức công khai đều có nguồn, và câu dẫn khớp từng chữ với nguồn (PH-6) | chủ dự án, 11/12/2026 |
+| R-7 | Người lạ, với agent loại nào cũng được, áp dụng được cho dự án mới và dự án đã có code | chủ dự án, 11/12/2026; làm sau vòng đầu (xem Scope) |
+| R-8 | Codebase không có nợ kỹ thuật và không có anti-pattern | chủ dự án, 11/12/2026 (tách từ R-5 cũ) |
+| R-9 | Đọc code vào hiểu được mục đích mà không cần comment (PH-9) | chủ dự án, 11/12/2026 (tách từ R-5 cũ) |
+
+## 4. Scope
+
+- **In scope (vòng đầu):** chủ dự án dùng, với Claude Code, cho chính dự án này. Giữ quyền quyết của chủ dự án; chỉ ra R chưa có lập luận và thứ không có gốc; kiến thức công khai phải có nguồn.
+- **Out of scope (vòng đầu, làm sau):** người lạ dùng, các loại agent khác, dự án đã có code (R-7). Chủ dự án chốt ngày 11/12/2026.
+
+## 5. Glossary
+
+Nhãn chính theo BP-5. "chưa tra" nghĩa là chưa tìm được bộ từ vựng chuẩn nào có từ này.
+
+| prefLabel | altLabel | definition (designation) | example | Source |
+|---|---|---|---|---|
+| assurance case | hồ sơ đảm bảo | Chuỗi lập luận nối điều cần chứng minh với bằng chứng | một lát | Knight, `isbn-9781439862551` mục 226, 229 |
+| Goal (GSN) | claim; R ở tầng trên cùng | Điều cần chứng minh, viết thành mệnh đề đúng hoặc sai | R-1 | GSN, `isbn-9781439862551` mục 229 |
+| Strategy (GSN) | lập luận; S, K ⊢ R | Cách suy ra một Goal từ các Goal con và bằng chứng | | GSN, như trên |
+| Solution (GSN) | bằng chứng; evidence | Bằng chứng, ví dụ kết quả kiểm | phép kiểm xanh | GSN, như trên |
+| domain knowledge | K; quy luật môi trường; Context, Assumption (GSN) | Điều luôn đúng về môi trường, kể cả hành vi người và agent | K-1 | Zave và Jackson 1997 (`isbn-9781000593815` mục 45) |
+| owner | chủ dự án | Người duy nhất được đổi những điều ở BP-1 | | chưa tra |
+| choice | lựa chọn; `schema:ChooseAction` | Một lần chủ dự án chọn giữa các phương án | C-1 | schema.org, tra 11/12/2026 |
+| recommendation | lời khuyên; `schema:Recommendation` | Đề xuất của agent về phương án nên chọn; không phải lựa chọn | | schema.org, tra 11/12/2026 |
+| design constraint | ràng buộc thiết kế | Ý giải pháp đưa vào như một yêu cầu; nên kèm lý do | C-7 | Wiegers, `oreilly-0735622671` mục 126; INCOSE `isbn-9781394152742` mục 104 |
+| rationale | vì sao; lý do | Câu nói vì sao một yêu cầu hay ràng buộc tồn tại | cột Rationale của `choices.md` | như trên |
+| architecture characteristic | đặc tính kiến trúc | Điều phần mềm phải có mà không trực tiếp thuộc chức năng nghiệp vụ, như dễ bảo trì, dễ kiểm | | FoSA 2nd, `isbn-9781098175504` mục 37, 43 |
+| fitness function | | Phép kiểm cho biết thiết kế gần mục tiêu kiến trúc tới đâu | | `isbn-9781098112226` mục 26; `isbn-9781492097532` mục 20 |
+| vertical slice | lát | Một phần việc cắt dọc từ yêu cầu tới code, làm ra đúng một assurance case | | `isbn-9780133375640` mục 115; `isbn-9780134191164` mục 96 |
+| public / private, fact / choice | ô ①②③④ | Hai trục chia khoảng trống thông tin: công khai hay riêng, sự thật hay lựa chọn | | 4Ô; đặt mới |
+

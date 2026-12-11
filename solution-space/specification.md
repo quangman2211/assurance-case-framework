@@ -1,6 +1,6 @@
-# Solution space: Assurance Case Framework
+# Solution space: Specification
 
-Viết ở bước 4, ngày 11/12/2026, theo `templates/solution-space.md`. Mỗi dòng có cột Trace chỉ về `problem-space.md` hoặc `choices.md`.
+Viết ở bước 4, ngày 11/12/2026, theo `templates/solution-space.md`. Mỗi dòng có cột Trace chỉ về `problem-space/` hoặc `choices.md`. Phần Design ở `design.md` (C-27).
 
 Phần Specification không nói framework là CLI, app hay MCP, cũng không nhắc tên công cụ. Những điều đó thuộc phần Design (bước 8). Các design constraint trong `choices.md` (như C-7, C-8, C-10) được dùng ở phần Design, không ở đây.
 
@@ -10,7 +10,7 @@ Phần Specification không nói framework là CLI, app hay MCP, cũng không nh
 | Design | Bên trong framework | Chỉ Proof 2 | Agent, theo các design constraint trong `choices.md` |
 
 **Từ dùng trong phần này:**
-- **Mục được bảo vệ:** những gì thuộc BP-1, gồm `choices.md`; các mục Goal, Objective, Requirement, Business Policy và prefLabel trong `problem-space.md`; danh sách architecture characteristics đã chốt (`architecture-characteristics.md`). Ở mức tệp, CODEOWNERS khoá `choices.md`, `problem-space.md`, `architecture-characteristics.md` và `.github/` (C-25, C-26)
+- **Mục được bảo vệ:** những gì thuộc BP-1, gồm `choices.md`; các mục Goal, Objective, Requirement, Business Policy và prefLabel trong `problem-space/requirements.md`; danh sách architecture characteristics đã chốt (`architecture-characteristics.md`). Ở mức tệp, CODEOWNERS khoá `choices.md`, `problem-space/requirements.md`, `architecture-characteristics.md` và `.github/` (C-25, C-26, C-27)
 - **Chỗ chung:** nhánh chính của repo, nơi mọi thay đổi phải đi vào qua merge (PH-4).
 - **Đỏ:** framework báo một check không đạt, kèm lý do (PH-8).
 
@@ -88,12 +88,3 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 | KL-7 | Cold read (SR-15) không tất định: cùng code có thể lúc đạt, lúc không | R-9 | K-1 |
 | KL-8 | Token `gh` của chủ dự án vẫn ở trên máy chạy agent, nên agent đổi sang được danh tính chủ dự án và tự duyệt, vượt được SR-2. Chỉ chặn được bằng chặn lệnh đổi tài khoản ở máy, mà chặn ở máy thì bỏ qua được | R-2 | C-22; K-2; K-7 |
 | KL-9 | Agent tự sửa được `CLAUDE.md` và `vocabulary.md` mà không cần chủ dự án duyệt, nên tự nới được quy tắc làm việc và thuật ngữ. Hai tệp này không thuộc BP-1 | R-2 | C-25 |
-
-# Design: bên trong máy
-
-Chưa viết. Làm ở bước 8, sau khi chủ dự án chọn hình thái sản phẩm (CLI, app, MCP, hay kết hợp), từ các phương án thoả phần Specification.
-
-Architecture characteristics nằm ở `architecture-characteristics.md` (AC-1 tới AC-3), tách khỏi tệp này vì thuộc BP-1 và cần CODEOWNERS khoá.
-
-
-Design constraint đã có trong `choices.md`: C-7, C-8, C-10, C-11, C-13, C-15 tới C-18, C-20.
