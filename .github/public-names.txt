@@ -1,0 +1,16 @@
+# Tên công khai ở gốc repo (BP-1, C-35). Chỉ chủ dự án đổi; SR-17 so với tệp này.
+.github
+.gitignore
+CLAUDE.md
+README.md
+architecture-characteristics.md
+checks
+choices.md
+drafts
+examples
+figures
+problem-space
+solution-space
+sources.md
+templates
+vocabulary.md

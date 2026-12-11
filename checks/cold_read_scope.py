@@ -40,7 +40,9 @@ def relative(path: str, root: Path):
         p = p[len(r) + 1:]
     elif re.match(r"^[A-Za-z]:/|^/", p):
         return None  # ngoài repo
-    return str(PurePosixPath(p.lstrip("./")))
+    while p.startswith("./"):
+        p = p[2:]
+    return str(PurePosixPath(p))
 
 
 def allowed(rel: str, patterns):
@@ -74,6 +76,12 @@ def main(transcript: str, root: str) -> int:
                 breaches.append(f"{name} trên '{target}' (tìm rộng hơn danh sách được phép)")
         elif name in ("Bash", "PowerShell"):
             cmd = str(args.get("command", ""))
+            # Đọc nội dung repo qua GitHub API hay git lịch sử là đường vòng quanh danh sách tệp.
+            vong = re.findall(r"gh api \S*?/(contents|pulls|commits|git/|compare|issues|tarball|zipball)\S*", cmd)
+            vong += re.findall(r"\bgit (log|show|diff|ls-files|ls-tree|cat-file|grep)\b", cmd)
+            vong += re.findall(r"raw\.githubusercontent\.com", cmd)
+            if vong:
+                breaches.append(f"{name}: đọc vòng qua {', '.join(sorted(set(vong)))}")
             touched = [f for f in files if f in cmd.replace("\\", "/") and not allowed(f, patterns)]
             if touched:
                 breaches.append(f"{name}: chạm {', '.join(sorted(set(touched)))}")

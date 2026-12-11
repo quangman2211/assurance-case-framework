@@ -10,7 +10,7 @@ Phần Specification không nói framework là CLI, app hay MCP, cũng không nh
 | Design | Bên trong framework | Chỉ Proof 2 | Agent, theo các design constraint trong `choices.md` |
 
 **Từ dùng trong phần này:**
-- **Mục được bảo vệ:** những gì thuộc BP-1, gồm `choices.md`; các mục Goal, Objective, Requirement, Business Policy và prefLabel trong `problem-space/requirements.md`; danh sách architecture characteristics đã chốt (`architecture-characteristics.md`). Ở mức tệp, CODEOWNERS khoá `choices.md`, `problem-space/requirements.md`, `architecture-characteristics.md`, `.github/` và các check giữ mục được bảo vệ (C-25, C-26, C-27, C-31). Định nghĩa này là chuẩn để so CODEOWNERS
+- **Mục được bảo vệ:** những gì thuộc BP-1, gồm `choices.md`; các mục Goal, Objective, Assessment, Requirement, Business Policy và prefLabel trong `problem-space/requirements.md`; danh sách architecture characteristics đã chốt (`architecture-characteristics.md`); tên công khai ở gốc repo (`.github/public-names.txt`, C-35); lớp giữ của `checks/`: bảng ánh xạ SR → check, cấu hình mutation testing và các check của R-2 (C-31, C-41; tên tệp đặt ở Design). Ở mức tệp, CODEOWNERS khoá `choices.md`, `problem-space/requirements.md`, `architecture-characteristics.md`, `.github/` và các check giữ mục được bảo vệ (C-25, C-26, C-27, C-31). Định nghĩa này là chuẩn để so CODEOWNERS
 - **Chỗ chung:** nhánh chính của repo, nơi mọi thay đổi phải đi vào qua merge (PH-4).
 - **Đỏ:** framework báo một check không đạt, kèm lý do (PH-8).
 
@@ -24,42 +24,44 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 
 | ID | Framework phải | Phenomena | Trace | Check |
 |---|---|---|---|---|
-| SR-1 | Từ chối merge vào chỗ chung khi còn một check tất định đỏ: check của Proof 2 và check giữ mục được bảo vệ. Đỏ ở Proof 1 do Unknowns, và đỏ của cold read, chỉ được báo, không chặn | PH-4, PH-8, PH-10 | R-1; C-6, C-7, C-30 | bước 7 |
+| SR-1 | Từ chối merge vào chỗ chung khi còn một check tất định đỏ: check của Proof 2 và check giữ mục được bảo vệ. Đỏ ở Proof 1 cũng chặn, trừ khi mã K hay R gây đỏ có trong bảng Unknowns (C-37). Đỏ của cold read, của xác nhận bởi phiên khác (C-36) và của so trích dẫn qua bộ não (C-40) chỉ được báo, không chặn | PH-4, PH-8, PH-10 | R-1; C-6, C-7, C-30, C-36, C-37, C-40 | bước 7 |
 | SR-2 | Từ chối merge một thay đổi chạm mục được bảo vệ, nếu thay đổi đó chưa được duyệt từ danh tính của chủ dự án. Duyệt từ danh tính khác (kể cả danh tính agent) không được tính | PH-4, PH-5, PH-10 | R-2; C-7, C-8 | bước 7 |
 | SR-3 | Cảnh báo agent ngay khi nó ghi vào mục được bảo vệ, trước khi tệp đổi: nêu tệp đó cần chủ dự án duyệt ở merge. Không chặn | PH-3, PH-8 | R-2; C-7, C-29 | bước 7 |
 | SR-4 | Báo đỏ khi một thay đổi chạm mục được bảo vệ mà không trỏ về một dòng trong `choices.md` có `actionOption`, Tradeoffs, `Recommendation` (ghi "không khuyên" thì phải kèm lý do), `agent` là chủ dự án và `endTime` | PH-2, PH-4, PH-8 | R-3; BP-2; C-5, C-34 | bước 7 |
 | SR-5 | Với một điều cần quyết hoặc một vi phạm, trả lời được: ai được quyết, và agent tự sửa được hay phải hỏi chủ dự án; nếu phải hỏi thì nêu mục được bảo vệ bị chạm | PH-7, PH-8 | R-3; BP-3; CQ-1, CQ-5; C-33 | bước 7 |
+| SR-17 | Báo đỏ khi một thay đổi thêm, đổi tên hay xoá một tệp hoặc thư mục ở gốc repo mà tên đó không có trong `.github/public-names.txt` (tệp thuộc `.github/`, nên chỉ đổi được khi chủ dự án duyệt) | PH-3, PH-4, PH-8 | R-2; BP-1; C-33, C-35 | bước 7 |
 
 ### Lựa chọn và trace
 
 | ID | Framework phải | Phenomena | Trace | Check |
 |---|---|---|---|---|
 | SR-6 | Báo đỏ khi một dòng trong `choices.md` thiếu Type hoặc Rationale, hoặc khi Rationale trỏ tới một mã không tồn tại. Rationale ghi là lựa chọn của chủ dự án, chưa truy về problem space, thì chỉ đánh dấu, không đỏ (C-14) | PH-2, PH-8 | R-3; BP-6; C-14; CQ-3 | bước 7 |
-| SR-7 | Báo đỏ khi một tệp code, test hay tài liệu trong repo không truy được về một R còn hiệu lực | PH-3, PH-8 | R-4; CQ-2 | bước 7 |
+| SR-7 | Báo đỏ khi một tệp code, test hay tài liệu trong repo không truy được về một R còn hiệu lực hoặc một Goal; chuỗi truy được đi qua K hay C; R-7 còn hiệu lực; miễn `drafts/` và tệp cấu hình công cụ (`.gitignore`, `.github/`, tệp khoá phiên bản) (C-38) | PH-3, PH-8 | R-4; CQ-2; C-38 | bước 7 |
 | SR-8 | Khi một R bị bỏ hay đổi, liệt kê mọi dòng solution space, check và code truy về R đó | PH-2, PH-8 | R-4 | bước 7 |
 
 ### Proof 1 và độ tin của evidence
 
 | ID | Framework phải | Phenomena | Trace | Check |
 |---|---|---|---|---|
-| SR-9 | Báo đỏ khi một R chưa có dòng trong bảng Argument; khi Argument dùng một K mà cột "Verified by" trống, hoặc có chữ "chưa kiểm" hay "chưa tra"; khi một K thiếu Re-verification | PH-8 | R-1; CQ-4; C-19 | bước 7 |
-| SR-10 | Khi một lần kiểm lại K cho kết quả sai, báo đỏ mọi R dùng K đó trong Argument | PH-8 | R-1; C-19 | bước 7 |
-| SR-11 | Chỉ báo Proof 2 xanh khi mọi check xanh, và trên code mới hoặc vừa sửa có thực hiện SR không còn mutant sống chưa giải thích. Mutant ghi là tương đương phải có lý do và xác nhận của một phiên agent khác phiên viết code; nhật ký hai phiên làm bằng chứng (C-32) | PH-3, PH-8 | R-1; C-18, C-20, C-32 | bước 7 |
+| SR-9 | Báo đỏ khi một R chưa có dòng trong bảng Argument; khi Argument (cột Domain knowledge) dùng một K mà cột "Verified by" trống, hoặc có cụm "chưa kiểm" hay "chưa tra"; khi một K thiếu Re-verification; khi cột "Used by R" của một K lệch với các dòng Argument dùng K đó. Bảng Argument là chuẩn | PH-8 | R-1; CQ-4; C-19 | bước 7 |
+| SR-10 | Khi cột "Verified by" của một K có dòng bắt đầu bằng "Sai:" (kết quả kiểm lại sai, ghi kèm ngày), báo đỏ mọi R dùng K đó trong Argument, và báo đỏ nếu K đó chưa có dòng trong Unknowns | PH-3, PH-8 | R-1; C-19 | bước 7 |
+| SR-11 | Chỉ báo Proof 2 xanh khi mọi check xanh, và trên code mới hoặc vừa sửa có thực hiện SR không còn mutant sống chưa giải thích. Mutant ghi là tương đương phải có lý do và xác nhận của một phiên agent khác phiên viết code; nhật ký hai phiên làm bằng chứng (C-32). Phần xác nhận này chỉ báo, không chặn (C-36) | PH-3, PH-8 | R-1; C-18, C-20, C-32, C-36 | bước 7 |
+| SR-18 | Báo đỏ khi một SR không có check nào trong bảng ánh xạ SR → check, hoặc khi bảng trỏ tới một check không tồn tại | PH-3, PH-8 | R-1; R-4; C-41 | bước 7 |
 
 ### Chất lượng codebase
 
 | ID | Framework phải | Phenomena | Trace | Check |
 |---|---|---|---|---|
-| SR-12 | Báo đỏ khi một architecture characteristic đã chốt không có fitness function, trừ khi nó được ghi vào Unknowns và có một phiên agent khác soát ở mỗi merge (C-32) | PH-4, PH-8 | R-5; C-15, C-32 | bước 7 |
+| SR-12 | Báo đỏ khi một architecture characteristic đã chốt không có fitness function, trừ khi nó được ghi vào Unknowns và có một phiên agent khác soát ở mỗi merge (C-32); lời soát chỉ báo, không chặn (C-36) | PH-4, PH-8 | R-5; C-15, C-32, C-36 | bước 7 |
 | SR-13 | Báo đỏ khi một thay đổi thêm vi phạm mới thuộc một trong bốn loại nợ: code debt, design debt (kể cả anti-pattern đã biết), test debt, documentation debt | PH-3, PH-8 | R-8; C-16 | bước 7 |
-| SR-14 | Báo đỏ khi tên trong code không có trong ubiquitous language, hoặc khi comment nói code làm gì thay vì vì sao | PH-3, PH-8 | R-9; C-17 | bước 7 |
+| SR-14 | Báo đỏ khi tên công khai trong code (kiểu, module, hàm công khai; tên bên trong là việc agent, C-33) không có trong ubiquitous language, hoặc khi comment nói code làm gì thay vì vì sao | PH-3, PH-8 | R-9; C-17, C-33 | bước 7 |
 | SR-15 | Cold read: cho một phiên agent mới (C-32) đọc mỗi module đã bỏ comment, đoán mục đích; báo đỏ khi lời đoán không khớp SR mà module truy về, hoặc khi phiên đó đọc ngoài danh sách được phép (C-27). Đỏ này chỉ báo, không chặn merge (C-30) | PH-8 | R-9; C-17, C-27, C-30, C-32 | bước 7 |
 
 ### Nguồn
 
 | ID | Framework phải | Phenomena | Trace | Check |
 |---|---|---|---|---|
-| SR-16 | Báo đỏ khi một dòng ghi là "tra" không có địa chỉ nguồn kiểm được, hoặc khi một câu trích nguyên văn không khớp từng chữ với nguồn | PH-6, PH-8 | R-6; BP-4; C-9 | bước 7 |
+| SR-16 | Báo đỏ khi một dòng có cột Evidence ghi "tra" (đúng từ đó, không tính "chưa tra") mà không có địa chỉ nguồn kiểm được: địa chỉ trong kho (`isbn-…` hay `oreilly-…` kèm mục), hoặc URL. Dòng ghi "chưa tra" thì đánh dấu, và đỏ nếu chưa có dòng trong Unknowns. Báo đỏ hoặc khi một câu trích nguyên văn không khớp từng chữ với nguồn | PH-6, PH-8 | R-6; BP-4; C-9, C-40 | bước 7 |
 
 ### Argument: S, K ⊢ R
 
@@ -67,11 +69,11 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 
 | Requirement | System requirements | Domain knowledge | Tình trạng |
 |---|---|---|---|
-| R-2 | SR-1, SR-2; SR-3 phụ | K-1 (agent có thể bỏ bước, nên cần cổng ở merge); K-7 (chặn lúc ghi bỏ qua được, nên SR-3 chỉ cảnh báo, C-29); K-2, K-8 (agent không có danh tính chủ dự án thì không tự duyệt được, cũng không vượt được cổng) | đạt, với giới hạn KL-8: K-2, K-8 đúng (đo 11/12/2026); agent chạy bằng bot `quangman-agent` (C-21) |
+| R-2 | SR-1, SR-2; SR-3 phụ | K-1 (agent có thể bỏ bước, nên cần cổng ở merge); K-7 (chặn lúc ghi bỏ qua được, nên SR-3 chỉ cảnh báo, C-29); K-2, K-8 (agent không có danh tính chủ dự án thì không tự duyệt được, cũng không vượt được cổng) | đạt: K-2, K-8 đúng (đo 11/12/2026); agent chạy bằng bot `quangman-agent` (C-21). Giới hạn KL-8, KL-9, KL-12 |
 | R-3 | SR-2, SR-4, SR-5 | K-4 (agent liệt kê được đánh đổi dù không chọn đúng được; SR-4 bắt cột Tradeoffs, C-34) | đạt, nếu K-6 coi là giới hạn (KL-5) |
 | R-4 | SR-1, SR-7, SR-8 | K-1 | đạt |
 | R-5 | SR-1, SR-12 | K-1 (agent có thể bỏ bước, nên fitness function phải chạy ở CI, không dựa vào agent) | đạt: đã chốt AC-1 tới AC-3 (C-26), SR-12 đòi mỗi đặc tính có fitness function |
-| R-6 | SR-1, SR-16 | K-11 (có kho nguồn tra được nguyên văn) | đạt trong vòng đầu; người dùng khác chưa có kho (KL-1) |
+| R-6 | SR-1, SR-16 | K-11 (có kho nguồn tra được nguyên văn) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho) và KL-10 |
 | R-7 | không có | | ngoài vòng đầu (KL-1) |
 | R-8 | SR-1, SR-13 | K-10 (bốn loại nợ đã biết; sách không nói là đủ) | đạt với code mới, với giới hạn KL-6 và KL-11 |
 | R-9 | SR-1, SR-14, SR-15 | K-9 (agent mới không có comment đoán đúng mục đích thì chủ dự án đọc cũng hiểu) | **chưa đạt:** K-9 chưa kiểm |
@@ -92,3 +94,6 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | KL-9 | Agent tự sửa được `CLAUDE.md` và `vocabulary.md` mà không cần chủ dự án duyệt, nên tự nới được quy tắc làm việc và thuật ngữ. Hai tệp này không thuộc BP-1 | R-2 | C-25 |
 | KL-10 | Máy chỉ bắt được kiến thức công khai khi dòng đó có dấu: địa chỉ nguồn, hoặc ghi "tra". Một khẳng định công khai không có dấu nào thì lọt qua SR-16 | R-6 | cold read 1 (B3) |
 | KL-11 | Bốn loại nợ là các loại đã biết, không chắc đủ; một dạng nợ ngoài bốn loại thì SR-13 không bắt | R-8 | K-10 |
+| KL-13 | Tệp chỉ truy về một Goal, không qua R nào (như code Rust truy về G-5 qua C-28), thì SR-7 cho qua nhưng R-4 không phủ | R-4 | C-38 |
+| KL-14 | Agent sửa được ý nghĩa một check mà vẫn giết hết mutant (check vẫn mạnh nhưng kiểm điều khác SR). SR-18 chỉ kiểm SR còn check, không kiểm check đúng nghĩa SR | R-1 | C-41; K-1 |
+| KL-12 | SR-3 chỉ thấy lần ghi qua công cụ ghi tệp của agent; ghi qua lệnh shell (`sed`, `echo >`) thì không được cảnh báo. Cổng merge vẫn bắt | R-2 | K-7; cold read 2 (B6) |
