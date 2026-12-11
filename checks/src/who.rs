@@ -39,7 +39,11 @@ pub fn for_path(root: &Path, path: &str) -> String {
     let rel = path.replace('\\', "/").trim_start_matches("./").to_string();
     let top = rel.split('/').next().unwrap_or(&rel).to_string();
     let listed = std::fs::read_to_string(root.join(".github/public-names.txt")).unwrap_or_default();
-    if !listed.lines().any(|l| l.trim() == top) {
+    if !listed
+        .lines()
+        .map(str::trim)
+        .any(|l| !l.starts_with('#') && l == top)
+    {
         return format!(
             "Hỏi chủ dự án: `{top}` là tên mới ở gốc repo, chạm BP-1 (tên công khai) (TC-19, C-35)"
         );
@@ -59,6 +63,22 @@ pub fn for_path(root: &Path, path: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dap_an_theo_duong_dan() {
+        let d = crate::testutil::dir(&[
+            (".github/public-names.txt", "# x\nchoices.md\nsrc\n"),
+            (".github/CODEOWNERS", "/choices.md @chu\n/src/x.rs\n"),
+        ]);
+        assert!(for_path(&d, "choices.md").starts_with("Tệp khoá, do @chu"));
+        assert!(for_path(&d, "./src/a.rs").starts_with("Agent tự quyết"));
+        assert!(
+            for_path(&d, "src\\x.rs").starts_with("Agent tự quyết"),
+            "luật không người giữ"
+        );
+        assert!(for_path(&d, "moi/a.md").contains("`moi`"));
+        assert!(for_path(&d, "# x").contains("tên mới"));
+    }
 
     #[test]
     fn dap_an_theo_sr() {

@@ -169,6 +169,38 @@ mod tests {
 
     #[test]
     fn dau_tra() {
+        assert!(!is_tra("tra 1//2026"));
+        assert!(!is_tra("tra a/b/c"));
+        assert!(!is_tra("tra 1/2"));
+        assert!(is_date("1/12/2026"));
+        assert!(!is_date("1/x/2026"));
+    }
+
+    #[test]
+    fn nguon_kiem_duoc() {
+        assert!(has_source("`isbn-978` mục 12"));
+        assert!(!has_source("xisbn-978 mục 12"));
+        assert!(!has_source("isbn- mục 12"));
+        assert!(!has_source("isbn-978 mụcx"));
+        assert!(!has_source("isbn-978"));
+        assert!(has_source("https://a.b \"abc\""));
+        assert!(!has_source("https://a.b \"ab\""));
+        assert!(!has_source("\"abc\" không có url"));
+    }
+
+    #[test]
+    fn doc_tep_git() {
+        let d = crate::testutil::repo(&[
+            ("a.md", "| ID | X |\n|---|---|\n| K-1 | tra |\n"),
+            ("drafts/n.md", "| ID | X |\n|---|---|\n| K-2 | tra |\n"),
+        ]);
+        let t = load(&d).unwrap();
+        assert_eq!(t.len(), 1);
+        assert_eq!(t[0].rows[0].cells[0], "K-1");
+    }
+
+    #[test]
+    fn dau_tra_cu() {
         assert!(is_tra("tra"));
         assert!(is_tra("tra 11/12/2026"));
         assert!(is_tra("tra ngày 11/12/2026"));

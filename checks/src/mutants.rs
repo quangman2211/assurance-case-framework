@@ -74,6 +74,8 @@ mod tests {
 
     #[test]
     fn doi_so_tep() {
+        let m2 = "[SR-2]\nchecks = [\"docs/x.rs\", \"checks/a.toml\"]\n";
+        assert!(file_args(m2).is_empty());
         let m = "[SR-1]\nchecks = [\"checks/src/a.rs#f\", \".github/x.yml\", \"checks/src/a.rs#g\", \"checks/src/b.rs\"]\n";
         assert_eq!(file_args(m), vec!["-f", "src/a.rs", "-f", "src/b.rs"]);
     }

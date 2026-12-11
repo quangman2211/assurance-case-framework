@@ -387,6 +387,27 @@ mod tests {
     }
 
     #[test]
+    fn canh_bao_tep_khoa() {
+        let d = std::env::temp_dir().join(format!("guard-test-{}", std::process::id()));
+        std::fs::create_dir_all(d.join(".github")).unwrap();
+        std::fs::write(d.join(".github/CODEOWNERS"), "/choices.md @chu\n/free.md\n").unwrap();
+        let w = warning(&d, "choices.md").unwrap();
+        assert!(w.starts_with("Cảnh báo (SR-3): `choices.md` là tệp khoá, do @chu giữ."));
+        assert_eq!(warning(&d, "free.md"), None, "luật không người giữ");
+        assert_eq!(warning(&d, "README.md"), None);
+        assert_eq!(warning(&d.join("khong-co"), "choices.md"), None);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn duong_dan_ngoai_goc() {
+        assert_eq!(relative(Path::new(""), "/a/b"), "/a/b");
+        assert_eq!(relative(Path::new("C:/r"), "D:/x/y"), "D:/x/y");
+        assert_eq!(relative(Path::new("."), "C:/r/x"), "C:/r/x");
+        assert_eq!(relative(Path::new("C:/R/"), "c:/r/a.md"), "a.md");
+    }
+
+    #[test]
     fn duong_dan_tuong_doi() {
         assert_eq!(
             relative(Path::new("C:/repo"), "C:\\repo\\choices.md"),

@@ -384,6 +384,62 @@ mod tests {
 
     #[test]
     fn tep_truy_duoc() {
+        assert!(exempt(".github/x") && exempt("drafts/a.md") && exempt("checks/Cargo.lock"));
+        assert!(!exempt("a.rs") && !exempt("checks/src/x.rs"));
+        let g = Graph::new(&dossier());
+        let lone = vec![file("figures/t.svg", "R-1 figures/t.svg")];
+        assert_eq!(sr7(&g, &lone).len(), 1, "hình tự nhắc tên mình không tính");
+    }
+
+    #[test]
+    fn bang_anh_xa_tren_thu_muc() {
+        let d = crate::testutil::dir(&[
+            ("a.rs", "fn f() {}"),
+            ("checks/sr-map.toml", "[SR-1]\nchecks = [\"a.rs#f\"]\n[SR-2]\nchecks = [\"a.rs#g\", \"b.rs\"]\n[SR-9]\nchecks = []\n[AC-1]\nchecks = []\n"),
+        ]);
+        assert!(target_ok(&d, "a.rs#f").is_ok());
+        assert!(target_ok(&d, "a.rs").is_ok());
+        assert!(target_ok(&d, "a.rs#g").is_err());
+        assert!(target_ok(&d, "b.rs").is_err());
+        let ds = Dossier::from_texts(&[(
+            "s.md",
+            "| ID | X | Trace |\n|---|---|---|\n| SR-1 | y | R-1 |\n| SR-2 | z | R-1 |\n| SR-3 | z | R-1 |\n| AC-1 | a | R-1 |\n| AC-2 | a | R-1 |\n\n| Codes | Unknown (TBD/TBR) | Answered by |\n|---|---|---|\n| SR-3, AC-2 | x | y |\n",
+        )]);
+        let f18 = sr18(&d, &ds);
+        let red: Vec<&str> = f18
+            .iter()
+            .filter(|f| f.level == Level::Red)
+            .map(|f| f.msg.as_str())
+            .collect();
+        assert_eq!(red.len(), 3, "{red:?}");
+        assert!(red
+            .iter()
+            .any(|m| m.contains("SR-2") && m.contains("hàm `g`")));
+        assert!(red.iter().any(|m| m.contains("SR-9")));
+        assert_eq!(f18.iter().filter(|f| f.level == Level::Exempt).count(), 1);
+        let f12 = sr12(&d, &ds);
+        assert_eq!(f12.iter().filter(|f| f.level == Level::Red).count(), 1);
+        assert_eq!(f12.iter().filter(|f| f.level == Level::Exempt).count(), 1);
+        let ok = crate::testutil::dir(&[
+            ("a.rs", "fn f() {}"),
+            (
+                "checks/sr-map.toml",
+                "[SR-1]\nchecks = [\"a.rs#f\"]\n[AC-1]\nchecks = [\"a.rs#f\"]\n",
+            ),
+        ]);
+        let ds1 = Dossier::from_texts(&[(
+            "s.md",
+            "| ID | X | Trace |\n|---|---|---|\n| SR-1 | y | R-1 |\n| AC-1 | a | R-1 |\n",
+        )]);
+        assert!(sr18(&ok, &ds1).is_empty());
+        assert!(sr12(&ok, &ds1).is_empty());
+        let missing =
+            crate::testutil::dir(&[("checks/sr-map.toml", "[AC-1]\nchecks = [\"x.rs\"]\n")]);
+        assert_eq!(sr12(&missing, &ds1).len(), 1);
+    }
+
+    #[test]
+    fn tep_truy_duoc_cu() {
         let g = Graph::new(&dossier());
         assert!(g.reaches_goal("SR-1"));
         assert!(!g.reaches_goal("KL-1"));
@@ -422,6 +478,9 @@ mod tests {
         assert!(out.iter().any(|l| l.ends_with("SR-2")));
         assert!(out.iter().any(|l| l.contains("a.rs")));
         assert!(!out.iter().any(|l| l.contains("b.rs") || l.contains("n.md")));
+        assert!(impact(Path::new("."), &d, &files, "R-1")
+            .iter()
+            .any(|l| l.ends_with(" R-1")));
     }
 
     #[test]

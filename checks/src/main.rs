@@ -8,6 +8,8 @@ mod proof1;
 mod sources;
 mod sr4;
 mod table;
+#[cfg(test)]
+mod testutil;
 mod trace;
 mod who;
 

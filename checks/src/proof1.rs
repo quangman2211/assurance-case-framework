@@ -464,6 +464,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn doc_ho_so_tu_thu_muc() {
+        let row = "| ID | X |\n|---|---|\n";
+        let d = crate::testutil::dir(&[
+            ("choices.md", &format!("{row}| C-1 | a |\n")),
+            (
+                "architecture-characteristics.md",
+                &format!("{row}| AC-1 | a |\n"),
+            ),
+            ("problem-space/a.md", &format!("{row}| R-1 | a |\n")),
+            ("problem-space/b.txt", &format!("{row}| R-9 | a |\n")),
+            ("solution-space/s.md", &format!("{row}| SR-1 | a |\n")),
+        ]);
+        let ds = Dossier::load(&d).unwrap();
+        let ids: Vec<String> = ds.defined().into_iter().collect();
+        assert_eq!(ids, vec!["AC-1", "C-1", "R-1", "SR-1"]);
+    }
+
+    #[test]
     fn doc_ma_dung_ranh_gioi() {
         assert_eq!(
             codes("R-2; SR-2, AC-1 (C-14) CQ-3"),

@@ -216,6 +216,37 @@ mod tests {
 
     #[test]
     fn khop_glob() {
+        assert!(glob("a*c", "abbc"));
+        assert!(glob("a*bc", "abxbc"));
+        assert!(!glob("ab", "a"));
+        assert!(!glob("a*c", "abd"));
+        assert!(glob("*", ""));
+    }
+
+    #[test]
+    fn duong_dan_ngoai_repo() {
+        assert_eq!(relative("D:/x/y.md", "C:/r"), None);
+        assert_eq!(relative("/etc/x", "C:/r"), None);
+        assert_eq!(relative("a/b.md", "C:/r").as_deref(), Some("a/b.md"));
+        assert_eq!(relative("C:/r", "C:/r/").as_deref(), None);
+    }
+
+    #[test]
+    fn tep_va_mau() {
+        let d = crate::testutil::dir(&[
+            ("a.md", "x"),
+            ("s/b.rs", "y"),
+            ("target/t", "z"),
+            (".git/c", "w"),
+        ]);
+        let mut f = repo_files(&d);
+        f.sort();
+        assert_eq!(f, vec!["a.md", "s/b.rs"]);
+        assert_eq!(patterns("# chú\n\n a.md \n#b\nc/*\n"), vec!["a.md", "c/*"]);
+    }
+
+    #[test]
+    fn khop_glob_cu() {
         assert!(glob("README.md", "README.md"));
         assert!(glob("problem-space/*", "problem-space/a/b.md"));
         assert!(!glob("README.md", "readme.md"));

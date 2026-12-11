@@ -159,6 +159,47 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
 mod tests {
     use super::*;
 
+    const CH: &str = "| ID | Choice | `actionOption` | Tradeoffs | `Recommendation` | `agent` | `endTime` |\n|---|---|---|---|---|---|---|\n| C-1 | x | a; b | t | a | chủ dự án | 11/12/2026 |\n";
+
+    #[test]
+    fn muc_cua_tung_tep() {
+        let c = items("choices.md", CH);
+        assert_eq!(c.keys().collect::<Vec<_>>(), vec!["C-1"]);
+        let gop = "| ID | X |\n|---|---|\n| R-1, R-2 | a |\n| C-2 | b |\n";
+        assert!(items("problem-space/requirements.md", gop).is_empty());
+        let ac = "| ID | Architecture characteristic | Threshold |\n|---|---|---|\n| AC-1 | Security | 100% |\n";
+        let p = "architecture-characteristics.md";
+        assert!(
+            changed(p, ac, &ac.replace("100%", "99%")).is_empty(),
+            "ngưỡng không phải mục"
+        );
+        assert_eq!(changed(p, ac, &ac.replace("Security", "Safety")).len(), 1);
+        assert!(items("README.md", CH).is_empty());
+    }
+
+    fn pr(trailer: &str, change: bool) -> Vec<Finding> {
+        let d = crate::testutil::repo(&[("choices.md", CH)]);
+        crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        let new = if change {
+            CH.replace("| x |", "| y |")
+        } else {
+            CH.to_string()
+        };
+        crate::testutil::write(&d, &[("choices.md", &new), ("a.txt", "a")]);
+        crate::testutil::git(&d, &["add", "-A"]);
+        crate::testutil::git(&d, &["commit", "-q", "-m", &format!("đổi\n\n{trailer}")]);
+        sr4(&d, "base").unwrap()
+    }
+
+    #[test]
+    fn sr4_tren_repo() {
+        assert_eq!(pr("", true).len(), 1);
+        assert!(pr("Choice: C-1", true).is_empty());
+        assert!(pr("", false).is_empty());
+        assert_eq!(pr("Choice: C-7", false).len(), 1);
+        assert!(sr4(std::path::Path::new("/khong/co"), "base").is_err());
+    }
+
     const REQ: &str =
         "| ID | Requirement | Confirmed by, date |\n|---|---|---|\n| R-1 | a | x |\n\n\
                        | ID | Influencer | Judgment |\n|---|---|---|\n| AS-1 | b | c |\n\n\
