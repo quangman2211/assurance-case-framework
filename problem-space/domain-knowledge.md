@@ -14,6 +14,7 @@ Phần agent thêm và sửa của problem space, kèm evidence. Phần của ch
 | IF-6 | Hôm nay chủ dự án kiểm việc của agent bằng cách chạy thử sản phẩm, hỏi lại agent, hoặc nhờ một agent khác soát | internal | Habit | chủ dự án, P |
 | IF-7 | Chủ dự án có một kho sách tra được nguyên văn (bộ não). Người dùng khác không có kho này | internal | Resource | CLAUDE.md; chủ dự án, P |
 | IF-8 | Sách có bản quyền: không đưa nguyên văn sách vào repo công khai | external | Regulation | CLAUDE.md |
+| IF-9 | Ngành phần mềm đang dịch chuyển dần sang Rust | external | Technology | chủ dự án, P (11/12/2026); **chưa tra** |
 
 | ID | Influencer | Affects Ends | Judgment | Potential Impact | Attributed to, date |
 |---|---|---|---|---|---|
@@ -46,6 +47,7 @@ Phần agent thêm và sửa của problem space, kèm evidence. Phần của ch
 | K-9 | Một agent mới, không có comment, đoán đúng mục đích của code thì chủ dự án đọc code đó cũng hiểu | lộ ra khi viết Argument cho R-9 | **chưa kiểm, chưa tra** | R-9 | so lời đoán của cold read với nhận xét của chủ dự án trên vài module |
 | K-10 | Nợ kỹ thuật gồm các loại code debt, design debt, test debt, documentation debt | tra | *Refactoring for Software Design Smells*, `isbn-9780128013977` mục 22, agent tra 11/12/2026. Sách gọi đây là các loại **đã biết**, không nói là đủ | R-8 | kiểm lại khi gặp một dạng nợ không thuộc bốn loại |
 | K-11 | Chủ dự án có kho nguồn tra được nguyên văn và kiểm được câu trích | chủ dự án, P (IF-7) | agent dùng trong phiên 11/12/2026 | R-6 | kiểm lại khi bộ não đổi phiên bản |
+| K-12 | Với code do AI viết, biên dịch sạch hoặc kiểm kiểu chặt là cổng rẻ mà cho tín hiệu cao nhất | tra | *AI-Native Software Engineering*, `oreilly-0642572352530` mục 188, agent tra 11/12/2026. Sách nói chung cho ngôn ngữ có trình biên dịch hoặc kiểm kiểu chặt, không riêng Rust | R-1; AC-2 | kiểm lại khi đổi model hay đổi ngôn ngữ |
 
 ## 3. Phenomena
 
@@ -92,7 +94,7 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 
 | Unknown (TBD/TBR) | Answered by |
 |---|---|
-| Objective: đo G-1 tới G-4 bằng gì, mức nào, hạn nào | chủ dự án |
+| Objective: đo G-1 tới G-5 bằng gì, mức nào, hạn nào | chủ dự án |
 | Người dùng ngoài (G-2) là ai: lập trình viên một mình, đội, người không biết code | chủ dự án |
 | Out of scope ngoài R-7 còn gồm gì | chủ dự án |
 | R-8: luật cụ thể cho từng loại nợ trong C-16 (công cụ lint, danh sách design smell) | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
@@ -105,4 +107,5 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | chủ dự án nhận xét vài module; agent tra |
 | "owner" có trong bộ từ vựng chuẩn nào không | agent, tra |
 | Kết quả đúng của CQ-1 tới CQ-5 chưa có lời chủ dự án xác nhận | chủ dự án |
+| IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | agent, tra |
 | Bản nháp mục 2 (định vị), mục 3 (lõi) và mục 7 (ghép 4 ô) chưa chốt; problem space này đã dùng một phần mục 7 | chủ dự án |

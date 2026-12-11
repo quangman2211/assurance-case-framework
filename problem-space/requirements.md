@@ -29,6 +29,7 @@ Problem space gồm hai tệp, tách theo người sửa (C-27):
 | G-2 | Người khác cũng dùng được: người lạ tải về và tự dùng | chủ dự án, P (C-1) |
 | G-3 | Dùng được cho cả dự án mới lẫn dự án đã có code | chủ dự án, P (C-2) |
 | G-4 | Dùng được với nhiều loại agent, không riêng một hãng | chủ dự án, P (C-3) |
+| G-5 | Chủ dự án hiểu Rust qua việc làm dự án này | chủ dự án, P (11/12/2026), lý do của C-28 |
 
 Chưa có Objective nào. Theo BMM, Objective phải có hạn và đo được. Đưa vào Unknowns (`domain-knowledge.md`).
 
