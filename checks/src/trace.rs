@@ -403,7 +403,7 @@ mod tests {
         assert!(target_ok(&d, "b.rs").is_err());
         let ds = Dossier::from_texts(&[(
             "s.md",
-            "| ID | X | Trace |\n|---|---|---|\n| SR-1 | y | R-1 |\n| SR-2 | z | R-1 |\n| SR-3 | z | R-1 |\n| AC-1 | a | R-1 |\n| AC-2 | a | R-1 |\n\n| Codes | Unknown (TBD/TBR) | Answered by |\n|---|---|---|\n| SR-3, AC-2 | x | y |\n",
+            "| ID | X | Trace |\n|---|---|---|\n| SR-1 | y | R-1 |\n| SR-2 | z | R-1 |\n| SR-3 | z | R-1 |\n| SR-9 | z | R-1 |\n| AC-1 | a | R-1 |\n| AC-2 | a | R-1 |\n\n| Codes | Unknown (TBD/TBR) | Answered by |\n|---|---|---|\n| SR-3, AC-2 | x | y |\n",
         )]);
         let f18 = sr18(&d, &ds);
         let red: Vec<&str> = f18
@@ -415,7 +415,7 @@ mod tests {
         assert!(red
             .iter()
             .any(|m| m.contains("SR-2") && m.contains("hàm `g`")));
-        assert!(red.iter().any(|m| m.contains("SR-9")));
+        assert!(red.iter().any(|m| m.contains("SR-9 chưa có check nào")));
         assert_eq!(f18.iter().filter(|f| f.level == Level::Exempt).count(), 1);
         let f12 = sr12(&d, &ds);
         assert_eq!(f12.iter().filter(|f| f.level == Level::Red).count(), 1);

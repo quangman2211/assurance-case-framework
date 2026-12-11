@@ -182,6 +182,10 @@ mod tests {
         assert!(!has_source("xisbn-978 mục 12"));
         assert!(!has_source("isbn- mục 12"));
         assert!(!has_source("isbn-978 mụcx"));
+        assert!(
+            !has_source("`isbn-978` 1234mục x"),
+            "số phải đứng sau chữ mục"
+        );
         assert!(!has_source("isbn-978"));
         assert!(has_source("https://a.b \"abc\""));
         assert!(!has_source("https://a.b \"ab\""));

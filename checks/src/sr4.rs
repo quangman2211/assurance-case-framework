@@ -167,6 +167,8 @@ mod tests {
         assert_eq!(c.keys().collect::<Vec<_>>(), vec!["C-1"]);
         let gop = "| ID | X |\n|---|---|\n| R-1, R-2 | a |\n| C-2 | b |\n";
         assert!(items("problem-space/requirements.md", gop).is_empty());
+        let le = "| ID | X |\n|---|---|\n| R-1 (cũ) | a |\n| abc | b |\n";
+        assert!(items("problem-space/requirements.md", le).is_empty());
         let ac = "| ID | Architecture characteristic | Threshold |\n|---|---|---|\n| AC-1 | Security | 100% |\n";
         let p = "architecture-characteristics.md";
         assert!(

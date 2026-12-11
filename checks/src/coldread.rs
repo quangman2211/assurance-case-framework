@@ -217,6 +217,7 @@ mod tests {
     #[test]
     fn khop_glob() {
         assert!(glob("a*c", "abbc"));
+        assert!(glob("*?", "a*"), "chữ `*` trong đường dẫn");
         assert!(glob("a*bc", "abxbc"));
         assert!(!glob("ab", "a"));
         assert!(!glob("a*c", "abd"));
