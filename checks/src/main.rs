@@ -94,6 +94,7 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
     }
     findings.extend(trace::sr18(root, &dossier));
     findings.extend(quadrant::sr19(&dossier));
+    findings.extend(quadrant::sr20(&dossier));
     findings.extend(trace::sr12(root, &dossier));
     findings.sort_by(|a, b| (a.level, &a.file, a.line).cmp(&(b.level, &b.file, b.line)));
     for f in &findings {

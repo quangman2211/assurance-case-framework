@@ -114,17 +114,16 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 
 ## 6. Unknowns
 
-| Codes | Unknown (TBD/TBR) | Answered by |
-|---|---|---|
-| R-1, G-1, G-2, G-3, G-4, G-5 | Objective: đo G-1 tới G-5 bằng gì, mức nào, hạn nào | chủ dự án |
-| G-2 | Người dùng ngoài (G-2) là ai: lập trình viên một mình, đội, người không biết code | chủ dự án |
-| R-7 | Out of scope ngoài R-7 còn gồm gì | chủ dự án |
-| R-8, SR-13 | R-8: luật cụ thể cho design debt, test debt, documentation debt trong C-16 (code debt đã có: clippy không cảnh báo, rustfmt, D-12) | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
-|  | Các quy tắc làm việc trong CLAUDE.md (tiếng Việt, sơ đồ là SVG, dẫn nguồn bộ não, commit khi được yêu cầu) có là Business Policy của sản phẩm, hay chỉ của repo này | chủ dự án |
-|  | Sự thật riêng của chính dự án này (ô ③): nguồn lực, thời gian, hạ tầng | chủ dự án |
-| K-6 | K-6: tra nguồn cho automation bias | agent, tra |
-| C-22 | C-22 chưa truy về dòng nào ở problem space: vì sao giữ token `gh` của chủ dự án trên máy chạy agent | chủ dự án |
-| K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | chủ dự án nhận xét vài module; agent tra |
-| owner, actor, user, as-is process, Business | Các thuật ngữ này có prefLabel trong bộ từ vựng chuẩn nào không (Glossary, `vocabulary.md`) | agent, tra |
-| IF-9 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | agent, tra |
-|  | Bản nháp mục 2 (định vị), mục 3 (lõi) và mục 7 (ghép 4 ô) chưa chốt; problem space này đã dùng một phần mục 7 | chủ dự án |
+| Codes | Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |
+|---|---|---|---|---|
+| R-1, G-1, G-2, G-3, G-4, G-5 | Objective: đo G-1 tới G-5 bằng gì, mức nào, hạn nào | ④ | chạm Objective | chủ dự án |
+| G-2 | Người dùng ngoài (G-2) là ai: lập trình viên một mình, đội, người không biết code | ④ | chạm Goal | chủ dự án |
+| R-7 | Out of scope ngoài R-7 còn gồm gì | ④ | chạm Scope | chủ dự án |
+| R-8, SR-13 | R-8: luật cụ thể cho design debt, test debt, documentation debt trong C-16 (code debt đã có: clippy không cảnh báo, rustfmt, D-12) | ② | luật nợ có nguồn trong ngành; chạm đánh đổi thì thành ④ | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
+|  | Các quy tắc làm việc trong CLAUDE.md (tiếng Việt, sơ đồ là SVG, dẫn nguồn bộ não, commit khi được yêu cầu) có là Business Policy của sản phẩm, hay chỉ của repo này | ④ | chạm Business Policy | chủ dự án |
+|  | Sự thật riêng của chính dự án này (ô ③): nguồn lực, thời gian, hạ tầng | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
+| K-6 | K-6: tra nguồn cho automation bias | ① | bộ não có nguồn, chưa tra | agent, tra |
+| C-22 | C-22 chưa truy về dòng nào ở problem space: vì sao giữ token `gh` của chủ dự án trên máy chạy agent | ④ | chạm lựa chọn C-22 | chủ dự án |
+| K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án nhận xét vài module; agent tra |
+| owner, actor, user, as-is process, Business | Các thuật ngữ này có prefLabel trong bộ từ vựng chuẩn nào không (Glossary, `vocabulary.md`) | ① | bộ từ vựng chuẩn tra được | agent, tra |
+| IF-9 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | ① | bộ não có nguồn, chưa tra | agent, tra |

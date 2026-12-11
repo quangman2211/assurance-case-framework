@@ -4,6 +4,9 @@
 //! - ② và ④ là lựa chọn, không ghi thành K.
 //!
 //! K có mã ở cột Codes của Unknowns thì chỉ báo (C-37).
+//!
+//! SR-20 (C-52): bảng Unknowns là bản đồ khoảng trống. Mỗi dòng ghi ô và lý do; ô ③, ④
+//! do chủ dự án trả lời, ô ①, ② do agent.
 
 use crate::proof1::{Dossier, Finding, Level};
 use crate::table::Table;
@@ -89,6 +92,55 @@ pub fn sr19(d: &Dossier) -> Vec<Finding> {
     out
 }
 
+/// Lỗi của một dòng Unknowns, hoặc None nếu đúng.
+pub fn gap_problem(quadrant: &str, why: &str, by: &str) -> Option<String> {
+    let by = by.to_lowercase();
+    let who = match quadrant.trim() {
+        "①" | "②" => "agent",
+        "③" | "④" => "chủ dự án",
+        "" => return Some("thiếu ô (Quadrant)".into()),
+        q => return Some(format!("ô `{q}` không hợp lệ")),
+    };
+    if why.trim().is_empty() {
+        Some("thiếu lý do (Why this quadrant)".into())
+    } else if !by.contains(who) {
+        Some(format!("ô {} phải do {who} trả lời", quadrant.trim()))
+    } else {
+        None
+    }
+}
+
+pub fn sr20(d: &Dossier) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for t in d
+        .tables
+        .iter()
+        .filter(|t| t.has_header(&["Unknown (TBD/TBR)"]))
+    {
+        for r in &t.rows {
+            let msg = if t.col("Quadrant").is_none() {
+                Some("bảng Unknowns thiếu cột Quadrant".to_string())
+            } else {
+                gap_problem(
+                    t.cell(r, "Quadrant"),
+                    t.cell(r, "Why this quadrant"),
+                    t.cell(r, "Answered by"),
+                )
+            };
+            if let Some(m) = msg {
+                out.push(Finding {
+                    sr: "SR-20",
+                    file: t.file.clone(),
+                    line: r.line,
+                    level: Level::Red,
+                    msg: format!("Unknowns: {m}"),
+                });
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -150,5 +202,39 @@ mod tests {
         assert_eq!(f.len(), 1);
         assert!(f[0].msg.contains("thiếu cột"));
         assert_eq!(f[0].file, std::path::PathBuf::from("k.md"));
+    }
+
+    #[test]
+    fn ban_do_khoang_trong() {
+        assert_eq!(gap_problem("④", "chạm R-1", "chủ dự án"), None);
+        assert_eq!(gap_problem("③", "x", "Chủ dự án"), None);
+        assert_eq!(gap_problem("①", "x", "agent, tra"), None);
+        assert_eq!(gap_problem("②", "x", "agent đề xuất"), None);
+        assert!(gap_problem("④", "x", "agent")
+            .unwrap()
+            .contains("chủ dự án"));
+        assert!(gap_problem("①", "x", "chủ dự án")
+            .unwrap()
+            .contains("agent"));
+        assert!(gap_problem("④", " ", "chủ dự án")
+            .unwrap()
+            .contains("lý do"));
+        assert!(gap_problem("", "x", "agent").unwrap().contains("thiếu ô"));
+        assert!(gap_problem("⑤", "x", "agent")
+            .unwrap()
+            .contains("không hợp lệ"));
+    }
+
+    #[test]
+    fn bang_unknowns() {
+        let u = "| Codes | Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |\n|---|---|---|---|---|\n\
+| R-1 | a | ④ | chạm R-1 | chủ dự án |\n| K-1 | b | ① | | agent |\n";
+        let f = sr20(&Dossier::from_texts(&[("u.md", u)]));
+        assert_eq!(f.len(), 1);
+        assert_eq!((f[0].sr, f[0].level, f[0].line), ("SR-20", Level::Red, 4));
+        assert_eq!(f[0].file, std::path::PathBuf::from("u.md"));
+        let old = "| Codes | Unknown (TBD/TBR) | Answered by |\n|---|---|---|\n| R-1 | a | b |\n";
+        let f = sr20(&Dossier::from_texts(&[("u.md", old)]));
+        assert!(f[0].msg.contains("thiếu cột"));
     }
 }
