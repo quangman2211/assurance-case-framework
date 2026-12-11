@@ -33,13 +33,18 @@ pub fn tracked_md(root: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 fn items(cell: &str) -> impl Iterator<Item = String> + '_ {
-    cell.split([',', ';'])
-        .map(|x| x.trim().trim_matches(|c: char| c == '*' || c == '(' || c == ')' || c.is_whitespace()).to_lowercase())
+    cell.split([',', ';']).map(|x| {
+        x.trim()
+            .trim_matches(|c: char| c == '*' || c == '(' || c == ')' || c.is_whitespace())
+            .to_lowercase()
+    })
 }
 
 fn is_date(s: &str) -> bool {
     let p: Vec<&str> = s.split('/').collect();
-    p.len() == 3 && p.iter().all(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_digit()))
+    p.len() == 3
+        && p.iter()
+            .all(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_digit()))
 }
 
 fn is_tra(item: &str) -> bool {
@@ -58,18 +63,24 @@ fn has_source(line: &str) -> bool {
         line.match_indices(p).any(|(i, _)| {
             let before = line[..i].chars().last();
             let after = line[i + p.len()..].chars().next();
-            !before.map_or(false, |c| c.is_alphanumeric()) && after.map_or(false, |c| c.is_ascii_alphanumeric())
+            !before.is_some_and(|c| c.is_alphanumeric())
+                && after.is_some_and(|c| c.is_ascii_alphanumeric())
         })
     });
     let section = line.match_indices("mục").any(|(i, _)| {
-        line[i + "mục".len()..].trim_start().chars().next().map_or(false, |c| c.is_ascii_digit())
+        line[i + "mục".len()..]
+            .trim_start()
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_digit())
     });
     let url = line.contains("http://") || line.contains("https://");
     // Câu trích: một đoạn từ 3 ký tự trở lên nằm giữa hai dấu ngoặc kép.
     let quote = [('"', '"'), ('“', '”')].iter().any(|(open, close)| {
         line.match_indices(*open).any(|(i, _)| {
             let rest = &line[i + open.len_utf8()..];
-            rest.find(*close).map_or(false, |end| rest[..end].chars().count() >= 3)
+            rest.find(*close)
+                .is_some_and(|end| rest[..end].chars().count() >= 3)
         })
     });
     (store && section) || (url && quote)
@@ -95,17 +106,37 @@ pub fn sr16(tables: &[Table], unknown: &BTreeSet<String>) -> Vec<Finding> {
     for t in tables.iter().filter(|t| !is_unknowns(t)) {
         for r in &t.rows {
             let line_text = r.cells.join(" | ");
-            let key = r.cells.first().map(|c| c.trim().to_string()).unwrap_or_default();
+            let key = r
+                .cells
+                .first()
+                .map(|c| c.trim().to_string())
+                .unwrap_or_default();
             let in_unknowns = items(&key).any(|k| unknown.contains(k.trim_matches('`')));
-            let level = if in_unknowns { Level::Exempt } else { Level::Red };
-            let f = |level, msg: String| Finding { sr: "SR-16", file: t.file.clone(), line: r.line, level, msg };
+            let level = if in_unknowns {
+                Level::Exempt
+            } else {
+                Level::Red
+            };
+            let f = |level, msg: String| Finding {
+                sr: "SR-16",
+                file: t.file.clone(),
+                line: r.line,
+                level,
+                msg,
+            };
             if r.cells.iter().any(|c| items(c).any(|x| is_tra(&x))) && !has_source(&line_text) {
-                out.push(f(level, format!("`{key}` ghi \"tra\" mà không có địa chỉ nguồn kiểm được (BP-4)")));
+                out.push(f(
+                    level,
+                    format!("`{key}` ghi \"tra\" mà không có địa chỉ nguồn kiểm được (BP-4)"),
+                ));
             }
             if r.cells.iter().any(|c| items(c).any(|x| x == "chưa tra")) {
                 out.push(f(Level::Mark, format!("`{key}` chưa tra")));
                 if !in_unknowns {
-                    out.push(f(Level::Red, format!("`{key}` ghi \"chưa tra\" mà không có ở cột Codes của Unknowns")));
+                    out.push(f(
+                        Level::Red,
+                        format!("`{key}` ghi \"chưa tra\" mà không có ở cột Codes của Unknowns"),
+                    ));
                 }
             }
         }
@@ -116,7 +147,8 @@ pub fn sr16(tables: &[Table], unknown: &BTreeSet<String>) -> Vec<Finding> {
 pub fn load(root: &Path) -> Result<Vec<Table>, String> {
     let mut tables = Vec::new();
     for f in tracked_md(root)? {
-        let text = std::fs::read_to_string(root.join(&f)).map_err(|e| format!("{}: {e}", f.display()))?;
+        let text =
+            std::fs::read_to_string(root.join(&f)).map_err(|e| format!("{}: {e}", f.display()))?;
         tables.extend(table::parse(&f, &text));
     }
     Ok(tables)
@@ -137,6 +169,42 @@ mod tests {
 
     #[test]
     fn dau_tra() {
+        assert!(!is_tra("tra 1//2026"));
+        assert!(!is_tra("tra a/b/c"));
+        assert!(!is_tra("tra 1/2"));
+        assert!(is_date("1/12/2026"));
+        assert!(!is_date("1/x/2026"));
+    }
+
+    #[test]
+    fn nguon_kiem_duoc() {
+        assert!(has_source("`isbn-978` mục 12"));
+        assert!(!has_source("xisbn-978 mục 12"));
+        assert!(!has_source("isbn- mục 12"));
+        assert!(!has_source("isbn-978 mụcx"));
+        assert!(
+            !has_source("`isbn-978` 1234mục x"),
+            "số phải đứng sau chữ mục"
+        );
+        assert!(!has_source("isbn-978"));
+        assert!(has_source("https://a.b \"abc\""));
+        assert!(!has_source("https://a.b \"ab\""));
+        assert!(!has_source("\"abc\" không có url"));
+    }
+
+    #[test]
+    fn doc_tep_git() {
+        let d = crate::testutil::repo(&[
+            ("a.md", "| ID | X |\n|---|---|\n| K-1 | tra |\n"),
+            ("drafts/n.md", "| ID | X |\n|---|---|\n| K-2 | tra |\n"),
+        ]);
+        let t = load(&d).unwrap();
+        assert_eq!(t.len(), 1);
+        assert_eq!(t[0].rows[0].cells[0], "K-1");
+    }
+
+    #[test]
+    fn dau_tra_cu() {
         assert!(is_tra("tra"));
         assert!(is_tra("tra 11/12/2026"));
         assert!(is_tra("tra ngày 11/12/2026"));

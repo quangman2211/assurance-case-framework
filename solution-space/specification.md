@@ -100,4 +100,6 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | KL-16 | Dấu "chủ dự án xác nhận" ghi trong tệp không khoá (cột Confirmed by của CQ) do agent tự ghi được; chỉ đáng tin khi PR được dẫn có chạm đúng dòng đó và được chủ dự án duyệt. Chưa có check đối chiếu | R-3 | cold read 3 (soát phần đổi) |
 | KL-17 | Agent tự thêm được một mã vào cột Codes của Unknowns để gỡ chặn Proof 1 (C-37); chỉ lộ ra ở diff của PR | R-1 | C-37 |
 | KL-18 | Check giữ R-2 chỉ đọc `.github/branch-protection.json` (cấu hình mong muốn). Cấu hình thật trên GitHub chỉ đọc được bằng danh tính quản trị; bot `quangman-agent` nhận 404. Hai nơi lệch nhau thì check không thấy | R-2 | K-8; C-21 |
+| KL-19 | SR-4 xét mục theo cột: một thay đổi ở altLabel, definition hay Source của Glossary, hay ở ngưỡng của một đặc tính kiến trúc, không bị coi là đổi mục được bảo vệ; SR-2 vẫn đòi chủ dự án duyệt ở merge vì tệp khoá | R-3 | D-9 |
+| KL-20 | SR-14 không xét tên lệnh của crate chỉ có tệp chạy, và không xét `pub use`; phần comment ("nói vì sao") chưa có adapter agent | R-9 | D-13 |
 | KL-12 | SR-3 chỉ thấy lần ghi qua công cụ ghi tệp của agent; ghi qua lệnh shell (`sed`, `echo >`) thì không được cảnh báo. Cổng merge vẫn bắt | R-2 | K-7; cold read 2 (B6) |

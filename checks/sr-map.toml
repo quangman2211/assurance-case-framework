@@ -10,13 +10,13 @@ checks = [".github/workflows/checks.yml"]
 checks = ["checks/src/bin/guard/main.rs#check_codeowners", "checks/src/bin/guard/main.rs#check_protection"]
 
 [SR-3]
-checks = ["checks/src/bin/guard/main.rs#write_warning"]
+checks = ["checks/src/bin/guard/main.rs#warning", "checks/src/bin/guard/main.rs#hook", "checks/claude-hook.json"]
 
 [SR-4]
-checks = []
+checks = ["checks/src/sr4.rs#sr4"]
 
 [SR-5]
-checks = []
+checks = ["checks/src/who.rs#for_sr", "checks/src/who.rs#for_path"]
 
 [SR-6]
 checks = ["checks/src/proof1.rs#sr6"]
@@ -25,7 +25,7 @@ checks = ["checks/src/proof1.rs#sr6"]
 checks = ["checks/src/trace.rs#sr7"]
 
 [SR-8]
-checks = []
+checks = ["checks/src/trace.rs#impact"]
 
 [SR-9]
 checks = ["checks/src/proof1.rs#sr9"]
@@ -34,19 +34,19 @@ checks = ["checks/src/proof1.rs#sr9"]
 checks = ["checks/src/proof1.rs#sr10"]
 
 [SR-11]
-checks = []
+checks = ["checks/src/mutants.rs#unexplained", ".github/workflows/checks.yml"]
 
 [SR-12]
-checks = []
+checks = ["checks/src/trace.rs#sr12"]
 
 [SR-13]
-checks = []
+checks = [".github/workflows/checks.yml"]
 
 [SR-14]
-checks = []
+checks = ["checks/src/naming.rs#sr14"]
 
 [SR-15]
-checks = ["checks/cold_read_scope.py#main"]
+checks = ["checks/src/coldread.rs#breaches"]
 
 [SR-16]
 checks = ["checks/src/sources.rs#sr16"]
@@ -56,3 +56,14 @@ checks = ["checks/src/bin/guard/main.rs#check_root_names"]
 
 [SR-18]
 checks = ["checks/src/trace.rs#sr18"]
+
+# Fitness function của các architecture characteristic (SR-12, C-15).
+
+[AC-1]
+checks = ["checks/src/bin/guard/main.rs#check_codeowners", "checks/src/bin/guard/main.rs#check_protection"]
+
+[AC-2]
+checks = ["checks/src/trace.rs#sr18", "checks/src/mutants.rs#unexplained"]
+
+[AC-3]
+checks = [".github/workflows/checks.yml"]

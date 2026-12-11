@@ -81,10 +81,17 @@ pub fn parse(file: &Path, text: &str) -> Vec<Table> {
         let mut rows = Vec::new();
         let mut j = i + 2;
         while j < lines.len() && lines[j].trim_start().starts_with('|') {
-            rows.push(Row { line: j + 1, cells: split_cells(lines[j]) });
+            rows.push(Row {
+                line: j + 1,
+                cells: split_cells(lines[j]),
+            });
             j += 1;
         }
-        tables.push(Table { file: file.to_path_buf(), header, rows });
+        tables.push(Table {
+            file: file.to_path_buf(),
+            header,
+            rows,
+        });
         i = j;
     }
     tables
@@ -115,7 +122,10 @@ mod tests {
 
     #[test]
     fn hai_bang_lien_tiep_tach_rieng() {
-        let tabs = parse(Path::new("x.md"), "| A |\n|---|\n| 1 |\n\n| B |\n|---|\n| 2 |");
+        let tabs = parse(
+            Path::new("x.md"),
+            "| A |\n|---|\n| 1 |\n\n| B |\n|---|\n| 2 |",
+        );
         assert_eq!(tabs.len(), 2);
     }
 }

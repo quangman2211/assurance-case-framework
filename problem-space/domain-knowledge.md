@@ -75,11 +75,11 @@ Phần agent thêm và sửa của problem space, kèm evidence. Phần của ch
 
 | ID | Scenario | Question | Input | Expected answer | Tier | Confirmed by |
 |---|---|---|---|---|---|---|
-| CQ-1 | MS-1 | Điều này ai được quyết? | Một điều cần quyết, ví dụ tên thư mục | Chủ dự án; agent; hoặc agent đề xuất, chủ dự án duyệt ở merge. Xem TC-1 tới TC-9 | 1 | chờ duyệt (đổi sau PR #5) |
-| CQ-2 | MS-4 | Dòng này truy về R nào còn hiệu lực? | Một tệp, test hay dòng tài liệu | Mã R hay Goal; "được miễn"; hoặc "không có gốc" | 1 | chờ duyệt (đổi sau PR #5) |
+| CQ-1 | MS-1 | Điều này ai được quyết? | Một điều cần quyết, ví dụ tên thư mục | Chủ dự án; agent; hoặc agent đề xuất, chủ dự án duyệt ở merge. Xem TC-1 tới TC-9 | 1 | chủ dự án, PR #6 |
+| CQ-2 | MS-4 | Dòng này truy về R nào còn hiệu lực? | Một tệp, test hay dòng tài liệu | Mã R hay Goal; "được miễn"; hoặc "không có gốc" | 1 | chủ dự án, PR #6 |
 | CQ-3 | MS-2 | Lựa chọn này thuộc loại nào, và vì sao? | Một dòng trong `choices.md` | Loại, cùng dòng problem space mà nó truy về | 2 (dùng CQ-2) | chủ dự án, PR #5 |
 | CQ-4 | MS-3 | R nào chưa có lập luận, hoặc lập luận dựa vào K chưa kiểm? | Toàn bộ hồ sơ của một lát | Danh sách R thiếu lập luận; danh sách K chưa kiểm | 2 | chủ dự án, PR #5 |
-| CQ-5 | MS-1 | Vi phạm này agent tự sửa được, hay phải hỏi chủ dự án? | Một vi phạm | "Tự sửa" (kể cả khi PR phải qua duyệt vì chạm tệp khoá) hoặc "hỏi", kèm dòng BP-1 bị chạm | 2 (dùng CQ-1) | chờ duyệt (đổi sau PR #5) |
+| CQ-5 | MS-1 | Vi phạm này agent tự sửa được, hay phải hỏi chủ dự án? | Một vi phạm | "Tự sửa" (kể cả khi PR phải qua duyệt vì chạm tệp khoá) hoặc "hỏi", kèm dòng BP-1 bị chạm | 2 (dùng CQ-1) | chủ dự án, PR #6 |
 
 CQ-3 trả mọi mã problem space trong Rationale, và các dòng C mà nó đi qua. Ví dụ làm test cho SR-5 (agent soạn 11/12/2026, chủ dự án duyệt qua PR):
 
@@ -91,15 +91,15 @@ CQ-3 trả mọi mã problem space trong Rationale, và các dòng C mà nó đi
 | TC-4 | CQ-1 | Ngưỡng mutation hay một dòng bảng ánh xạ SR → check | Chủ dự án duyệt ở merge; agent đề xuất | C-20; C-41 |
 | TC-5 | CQ-1 | Thêm một K có nguồn | Agent | README mục Ai được sửa gì |
 | TC-6 | CQ-1 | Thêm một Assessment loại Risk | Agent đề xuất, chủ dự án duyệt | C-42 |
-| TC-7 | CQ-1 | Thêm một altLabel tiếng Việt vào Glossary | Agent đề xuất, chủ dự án duyệt ở merge (tệp khoá) | README mục Ai được sửa gì (đổi sau PR #5, chờ duyệt) |
+| TC-7 | CQ-1 | Thêm một altLabel tiếng Việt vào Glossary | Agent đề xuất, chủ dự án duyệt ở merge (tệp khoá) | README mục Ai được sửa gì (đổi sau PR #5, duyệt ở PR #6) |
 | TC-8 | CQ-1 | Chọn thư viện đọc Markdown cho Rust | Agent (Design, ô ②) | C-28; README |
 | TC-9 | CQ-1 | Đổi R-4 cho phủ cả Goal | Chủ dự án | BP-1; KL-13 |
-| TC-10 | CQ-2 | `checks/cold_read_scope.py` | R-9 (qua SR-15, C-27) | SR-15 |
+| TC-10 | CQ-2 | `checks/src/coldread.rs` | R-9 (qua SR-15, C-27) | SR-15 |
 | TC-11 | CQ-2 | `drafts/cold-read-2.md` | Được miễn | C-38 |
 | TC-12 | CQ-2 | Một test của một SR đã bị bỏ | Không có gốc | SR-7; SR-8 |
 | TC-13 | CQ-2 | Một tệp Rust thực hiện SR-17 | R-2 (qua SR-17) | SR-17 |
-| TC-14 | CQ-3 | C-28 | Design Constraint; truy về G-5, K-12, IF-9 | C-14 (đổi sau PR #5, chờ duyệt) |
-| TC-15 | CQ-3 | C-35 | Business Policy; truy về BP-1, R-2; qua C-33 | C-14 (đổi sau PR #5, chờ duyệt) |
+| TC-14 | CQ-3 | C-28 | Design Constraint; truy về G-5, K-12, IF-9 | C-14 (đổi sau PR #5, duyệt ở PR #6) |
+| TC-15 | CQ-3 | C-35 | Business Policy; truy về BP-1, R-2; qua C-33 | C-14 (đổi sau PR #5, duyệt ở PR #6) |
 | TC-16 | CQ-3 | C-22 | Design Constraint; chưa truy về problem space, chỉ đánh dấu | C-14; SR-6 |
 | TC-17 | CQ-4 | Hồ sơ hiện tại (11/12/2026) | R thiếu lập luận: không có. K chưa kiểm mà Argument dùng: K-9 (R-9), có trong Unknowns nên chỉ báo | SR-9; C-37 |
 | TC-18 | CQ-5 | Một tệp không truy về R hay Goal (SR-7 đỏ) | Tự sửa: thêm trace hoặc xoá tệp | C-6 |
@@ -119,16 +119,14 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 | R-1, G-1, G-2, G-3, G-4, G-5 | Objective: đo G-1 tới G-5 bằng gì, mức nào, hạn nào | chủ dự án |
 | G-2 | Người dùng ngoài (G-2) là ai: lập trình viên một mình, đội, người không biết code | chủ dự án |
 | R-7 | Out of scope ngoài R-7 còn gồm gì | chủ dự án |
-| R-8, SR-13 | R-8: luật cụ thể cho từng loại nợ trong C-16 (công cụ lint, danh sách design smell) | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
+| R-8, SR-13 | R-8: luật cụ thể cho design debt, test debt, documentation debt trong C-16 (code debt đã có: clippy không cảnh báo, rustfmt, D-12) | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
 |  | Các quy tắc làm việc trong CLAUDE.md (tiếng Việt, sơ đồ là SVG, dẫn nguồn bộ não, commit khi được yêu cầu) có là Business Policy của sản phẩm, hay chỉ của repo này | chủ dự án |
 |  | Sự thật riêng của chính dự án này (ô ③): nguồn lực, thời gian, hạ tầng | chủ dự án |
 | K-6 | K-6: tra nguồn cho automation bias | agent, tra |
-| C-39 | `checks/cold_read_scope.py` viết lại bằng Rust (C-39) | agent, bước 7 |
 | C-22 | C-22 chưa truy về dòng nào ở problem space: vì sao giữ token `gh` của chủ dự án trên máy chạy agent | chủ dự án |
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | chủ dự án nhận xét vài module; agent tra |
 | owner, actor, user, as-is process, Business | Các thuật ngữ này có prefLabel trong bộ từ vựng chuẩn nào không (Glossary, `vocabulary.md`) | agent, tra |
 | IF-9 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | agent, tra |
 |  | Bản nháp mục 2 (định vị), mục 3 (lõi) và mục 7 (ghép 4 ô) chưa chốt; problem space này đã dùng một phần mục 7 | chủ dự án |
-| AC-1, AC-2, AC-3 | Fitness function của AC-1 tới AC-3 viết ở bước 7 (SR-12) | agent, bước 7 |
-| SR-4, SR-5, SR-8, SR-11, SR-12, SR-14 | Check của các SR này chưa viết; bảng ánh xạ `checks/sr-map.toml` để rỗng (SR-18) | agent, bước 7 |
-| CQ-1, CQ-2, CQ-3, CQ-5 | Đáp án CQ-1, CQ-2, CQ-5, luật CQ-3 và TC-7, TC-14, TC-15 đổi sau PR #5 (cold read 3) | chủ dự án duyệt PR |
+| SR-11 | Job `mutants` (SR-11) chạy ở mỗi PR nhưng chưa là check bắt buộc; bật bắt buộc sau khi nó chạy ổn trên vài PR (sửa `.github/branch-protection.json`, chủ dự án duyệt) | agent đề xuất; chủ dự án duyệt |
+| SR-3 | Hook cảnh báo SR-3 có sẵn ở `checks/claude-hook.json` nhưng chỉ chạy khi người dùng chép vào `.claude/settings.local.json` của mình; đưa `.claude/` vào repo là thêm tên ở gốc (BP-1) | chủ dự án |

@@ -22,7 +22,7 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
 
 - Repo private `quangman2211/assurance-case-framework`, commit đầu `64a4539` trên `master`. Worktree `dogfood` (nhánh `worktree-dogfood`) dùng framework để build chính nó.
 - Có mẫu cho problem space và solution space, và ví dụ problem space của bộ não.
-- Bộ kiểm `checks/` mới được mô tả, **chưa có mã**.
+- Bộ kiểm `checks/` (Rust) chạy ở CI: Proof 1, giữ R-2, SR-4, SR-7, SR-12, SR-16, SR-18, nợ code, mutation testing. Bảng SR → check ở `checks/sr-map.toml`.
 - `drafts/positioning-and-core.md` gồm định vị, lõi, chín bước, cách thiết kế cắm vào, và ghép mô hình 4 ô với bộ não (mục 7). Tất cả **chưa chốt**.
 
 ## Cấu trúc

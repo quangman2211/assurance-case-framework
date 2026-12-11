@@ -1,0 +1,94 @@
+//! SR-11 (C-18, C-20): mutation testing trên code thực hiện SR. Code thực hiện SR là các
+//! tệp `.rs` có trong bảng ánh xạ `checks/sr-map.toml` (SR-18). Mỗi mutant sống phải bị giết
+//! bằng test mới, hoặc có trong `checks/mutants.toml` kèm lý do. Lời xác nhận của phiên khác
+//! chỉ báo (C-36).
+
+use crate::trace::parse_map;
+use std::collections::BTreeSet;
+
+/// Đối số `-f` cho cargo-mutants, đường dẫn tính từ `checks/` (gốc của crate).
+pub fn file_args(sr_map: &str) -> Vec<String> {
+    let files: BTreeSet<String> = parse_map(sr_map)
+        .into_values()
+        .flat_map(|(_, t)| t)
+        .map(|t| t.split('#').next().unwrap_or("").to_string())
+        .filter(|p| p.starts_with("checks/") && p.ends_with(".rs"))
+        .map(|p| p["checks/".len()..].to_string())
+        .collect();
+    files
+        .into_iter()
+        .flat_map(|f| ["-f".to_string(), f])
+        .collect()
+}
+
+/// Mutant tương đương đã giải thích: mục `[[equivalent]]` có `mutant = "…"` và `reason = "…"`.
+/// Trả về (mutant, có lý do không).
+pub fn equivalents(text: &str) -> Vec<(String, bool)> {
+    let mut out: Vec<(String, bool)> = Vec::new();
+    let value = |l: &str, key: &str| -> Option<String> {
+        let rest = l
+            .trim()
+            .strip_prefix(key)?
+            .trim_start()
+            .strip_prefix('=')?
+            .trim();
+        Some(
+            rest.strip_prefix('"')?
+                .strip_suffix('"')?
+                .replace("\\\"", "\""),
+        )
+    };
+    for l in text.lines() {
+        if l.trim() == "[[equivalent]]" {
+            out.push((String::new(), false));
+        } else if let Some(last) = out.last_mut() {
+            if let Some(v) = value(l, "mutant") {
+                last.0 = v;
+            } else if let Some(v) = value(l, "reason") {
+                last.1 = !v.trim().is_empty();
+            }
+        }
+    }
+    out
+}
+
+/// Các mutant sống chưa giải thích (dòng của `missed.txt` không có trong `mutants.toml`
+/// kèm lý do).
+pub fn unexplained(missed: &str, mutants_toml: &str) -> Vec<String> {
+    let ok: BTreeSet<String> = equivalents(mutants_toml)
+        .into_iter()
+        .filter(|(_, r)| *r)
+        .map(|(m, _)| m)
+        .collect();
+    missed
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !ok.contains(*l))
+        .map(String::from)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doi_so_tep() {
+        let m2 = "[SR-2]\nchecks = [\"docs/x.rs\", \"checks/a.toml\"]\n";
+        assert!(file_args(m2).is_empty());
+        let m = "[SR-1]\nchecks = [\"checks/src/a.rs#f\", \".github/x.yml\", \"checks/src/a.rs#g\", \"checks/src/b.rs\"]\n";
+        assert_eq!(file_args(m), vec!["-f", "src/a.rs", "-f", "src/b.rs"]);
+    }
+
+    #[test]
+    fn mutant_song() {
+        let toml = "[[equivalent]]\nmutant = \"src/a.rs:1: replace f -> bool with true\"\nreason = \"tương đương\"\n\n\
+                    [[equivalent]]\nmutant = \"src/a.rs:2: x\"\nreason = \"\"\n";
+        let missed = "src/a.rs:1: replace f -> bool with true\nsrc/a.rs:2: x\nsrc/b.rs:3: y\n";
+        assert_eq!(
+            unexplained(missed, toml),
+            vec!["src/a.rs:2: x", "src/b.rs:3: y"]
+        );
+        assert!(unexplained("", toml).is_empty());
+    }
+}

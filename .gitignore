@@ -4,3 +4,7 @@ __pycache__/
 
 # Rust (D-1)
 target/
+
+# cargo-mutants (SR-11)
+mutants.out/
+mutants.out.old/
