@@ -2,7 +2,7 @@
 
 Framework để agent làm phần mềm mà chủ dự án (owner) không cần soát. Mỗi vertical slice làm ra một assurance case gồm claim, argument và evidence, để máy kiểm thay cho người.
 
-Đây không phải một cách thiết kế như DDD. Framework quy định thứ tự làm, quyết định ghi ở đâu và kiểm bằng gì. Cách mô hình hoá (DDD, ADD…) cắm vào bên trong.
+Đây không phải một cách thiết kế như DDD. Framework quy định thứ tự làm, quyết định ghi ở đâu và kiểm bằng gì. Cách mô hình hoá (DDD, ADD…) cắm vào bên trong. Xem [Positioning and core](#positioning-and-core).
 
 Thuật ngữ theo [vocabulary.md](vocabulary.md): ưu tiên schema.org, không có thì lấy chuẩn của ngành. Câu chữ nội dung viết bằng tiếng của người dùng.
 
@@ -41,6 +41,28 @@ Quan hệ giữa hai tầng (Zave và Jackson 1997) gồm hai phép chứng minh
 
 Lời hứa ở cửa là đường nối. Nó đứng yên thì thiết kế đổi thoải mái mà Proof 1 vẫn còn nguyên.
 
+## Positioning and core
+
+Chủ dự án chốt ngày 12/12/2026 (C-50, C-51).
+
+**Positioning.** Assurance Case Framework là framework quy trình và bảo đảm, không phải một cách thiết kế.
+- Nó quy định thứ tự làm, quyết định ghi ở đâu và kiểm bằng gì.
+- Nó chứa SDD: Specification viết trước code (bước 4 đến 9).
+- Cách thiết kế (DDD, ADD…) cắm vào bên trong. Millett xếp "DDD is a framework" vào hiểu lầm phổ biến; DDD là development philosophy (`isbn-9781118714706` mục 35–37).
+- Phần SDD và DDD đều không có: problem space đứng trước Specification, và hai phép chứng minh thay cho người soát.
+
+![Framework nằm trên trục nào](figures/three-axes.svg)
+
+**Core.** Phần bỏ đi thì không còn là framework này.
+
+![Lõi của Assurance Case Framework](figures/core-rings.svg)
+
+| Vòng | Gồm | Bỏ hoặc thay thì sao |
+|---|---|---|
+| Core (lõi) | Assurance case của mỗi lát, kèm quy tắc chỉ chủ dự án được đổi claim | Không còn là framework này |
+| Frame (khung) | Ba cột, trace một chiều, bảng ai sửa gì, vòng đời 9 bước | Lõi vẫn đúng về ý, nhưng máy không kiểm được: lại cần người soát |
+| Pluggable (phần thay được) | DDD/ADD, SDD, thuật ngữ BMM và SKOS, markdown, công cụ chạy kiểm | Thay bằng thứ cùng loại, vẫn là framework này |
+
 ## Definition of done
 
 Zave và Jackson (mục 6.3) nêu năm điều kiện để kỹ thuật yêu cầu được coi là xong: specification giao cho đội xây được mà không cần thêm thông tin nào. Áp vào framework:
@@ -77,6 +99,29 @@ Khi agent gặp điều bất ngờ:
 4. **Nếu chỉ là cách làm bên trong:** agent tự sửa phần Design, rồi chạy lại Proof 2.
 
 Chủ dự án chỉ chạm ở bước 2.
+
+## Choices: four quadrants
+
+Chủ dự án chốt ngày 12/12/2026 (C-52, C-54). Nguồn ý tưởng: tài liệu riêng của chủ dự án, *Mô hình 4 ô quyết định khi làm việc với agent*. Hai trục: công khai hay riêng, sự thật hay lựa chọn. Framework chứng minh claim được đáp ứng; bốn ô bảo vệ chính claim, để agent không lấy cách làm phổ biến (①) lấp vào lựa chọn riêng (④).
+
+| Ô | Ghi vào | Nguồn | Ai sửa |
+|---|---|---|---|
+| ① public fact | K | Địa chỉ đoạn trong bộ não, đã qua `kiem_doan` | Agent, kèm bằng chứng |
+| ② public choice | Design hoặc ADR | Đoạn nguồn trong bộ não | Agent |
+| ③ private fact | K hoặc PH | "Chủ dự án nói, ngày…" (hồ sơ bối cảnh) | Chủ dự án cung cấp |
+| ④ private choice | R, BP, Objective, Risk, `choices.md` | Dòng C | Chỉ chủ dự án; agent đưa phương án kèm được mất (C-34) |
+
+Trục sự thật và lựa chọn trùng câu indicative (K) và optative (R) của Zave và Jackson.
+
+**Công khai hay riêng (C-54).** Một điều chưa biết là công khai khi bộ não có đoạn nguồn cho nó. Không có thì coi là riêng và hỏi chủ dự án; nếu biết là kho thiếu sách thì ghi "kho thiếu".
+
+**Ranh giới ② và ④.** Lựa chọn công khai mà làm đổi Specification, hoặc chạm một dòng ở problem space (ngân sách, rủi ro, kế hoạch, gu), thì chuyển xuống ô ④.
+
+Hai phép thử để đặt một luật:
+1. "Làm bằng sổ tay và bút bi thì luật còn đúng không?" Còn đúng thì thuộc problem space.
+2. "Khách có nhìn thấy nó không?" Thấy thì thuộc Specification, không thì thuộc Design.
+
+Hồ sơ bối cảnh (③, `problem-space/`, `choices.md`) nạp vào bộ não thành một kho riêng (C-53), để agent tra hồ sơ và sách cùng một cách.
 
 ## Early solution ideas
 
