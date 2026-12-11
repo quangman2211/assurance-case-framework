@@ -108,4 +108,5 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 | "owner" có trong bộ từ vựng chuẩn nào không | agent, tra |
 | Kết quả đúng của CQ-1 tới CQ-5 chưa có lời chủ dự án xác nhận | chủ dự án |
 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | agent, tra |
+| Cột Tradeoffs của C-1 tới C-28 đang ghi "chưa ghi" (C-34) | agent điền từ lời đã trao đổi; chủ dự án duyệt qua PR |
 | Bản nháp mục 2 (định vị), mục 3 (lõi) và mục 7 (ghép 4 ô) chưa chốt; problem space này đã dùng một phần mục 7 | chủ dự án |

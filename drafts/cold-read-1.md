@@ -6,6 +6,8 @@ Kết luận: chưa SR nào viết check được trọn vẹn mà không cần 
 
 ## A. Chủ dự án quyết (ô ④)
 
+Đã trả lời ngày 11/12/2026: A1 thành C-29, A2 thành C-27, A3 thành C-30, A4 thành C-31, A5 thành C-32, A6 thành C-33, A7 thành C-34.
+
 | # | Điểm | Mã |
 |---|---|---|
 | A1 | SR-3 chặn mọi lần agent ghi vào mục được bảo vệ, nhưng thực tế chủ dự án bảo agent ghi rồi duyệt PR (C-21 tới C-26 đều do bot ghi). Chủ dự án tự mở PR thì không tự duyệt được (GitHub không cho tác giả duyệt PR của mình, và `enforce_admins` bật). Cần chốt: đường hợp lệ để đổi mục được bảo vệ là gì | SR-3, R-2, C-7 |
@@ -17,6 +19,8 @@ Kết luận: chưa SR nào viết check được trọn vẹn mà không cần 
 | A7 | "Không khuyên" trong cột `Recommendation` có hợp lệ không; đánh đổi ghi ở đâu để máy kiểm R-3 | R-3, SR-4, C-5 |
 
 ## B. Agent sửa Specification (lỗi của agent viết)
+
+Đã sửa ngày 11/12/2026: B1 ở AC-1, AC-3; B2 ở Argument R-8, SR-13, KL-11; B3 ở KL-10; B4 thêm câu định nghĩa cột Tình trạng; B5 ở SR-9; B6 ở SR-6; B7 định nghĩa mục được bảo vệ là chuẩn để so CODEOWNERS.
 
 | # | Điểm | Mã |
 |---|---|---|
