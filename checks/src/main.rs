@@ -1,16 +1,21 @@
 //! Lõi CLI của Assurance Case Framework (C-43). Adapter (GitHub Action, hook của agent)
 //! chỉ gọi tệp chạy này, nên mọi luật nằm ở một chỗ và chạy được khi không có agent (AC-3).
 
+mod coldread;
+mod json;
+mod mutants;
 mod proof1;
 mod sources;
+mod sr4;
 mod table;
 mod trace;
+mod who;
 
 use proof1::{Dossier, Level};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "Cách dùng: checks proof1 [thư mục gốc repo]";
+const USAGE: &str = "Cách dùng: checks proof1 [gốc repo] | checks cold-read <nhật ký .jsonl> [gốc repo] | checks who <SR-n|đường dẫn> [gốc repo] | checks impact <R-n> [gốc repo] | checks sr4 <nhánh gốc> [gốc repo] | checks mutants-args [gốc repo] | checks mutants-report <missed.txt> [gốc repo]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -18,6 +23,32 @@ fn main() -> ExitCode {
         Some("proof1") => {
             let root = PathBuf::from(args.get(1).map(String::as_str).unwrap_or("."));
             run_proof1(&root)
+        }
+        Some("who") if args.len() >= 2 => {
+            let root = PathBuf::from(args.get(2).map(String::as_str).unwrap_or("."));
+            run_who(&args[1], &root)
+        }
+        Some("impact") if args.len() >= 2 => {
+            let root = PathBuf::from(args.get(2).map(String::as_str).unwrap_or("."));
+            run_impact(&args[1], &root)
+        }
+        Some("sr4") if args.len() >= 2 => {
+            let root = PathBuf::from(args.get(2).map(String::as_str).unwrap_or("."));
+            run_sr4(&args[1], &root)
+        }
+        Some("mutants-args") => {
+            let root = PathBuf::from(args.get(1).map(String::as_str).unwrap_or("."));
+            let map = std::fs::read_to_string(root.join("checks/sr-map.toml")).unwrap_or_default();
+            println!("{}", mutants::file_args(&map).join(" "));
+            ExitCode::SUCCESS
+        }
+        Some("mutants-report") if args.len() >= 2 => {
+            let root = PathBuf::from(args.get(2).map(String::as_str).unwrap_or("."));
+            run_mutants_report(std::path::Path::new(&args[1]), &root)
+        }
+        Some("cold-read") if args.len() >= 2 => {
+            let root = PathBuf::from(args.get(2).map(String::as_str).unwrap_or("."));
+            run_cold_read(std::path::Path::new(&args[1]), &root)
         }
         _ => {
             eprintln!("{USAGE}");
@@ -55,6 +86,7 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
         }
     }
     findings.extend(trace::sr18(root, &dossier));
+    findings.extend(trace::sr12(root, &dossier));
     findings.sort_by(|a, b| (a.level, &a.file, a.line).cmp(&(b.level, &b.file, b.line)));
     for f in &findings {
         let tag = match f.level {
@@ -74,6 +106,126 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
     );
     // Chỉ đỏ thật mới chặn merge (SR-1, C-37).
     if red == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+/// SR-15: phạm vi đọc của một lần cold read. Đỏ chỉ báo, không chặn merge (C-30).
+fn run_cold_read(transcript: &std::path::Path, root: &std::path::Path) -> ExitCode {
+    let read = |p: &std::path::Path| {
+        std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))
+    };
+    let (log, allow) = match (
+        read(transcript),
+        read(&root.join("checks/cold-read-allow.txt")),
+    ) {
+        (Ok(l), Ok(a)) => (l, a),
+        (Err(e), _) | (_, Err(e)) => {
+            eprintln!("{e}");
+            return ExitCode::from(2);
+        }
+    };
+    let root_abs = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+    let root_str = root_abs
+        .to_string_lossy()
+        .trim_start_matches(r"\\?\")
+        .to_string();
+    match coldread::breaches(
+        &log,
+        &root_str,
+        &coldread::patterns(&allow),
+        &coldread::repo_files(&root_abs),
+    ) {
+        Err(e) => {
+            println!("đỏ ({e})");
+            ExitCode::FAILURE
+        }
+        Ok(b) => {
+            for x in &b {
+                println!("LỐ {x}");
+            }
+            println!(
+                "{} ({} chỗ lố)",
+                if b.is_empty() { "xanh" } else { "đỏ" },
+                b.len()
+            );
+            if b.is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
+    }
+}
+
+/// SR-5: ai được quyết một vi phạm (mã SR) hay một đường dẫn, agent tự sửa hay phải hỏi.
+fn run_who(what: &str, root: &std::path::Path) -> ExitCode {
+    if what.starts_with("SR-") {
+        let Ok(d) = Dossier::load(root) else {
+            eprintln!("Không đọc được hồ sơ ở {}", root.display());
+            return ExitCode::from(2);
+        };
+        who::for_sr(&d, what).iter().for_each(|a| println!("{a}"));
+    } else {
+        println!("{}", who::for_path(root, what));
+    }
+    ExitCode::SUCCESS
+}
+
+/// SR-8: liệt kê mọi dòng, check và tệp truy về một R.
+fn run_impact(r: &str, root: &std::path::Path) -> ExitCode {
+    let (Ok(d), Ok(files)) = (Dossier::load(root), trace::load_files(root)) else {
+        eprintln!("Không đọc được hồ sơ ở {}", root.display());
+        return ExitCode::from(2);
+    };
+    let lines = trace::impact(root, &d, &files, r);
+    lines.iter().for_each(|l| println!("{l}"));
+    println!("\n{r}: {} mục truy về", lines.len());
+    ExitCode::SUCCESS
+}
+
+/// SR-4 cho một PR: các commit từ nhánh gốc tới HEAD. Đỏ thì chặn merge (SR-1).
+fn run_sr4(base: &str, root: &std::path::Path) -> ExitCode {
+    match sr4::sr4(root, base) {
+        Err(e) => {
+            eprintln!("SR-4: {e}");
+            ExitCode::from(2)
+        }
+        Ok(f) => {
+            for x in &f {
+                println!("ĐỎ    {} {}", x.sr, x.msg);
+            }
+            println!(
+                "\nSR-4: {} — {} đỏ",
+                if f.is_empty() { "xanh" } else { "đỏ" },
+                f.len()
+            );
+            if f.is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
+    }
+}
+
+/// SR-11: mutant sống chưa giải thích thì đỏ. Không có `missed.txt` nghĩa là cargo-mutants
+/// không tìm thấy mutant sống nào.
+fn run_mutants_report(missed: &std::path::Path, root: &std::path::Path) -> ExitCode {
+    let missed = std::fs::read_to_string(missed).unwrap_or_default();
+    let toml = std::fs::read_to_string(root.join("checks/mutants.toml")).unwrap_or_default();
+    let bad = mutants::unexplained(&missed, &toml);
+    for m in &bad {
+        println!("ĐỎ    SR-11 mutant sống chưa giải thích: {m}");
+    }
+    println!(
+        "\nSR-11: {} — {} mutant sống chưa giải thích",
+        if bad.is_empty() { "xanh" } else { "đỏ" },
+        bad.len()
+    );
+    if bad.is_empty() {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE

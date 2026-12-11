@@ -88,12 +88,14 @@ impl Dossier {
     /// Đọc hồ sơ ở thư mục gốc repo. Chỉ đọc các tệp làm nên assurance case; `drafts/`
     /// là phân tích chưa chốt nên không nằm trong Proof 1.
     pub fn load(root: &Path) -> std::io::Result<Dossier> {
-        let mut files: Vec<PathBuf> =
-            vec![root.join("choices.md"), root.join("architecture-characteristics.md")];
+        let mut files: Vec<PathBuf> = vec![
+            root.join("choices.md"),
+            root.join("architecture-characteristics.md"),
+        ];
         for dir in ["problem-space", "solution-space"] {
             let mut md: Vec<PathBuf> = fs::read_dir(root.join(dir))?
                 .filter_map(|e| e.ok().map(|e| e.path()))
-                .filter(|p| p.extension().map_or(false, |x| x == "md"))
+                .filter(|p| p.extension().is_some_and(|x| x == "md"))
                 .collect();
             md.sort();
             files.extend(md);
@@ -150,7 +152,13 @@ impl Dossier {
 }
 
 fn finding(sr: &'static str, t: &Table, r: &Row, level: Level, msg: String) -> Finding {
-    Finding { sr, file: t.file.clone(), line: r.line, level, msg }
+    Finding {
+        sr,
+        file: t.file.clone(),
+        line: r.line,
+        level,
+        msg,
+    }
 }
 
 /// Đỏ thành "chỉ báo" khi một trong các mã gây đỏ có trong Unknowns (C-37).
@@ -174,7 +182,13 @@ pub fn sr6(d: &Dossier) -> Vec<Finding> {
             let id = t.cell(r, "ID");
             for col in ["Type", "Rationale", "Tradeoffs", "`Recommendation`"] {
                 if t.cell(r, col).is_empty() {
-                    out.push(finding("SR-6", t, r, Level::Red, format!("{id}: thiếu {col}")));
+                    out.push(finding(
+                        "SR-6",
+                        t,
+                        r,
+                        Level::Red,
+                        format!("{id}: thiếu {col}"),
+                    ));
                 }
             }
             let rationale = t.cell(r, "Rationale");
@@ -189,11 +203,23 @@ pub fn sr6(d: &Dossier) -> Vec<Finding> {
                 ));
             }
             for c in cs.iter().filter(|c| !defined.contains(*c)) {
-                out.push(finding("SR-6", t, r, Level::Red, format!("{id}: Rationale trỏ tới {c}, mã không tồn tại")));
+                out.push(finding(
+                    "SR-6",
+                    t,
+                    r,
+                    Level::Red,
+                    format!("{id}: Rationale trỏ tới {c}, mã không tồn tại"),
+                ));
             }
             let rec = t.cell(r, "`Recommendation`");
             if rec.starts_with("không khuyên") && !rec.contains(':') {
-                out.push(finding("SR-6", t, r, Level::Red, format!("{id}: \"không khuyên\" thiếu lý do (C-34)")));
+                out.push(finding(
+                    "SR-6",
+                    t,
+                    r,
+                    Level::Red,
+                    format!("{id}: \"không khuyên\" thiếu lý do (C-34)"),
+                ));
             }
         }
     }
@@ -202,14 +228,22 @@ pub fn sr6(d: &Dossier) -> Vec<Finding> {
 
 /// SR-9: R nào chưa có lập luận, lập luận dựa vào K chưa kiểm, K thiếu Re-verification,
 /// hai nguồn trace lệch nhau, và dòng Argument "chưa đạt".
+/// Một dòng Argument: bảng, dòng, các SR và các K nó dùng.
+type ArgumentRow<'a> = (&'a Table, &'a Row, BTreeSet<String>, BTreeSet<String>);
+
 pub fn sr9(d: &Dossier) -> Vec<Finding> {
     let unknown = d.unknown_codes();
     let defined = d.defined();
     let mut out = Vec::new();
 
     // Argument: R → (hàng, SR dùng, K dùng)
-    let arg_cols: &[&str] = &["Requirement", "System requirements", "Domain knowledge", "Tình trạng"];
-    let mut arg: BTreeMap<String, (&Table, &Row, BTreeSet<String>, BTreeSet<String>)> = BTreeMap::new();
+    let arg_cols: &[&str] = &[
+        "Requirement",
+        "System requirements",
+        "Domain knowledge",
+        "Tình trạng",
+    ];
+    let mut arg: BTreeMap<String, ArgumentRow> = BTreeMap::new();
     for t in d.tables_with(arg_cols) {
         for r in &t.rows {
             let rid = t.cell(r, "Requirement").to_string();
@@ -225,7 +259,13 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
             let rid = t.cell(r, "ID");
             if !arg.contains_key(rid) {
                 let lv = red_unless(&unknown, &[rid]);
-                out.push(finding("SR-9", t, r, lv, format!("{rid} chưa có dòng trong bảng Argument")));
+                out.push(finding(
+                    "SR-9",
+                    t,
+                    r,
+                    lv,
+                    format!("{rid} chưa có dòng trong bảng Argument"),
+                ));
             }
         }
     }
@@ -238,7 +278,13 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
             let kid = t.cell(r, "ID").to_string();
             if t.cell(r, "Re-verification").is_empty() {
                 let lv = red_unless(&unknown, &[&kid]);
-                out.push(finding("SR-9", t, r, lv, format!("{kid} thiếu Re-verification")));
+                out.push(finding(
+                    "SR-9",
+                    t,
+                    r,
+                    lv,
+                    format!("{kid} thiếu Re-verification"),
+                ));
             }
             k_rows.insert(kid, (t, r));
         }
@@ -248,12 +294,24 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
     for (rid, (at, ar, _, ks)) in &arg {
         for k in ks {
             match k_rows.get(k) {
-                None => out.push(finding("SR-9", at, ar, Level::Red, format!("{rid} dùng {k}, mã không tồn tại"))),
+                None => out.push(finding(
+                    "SR-9",
+                    at,
+                    ar,
+                    Level::Red,
+                    format!("{rid} dùng {k}, mã không tồn tại"),
+                )),
                 Some((kt, kr)) => {
                     let v = kt.cell(kr, "Verified by, date").to_lowercase();
                     if v.is_empty() || v.contains("chưa kiểm") || v.contains("chưa tra") {
                         let lv = red_unless(&unknown, &[k, rid]);
-                        out.push(finding("SR-9", at, ar, lv, format!("{rid} dựa vào {k} chưa kiểm")));
+                        out.push(finding(
+                            "SR-9",
+                            at,
+                            ar,
+                            lv,
+                            format!("{rid} dựa vào {k} chưa kiểm"),
+                        ));
                     }
                 }
             }
@@ -274,7 +332,10 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
                 kt,
                 kr,
                 Level::Red,
-                format!("{kid}: Used by R ghi {:?}, bảng Argument dùng ở {:?}", said, real),
+                format!(
+                    "{kid}: Used by R ghi {:?}, bảng Argument dùng ở {:?}",
+                    said, real
+                ),
             ));
         }
     }
@@ -284,9 +345,17 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
         for r in &t.rows {
             let sid = t.cell(r, "ID");
             for rid in codes_with(t.cell(r, "Trace"), "R") {
-                let listed = arg.get(&rid).map_or(false, |(_, _, srs, _)| srs.contains(sid));
+                let listed = arg
+                    .get(&rid)
+                    .is_some_and(|(_, _, srs, _)| srs.contains(sid));
                 if !listed {
-                    out.push(finding("SR-9", t, r, Level::Red, format!("{sid} truy về {rid} nhưng dòng Argument của {rid} không có {sid}")));
+                    out.push(finding(
+                        "SR-9",
+                        t,
+                        r,
+                        Level::Red,
+                        format!("{sid} truy về {rid} nhưng dòng Argument của {rid} không có {sid}"),
+                    ));
                 }
             }
         }
@@ -294,19 +363,34 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
     for (rid, (at, ar, srs, _)) in &arg {
         for s in srs {
             if !defined.contains(s) {
-                out.push(finding("SR-9", at, ar, Level::Red, format!("{rid} dùng {s}, mã không tồn tại")));
+                out.push(finding(
+                    "SR-9",
+                    at,
+                    ar,
+                    Level::Red,
+                    format!("{rid} dùng {s}, mã không tồn tại"),
+                ));
             }
         }
     }
 
     // Dòng Argument tự ghi là chưa đạt.
     for (rid, (at, ar, _, ks)) in &arg {
-        let status = at.cell(ar, "Tình trạng").trim_start_matches('*').to_lowercase();
+        let status = at
+            .cell(ar, "Tình trạng")
+            .trim_start_matches('*')
+            .to_lowercase();
         if status.starts_with("chưa đạt") {
             let mut causes: Vec<&str> = vec![rid.as_str()];
             causes.extend(ks.iter().map(String::as_str));
             let lv = red_unless(&unknown, &causes);
-            out.push(finding("SR-9", at, ar, lv, format!("{rid} ghi là chưa đạt")));
+            out.push(finding(
+                "SR-9",
+                at,
+                ar,
+                lv,
+                format!("{rid} ghi là chưa đạt"),
+            ));
         }
     }
     out
@@ -322,7 +406,9 @@ pub fn sr10(d: &Dossier) -> Vec<Finding> {
         for t in d.tables_with(&["Requirement", "Domain knowledge", "Tình trạng"]) {
             for r in &t.rows {
                 for k in codes_with(t.cell(r, "Domain knowledge"), "K") {
-                    m.entry(k).or_default().push(t.cell(r, "Requirement").to_string());
+                    m.entry(k)
+                        .or_default()
+                        .push(t.cell(r, "Requirement").to_string());
                 }
             }
         }
@@ -336,11 +422,27 @@ pub fn sr10(d: &Dossier) -> Vec<Finding> {
             }
             let in_unknown = unknown.contains(kid);
             if !in_unknown {
-                out.push(finding("SR-10", t, r, Level::Red, format!("{kid} kiểm lại sai mà chưa có dòng trong Unknowns")));
+                out.push(finding(
+                    "SR-10",
+                    t,
+                    r,
+                    Level::Red,
+                    format!("{kid} kiểm lại sai mà chưa có dòng trong Unknowns"),
+                ));
             }
             for rid in users.get(kid).into_iter().flatten() {
-                let lv = if in_unknown { Level::Exempt } else { Level::Red };
-                out.push(finding("SR-10", t, r, lv, format!("{rid} dùng {kid}, mà {kid} kiểm lại sai")));
+                let lv = if in_unknown {
+                    Level::Exempt
+                } else {
+                    Level::Red
+                };
+                out.push(finding(
+                    "SR-10",
+                    t,
+                    r,
+                    lv,
+                    format!("{rid} dùng {kid}, mà {kid} kiểm lại sai"),
+                ));
             }
         }
     }
@@ -363,7 +465,10 @@ mod tests {
 
     #[test]
     fn doc_ma_dung_ranh_gioi() {
-        assert_eq!(codes("R-2; SR-2, AC-1 (C-14) CQ-3"), vec!["R-2", "SR-2", "AC-1", "C-14", "CQ-3"]);
+        assert_eq!(
+            codes("R-2; SR-2, AC-1 (C-14) CQ-3"),
+            vec!["R-2", "SR-2", "AC-1", "C-14", "CQ-3"]
+        );
         assert!(codes("R-2a, ABC-1, R-").is_empty());
     }
 
@@ -384,9 +489,18 @@ mod tests {
         let d = Dossier::from_texts(&[("choices.md", &ch), ("ps.md", PS)]);
         let f = levels(&sr6(&d));
         assert!(f.contains(&(Level::Red, "C-2: thiếu Tradeoffs".into())));
-        assert!(f.contains(&(Level::Red, "C-2: Rationale trỏ tới G-9, mã không tồn tại".into())));
-        assert!(f.contains(&(Level::Red, "C-2: \"không khuyên\" thiếu lý do (C-34)".into())));
-        assert!(f.contains(&(Level::Mark, "C-3: Rationale chưa truy về mã nào (C-14)".into())));
+        assert!(f.contains(&(
+            Level::Red,
+            "C-2: Rationale trỏ tới G-9, mã không tồn tại".into()
+        )));
+        assert!(f.contains(&(
+            Level::Red,
+            "C-2: \"không khuyên\" thiếu lý do (C-34)".into()
+        )));
+        assert!(f.contains(&(
+            Level::Mark,
+            "C-3: Rationale chưa truy về mã nào (C-14)".into()
+        )));
         assert!(!f.iter().any(|(_, m)| m.starts_with("C-1")));
     }
 
@@ -401,7 +515,7 @@ mod tests {
         let arg = format!("{SRS}\n{ARG_HEAD}{arg_rows}");
         let unk = format!("| Codes | Unknown (TBD/TBR) | Answered by |\n|---|---|---|\n| {unknown_codes} | x | y |\n");
         let ks = format!("{KS}\n{unk}");
-        let owned = vec![("req.md", REQ.to_string()), ("spec.md", arg), ("dk.md", ks)];
+        let owned = [("req.md", REQ.to_string()), ("spec.md", arg), ("dk.md", ks)];
         let refs: Vec<(&str, &str)> = owned.iter().map(|(a, b)| (*a, b.as_str())).collect();
         Dossier::from_texts(&refs)
     }
@@ -410,7 +524,10 @@ mod tests {
     fn sr9_xanh_khi_ho_so_khop() {
         let d = dossier("| R-1 | SR-1 | K-1 | đạt |\n| R-2 | | K-2 | đạt |\n", "K-2");
         let f = levels(&sr9(&d));
-        assert!(!f.iter().any(|(l, _)| *l == Level::Red), "không được có đỏ: {f:?}");
+        assert!(
+            !f.iter().any(|(l, _)| *l == Level::Red),
+            "không được có đỏ: {f:?}"
+        );
         // K-2 chưa kiểm nhưng có trong Unknowns: chỉ báo.
         assert!(f.contains(&(Level::Exempt, "R-2 dựa vào K-2 chưa kiểm".into())));
     }
@@ -429,21 +546,35 @@ mod tests {
     fn sr9_do_khi_trace_lech_argument() {
         let d = dossier("| R-1 | | K-1 | đạt |\n| R-2 | | K-2 | đạt |\n", "K-2");
         let f = levels(&sr9(&d));
-        assert!(f.contains(&(Level::Red, "SR-1 truy về R-1 nhưng dòng Argument của R-1 không có SR-1".into())));
+        assert!(f.contains(&(
+            Level::Red,
+            "SR-1 truy về R-1 nhưng dòng Argument của R-1 không có SR-1".into()
+        )));
     }
 
     #[test]
     fn sr9_do_khi_used_by_lech() {
-        let d = dossier("| R-1 | SR-1 | K-1, K-2 | đạt |\n| R-2 | | | đạt |\n", "K-2");
+        let d = dossier(
+            "| R-1 | SR-1 | K-1, K-2 | đạt |\n| R-2 | | | đạt |\n",
+            "K-2",
+        );
         let f = levels(&sr9(&d));
-        assert!(f.iter().any(|(l, m)| *l == Level::Red && m.starts_with("K-2: Used by R")));
+        assert!(f
+            .iter()
+            .any(|(l, m)| *l == Level::Red && m.starts_with("K-2: Used by R")));
     }
 
     #[test]
     fn sr9_chua_dat_chi_bao_khi_co_unknowns() {
-        let d = dossier("| R-1 | SR-1 | K-1 | **chưa đạt:** x |\n| R-2 | | K-2 | đạt |\n", "K-2");
+        let d = dossier(
+            "| R-1 | SR-1 | K-1 | **chưa đạt:** x |\n| R-2 | | K-2 | đạt |\n",
+            "K-2",
+        );
         assert!(levels(&sr9(&d)).contains(&(Level::Red, "R-1 ghi là chưa đạt".into())));
-        let d = dossier("| R-1 | SR-1 | K-1 | **chưa đạt:** x |\n| R-2 | | K-2 | đạt |\n", "K-2, R-1");
+        let d = dossier(
+            "| R-1 | SR-1 | K-1 | **chưa đạt:** x |\n| R-2 | | K-2 | đạt |\n",
+            "K-2, R-1",
+        );
         assert!(levels(&sr9(&d)).contains(&(Level::Exempt, "R-1 ghi là chưa đạt".into())));
     }
 
@@ -453,7 +584,10 @@ mod tests {
         let arg = format!("{SRS}\n{ARG_HEAD}| R-1 | SR-1 | K-1 | đạt |\n");
         let d = Dossier::from_texts(&[("dk.md", &ks), ("spec.md", &arg)]);
         let f = levels(&sr10(&d));
-        assert!(f.contains(&(Level::Red, "K-1 kiểm lại sai mà chưa có dòng trong Unknowns".into())));
+        assert!(f.contains(&(
+            Level::Red,
+            "K-1 kiểm lại sai mà chưa có dòng trong Unknowns".into()
+        )));
         assert!(f.contains(&(Level::Red, "R-1 dùng K-1, mà K-1 kiểm lại sai".into())));
     }
 }

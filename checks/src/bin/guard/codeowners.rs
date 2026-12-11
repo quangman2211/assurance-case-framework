@@ -20,8 +20,15 @@ pub fn parse(text: &str) -> Vec<Rule> {
             }
             let mut parts = l.split_whitespace();
             let pattern = parts.next()?.to_string();
-            let owners = parts.take_while(|p| !p.starts_with('#')).map(String::from).collect();
-            Some(Rule { line: i + 1, pattern, owners })
+            let owners = parts
+                .take_while(|p| !p.starts_with('#'))
+                .map(String::from)
+                .collect();
+            Some(Rule {
+                line: i + 1,
+                pattern,
+                owners,
+            })
         })
         .collect()
 }
@@ -81,7 +88,10 @@ mod tests {
         assert!(!matches("/choices.md", "x/choices.md"));
         assert!(matches("/.github/", ".github/CODEOWNERS"));
         assert!(!matches("/.github/", ".githubx/a"));
-        assert!(matches("/checks/src/bin/guard/", "checks/src/bin/guard/main.rs"));
+        assert!(matches(
+            "/checks/src/bin/guard/",
+            "checks/src/bin/guard/main.rs"
+        ));
         assert!(matches("docs", "a/docs/x.md"));
         assert!(matches("*.md", "a/b.md"));
         assert!(matches("*", "bất kỳ"));

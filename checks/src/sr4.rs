@@ -1,0 +1,204 @@
+//! SR-4: một thay đổi đổi mục được bảo vệ phải trỏ về một dòng `choices.md` đủ trường, bằng
+//! dòng `Choice: C-n` trong commit (D-3). So bản ở nhánh gốc với bản hiện tại theo mục, không
+//! theo tệp: Assessment (C-42) và lớp giữ của `checks/` (C-41) được miễn.
+
+use crate::proof1::{codes, Finding, Level};
+use crate::table::{self, Table};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+/// Các mục được bảo vệ trong một tệp, khoá → nội dung. Mục đổi khi khoá thêm, bớt hay nội
+/// dung khác.
+pub fn items(path: &str, text: &str) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    if path == ".github/public-names.txt" {
+        for l in text
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        {
+            out.insert(format!("tên `{l}`"), String::new());
+        }
+        return out;
+    }
+    let tables: Vec<Table> = table::parse(Path::new(path), text);
+    for t in &tables {
+        if path == "problem-space/requirements.md" && t.col("prefLabel") == Some(0) {
+            for r in &t.rows {
+                out.insert(format!("prefLabel `{}`", r.cells[0].trim()), String::new());
+            }
+            continue;
+        }
+        for r in &t.rows {
+            let id = r.cells.first().map(|c| c.trim()).unwrap_or("");
+            let c = codes(id);
+            if c.len() != 1 || c[0] != id {
+                continue;
+            }
+            let keep = match path {
+                "choices.md" => id.starts_with("C-"),
+                "problem-space/requirements.md" => {
+                    ["G-", "O-", "R-", "BP-"].iter().any(|p| id.starts_with(p))
+                }
+                // Danh sách đặc tính và tên của chúng; ngưỡng là đề xuất của agent.
+                "architecture-characteristics.md" => id.starts_with("AC-"),
+                _ => false,
+            };
+            if keep {
+                let body = if path == "architecture-characteristics.md" {
+                    r.cells.get(1).cloned().unwrap_or_default()
+                } else {
+                    r.cells[1..].join(" | ")
+                };
+                out.insert(id.to_string(), body.trim().to_string());
+            }
+        }
+    }
+    out
+}
+
+pub const PROTECTED_FILES: &[&str] = &[
+    "choices.md",
+    "problem-space/requirements.md",
+    "architecture-characteristics.md",
+    ".github/public-names.txt",
+];
+
+/// Các mục đổi giữa hai bản của một tệp.
+pub fn changed(path: &str, before: &str, after: &str) -> Vec<String> {
+    let (a, b) = (items(path, before), items(path, after));
+    let keys: BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+    keys.into_iter()
+        .filter(|k| a.get(*k) != b.get(*k))
+        .map(|k| format!("{path}: {k}"))
+        .collect()
+}
+
+/// Lỗi của một dòng C dùng làm căn cứ (SR-4): thiếu `actionOption`, Tradeoffs,
+/// `Recommendation`, `endTime`, hoặc `agent` không phải chủ dự án.
+pub fn choice_problems(choices: &str, c: &str) -> Vec<String> {
+    for t in table::parse(Path::new("choices.md"), choices) {
+        for r in &t.rows {
+            if r.cells.first().map(|x| x.trim()) != Some(c) {
+                continue;
+            }
+            let mut p = Vec::new();
+            for col in [
+                "`actionOption`",
+                "Tradeoffs",
+                "`Recommendation`",
+                "`endTime`",
+            ] {
+                if t.cell(r, col).trim().is_empty() {
+                    p.push(format!("{c} thiếu {col}"));
+                }
+            }
+            if !t.cell(r, "`agent`").contains("chủ dự án") {
+                p.push(format!("{c}: `agent` không phải chủ dự án"));
+            }
+            return p;
+        }
+    }
+    vec![format!("{c} không có trong choices.md")]
+}
+
+fn git(root: &Path, args: &[&str]) -> Result<String, String> {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(args)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+    }
+}
+
+/// Chạy SR-4 cho các commit `base..HEAD`.
+pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
+    let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
+    let mut changes = Vec::new();
+    for f in PROTECTED_FILES {
+        let before = git(root, &["show", &format!("{mb}:{f}")]).unwrap_or_default();
+        let after = std::fs::read_to_string(root.join(f)).unwrap_or_default();
+        changes.extend(changed(f, &before, &after));
+    }
+    let log = git(root, &["log", "--format=%B", &format!("{mb}..HEAD")])?;
+    let cited: BTreeSet<String> = log
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("Choice:"))
+        .flat_map(codes)
+        .filter(|c| c.starts_with("C-"))
+        .collect();
+    let choices = std::fs::read_to_string(root.join("choices.md")).unwrap_or_default();
+    let f = |msg: String| Finding {
+        sr: "SR-4",
+        file: PathBuf::from("choices.md"),
+        line: 1,
+        level: Level::Red,
+        msg,
+    };
+    let mut out = Vec::new();
+    if !changes.is_empty() && cited.is_empty() {
+        for c in &changes {
+            out.push(f(format!(
+                "{c} đổi mà không commit nào có dòng `Choice: C-n` (D-3)"
+            )));
+        }
+    }
+    for c in &cited {
+        out.extend(choice_problems(&choices, c).into_iter().map(f));
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const REQ: &str =
+        "| ID | Requirement | Confirmed by, date |\n|---|---|---|\n| R-1 | a | x |\n\n\
+                       | ID | Influencer | Judgment |\n|---|---|---|\n| AS-1 | b | c |\n\n\
+                       | prefLabel | altLabel | definition |\n|---|---|---|\n| owner | chủ | d |\n";
+
+    #[test]
+    fn muc_doi() {
+        let p = "problem-space/requirements.md";
+        assert!(changed(p, REQ, REQ).is_empty());
+        assert_eq!(
+            changed(p, REQ, &REQ.replace("| a |", "| a2 |")),
+            vec![format!("{p}: R-1")]
+        );
+        assert!(
+            changed(p, REQ, &REQ.replace("| b |", "| b2 |")).is_empty(),
+            "Assessment được miễn"
+        );
+        assert!(
+            changed(p, REQ, &REQ.replace("| chủ |", "| người chủ |")).is_empty(),
+            "altLabel không phải prefLabel"
+        );
+        assert_eq!(
+            changed(p, REQ, &REQ.replace("| owner |", "| holder |")).len(),
+            2
+        );
+        assert_eq!(
+            changed(".github/public-names.txt", "# x\na\n", "a\nb\n"),
+            vec![".github/public-names.txt: tên `b`"]
+        );
+    }
+
+    #[test]
+    fn dong_c_du_truong() {
+        let ch = "| ID | Choice | `actionOption` | Tradeoffs | `Recommendation` | `agent` | `endTime` |\n|---|---|---|---|---|---|---|\n\
+                  | C-1 | x | a; b | t | a | chủ dự án | 11/12/2026 |\n| C-2 | y | a | | a | agent | |\n";
+        assert!(choice_problems(ch, "C-1").is_empty());
+        assert_eq!(choice_problems(ch, "C-2").len(), 3);
+        assert_eq!(
+            choice_problems(ch, "C-9"),
+            vec!["C-9 không có trong choices.md"]
+        );
+    }
+}

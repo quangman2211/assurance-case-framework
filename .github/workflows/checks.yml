@@ -1,6 +1,7 @@
 # Adapter CI của bộ kiểm (C-43): gọi tệp chạy trong checks/, không cần agent (AC-3).
-# Ba job là ba check bắt buộc trong .github/branch-protection.json (SR-1).
-# Nằm trong .github/ nên đã khoá: agent không gỡ được check mà không qua chủ dự án (C-31, C-41).
+# Ba job unit-tests, guard, proof1 là ba check bắt buộc trong .github/branch-protection.json
+# (SR-1). Job mutants chưa bắt buộc (Unknowns). Nằm trong .github/ nên đã khoá: agent không
+# gỡ được check mà không qua chủ dự án (C-31, C-41).
 name: checks
 
 on:
@@ -17,11 +18,14 @@ env:
 
 jobs:
   unit-tests:
+    # Test của checks/, và nợ code (SR-13, C-16): clippy không cảnh báo, định dạng rustfmt.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
       - run: cargo test --locked --manifest-path checks/Cargo.toml
+      - run: cargo clippy --locked --all-targets --manifest-path checks/Cargo.toml -- -D warnings
+      - run: cargo fmt --check --manifest-path checks/Cargo.toml
 
   guard:
     # Giữ R-2: CODEOWNERS khoá đủ (AC-1), cấu hình bảo vệ nhánh (SR-2), tên ở gốc (SR-17).
@@ -32,9 +36,40 @@ jobs:
       - run: cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin guard -- check .
 
   proof1:
-    # Proof 1: S, K ⊢ R (SR-6, SR-9, SR-10). Chỉ đỏ ngoài Unknowns mới làm job đỏ (C-37).
+    # Proof 1 và các check của hồ sơ (SR-6, SR-7, SR-9, SR-10, SR-12, SR-16, SR-18; D-7, D-8).
+    # Chỉ đỏ ngoài Unknowns mới làm job đỏ (C-37). Với PR: SR-4 (mục được bảo vệ đổi phải trỏ
+    # về một dòng C bằng `Choice: C-n`, D-3).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - run: cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin checks -- proof1 .
+      - if: github.event_name == 'pull_request'
+        run: cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin checks -- sr4 origin/${{ github.base_ref }} .
+
+  mutants:
+    # SR-11 (C-18, C-20): mutation testing trên phần code vừa đổi có thực hiện SR.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants
+      - name: cargo mutants trên phần đổi
+        working-directory: checks
+        run: |
+          git diff --relative=checks origin/${{ github.base_ref }}.. > ../pr.diff
+          ARGS=$(cargo run --locked --quiet --bin checks -- mutants-args ..)
+          set +e
+          cargo mutants --no-shuffle --in-diff ../pr.diff $ARGS
+          code=$?
+          set -e
+          # 0: không mutant sống; 2: có mutant sống, xét tiếp với mutants.toml; khác: lỗi.
+          if [ "$code" != 0 ] && [ "$code" != 2 ]; then exit "$code"; fi
+      - run: cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin checks -- mutants-report checks/mutants.out/missed.txt .

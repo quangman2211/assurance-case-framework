@@ -1,0 +1,9 @@
+# Mutant tương đương đã giải thích (SR-11, C-20). Tệp khoá (C-41): thêm một mục là nói
+# "mutant này không giết được vì nó không đổi hành vi", nên chủ dự án thấy ở merge.
+# Mỗi mục: `mutant` chép đúng một dòng của mutants.out/missed.txt; `reason` là lý do;
+# `confirmed_by` là nhật ký của phiên agent khác đã xác nhận (C-32; chỉ báo, C-36).
+#
+# [[equivalent]]
+# mutant = "src/x.rs:10:5: replace f -> bool with true"
+# reason = "…"
+# confirmed_by = "…"

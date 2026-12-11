@@ -10,7 +10,16 @@ fn exempt(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     path.starts_with("drafts/")
         || path.starts_with(".github/")
-        || matches!(name, ".gitignore" | "Cargo.toml" | "Cargo.lock" | "rustfmt.toml" | "clippy.toml" | ".editorconfig")
+        || path == "checks/claude-hook.json"
+        || matches!(
+            name,
+            ".gitignore"
+                | "Cargo.toml"
+                | "Cargo.lock"
+                | "rustfmt.toml"
+                | "clippy.toml"
+                | ".editorconfig"
+        )
 }
 
 /// Tệp chỉ truy được qua tài liệu nhắc tới đường dẫn của nó: hình, và ví dụ (mã trong ví
@@ -44,6 +53,11 @@ impl Graph {
     }
 
     pub fn reaches_goal(&self, start: &str) -> bool {
+        self.reaches(start, |c| c.starts_with("R-") || c.starts_with("G-"))
+    }
+
+    /// Có đường từ `start` tới một mã thoả `target` không (chỉ đi qua mã có dòng trong hồ sơ).
+    pub fn reaches(&self, start: &str, target: impl Fn(&str) -> bool) -> bool {
         if !self.edges.contains_key(start) {
             return false;
         }
@@ -53,7 +67,7 @@ impl Graph {
             if !seen.insert(c.clone()) || !self.edges.contains_key(&c) {
                 continue;
             }
-            if c.starts_with("R-") || c.starts_with("G-") {
+            if target(&c) {
                 return true;
             }
             q.extend(self.edges[&c].iter().cloned());
@@ -67,15 +81,23 @@ pub fn sr7(g: &Graph, files: &[(String, Option<String>)]) -> Vec<Finding> {
     let direct: BTreeSet<&str> = files
         .iter()
         .filter(|(p, _)| !exempt(p) && !traced_by_reference(p))
-        .filter(|(_, t)| t.as_deref().map_or(false, |t| codes(t).iter().any(|c| g.reaches_goal(c))))
+        .filter(|(_, t)| {
+            t.as_deref()
+                .is_some_and(|t| codes(t).iter().any(|c| g.reaches_goal(c)))
+        })
         .map(|(p, _)| p.as_str())
         .collect();
     let mention = |p: &str, among: &[&(String, Option<String>)]| {
         let name = p.rsplit('/').next().unwrap_or(p);
-        let dir = p.strip_prefix("examples/").and_then(|r| r.split('/').next()).map(|d| format!("examples/{d}"));
+        let dir = p
+            .strip_prefix("examples/")
+            .and_then(|r| r.split('/').next())
+            .map(|d| format!("examples/{d}"));
         among.iter().any(|(q, t)| {
             q != p
-                && t.as_deref().map_or(false, |t| t.contains(name) || dir.as_deref().map_or(false, |d| t.contains(d)))
+                && t.as_deref().is_some_and(|t| {
+                    t.contains(name) || dir.as_deref().is_some_and(|d| t.contains(d))
+                })
         })
     };
     let mut out = Vec::new();
@@ -83,18 +105,45 @@ pub fn sr7(g: &Graph, files: &[(String, Option<String>)]) -> Vec<Finding> {
         if exempt(p) || direct.contains(p.as_str()) {
             continue;
         }
-        let f = |level, msg: String| Finding { sr: "SR-7", file: PathBuf::from(p), line: 1, level, msg };
+        let f = |level, msg: String| Finding {
+            sr: "SR-7",
+            file: PathBuf::from(p),
+            line: 1,
+            level,
+            msg,
+        };
         if traced_by_reference(p) {
-            if mention(p, &files.iter().filter(|(q, _)| direct.contains(q.as_str())).collect::<Vec<_>>()) {
+            if mention(
+                p,
+                &files
+                    .iter()
+                    .filter(|(q, _)| direct.contains(q.as_str()))
+                    .collect::<Vec<_>>(),
+            ) {
                 continue;
             }
-            if mention(p, &files.iter().filter(|(q, _)| q.starts_with("drafts/")).collect::<Vec<_>>()) {
-                out.push(f(Level::Mark, "chỉ bản nháp dùng; miễn như drafts/ (D-4)".into()));
+            if mention(
+                p,
+                &files
+                    .iter()
+                    .filter(|(q, _)| q.starts_with("drafts/"))
+                    .collect::<Vec<_>>(),
+            ) {
+                out.push(f(
+                    Level::Mark,
+                    "chỉ bản nháp dùng; miễn như drafts/ (D-4)".into(),
+                ));
                 continue;
             }
-            out.push(f(Level::Red, "không tài liệu nào truy được nhắc tới tệp này (D-4)".into()));
+            out.push(f(
+                Level::Red,
+                "không tài liệu nào truy được nhắc tới tệp này (D-4)".into(),
+            ));
         } else {
-            out.push(f(Level::Red, "không nhắc tới mã nào truy được về một R hay một Goal (C-38)".into()));
+            out.push(f(
+                Level::Red,
+                "không nhắc tới mã nào truy được về một R hay một Goal (C-38)".into(),
+            ));
         }
     }
     out
@@ -106,7 +155,8 @@ fn target_ok(root: &Path, target: &str) -> Result<(), String> {
         Some((p, n)) => (p, Some(n)),
         None => (target, None),
     };
-    let text = std::fs::read_to_string(root.join(path)).map_err(|_| format!("`{path}` không có"))?;
+    let text =
+        std::fs::read_to_string(root.join(path)).map_err(|_| format!("`{path}` không có"))?;
     match name {
         Some(n) if !(text.contains(&format!("fn {n}(")) || text.contains(&format!("def {n}("))) => {
             Err(format!("`{path}` không có hàm `{n}`"))
@@ -146,32 +196,58 @@ pub fn parse_map(text: &str) -> BTreeMap<String, (usize, Vec<String>)> {
 
 pub fn sr18(root: &Path, d: &Dossier) -> Vec<Finding> {
     let map_path = PathBuf::from("checks/sr-map.toml");
-    let f = |line, level, msg: String| Finding { sr: "SR-18", file: map_path.clone(), line, level, msg };
+    let f = |line, level, msg: String| Finding {
+        sr: "SR-18",
+        file: map_path.clone(),
+        line,
+        level,
+        msg,
+    };
     let text = match std::fs::read_to_string(root.join(&map_path)) {
         Ok(t) => t,
         Err(e) => return vec![f(1, Level::Red, format!("không đọc được bảng ánh xạ: {e}"))],
     };
     let map = parse_map(&text);
     let unknown = d.unknown_codes();
-    let srs: BTreeSet<String> = d.defined().into_iter().filter(|c| c.starts_with("SR-")).collect();
-    let level = |sr: &str| if unknown.contains(sr) { Level::Exempt } else { Level::Red };
+    let srs: BTreeSet<String> = d
+        .defined()
+        .into_iter()
+        .filter(|c| c.starts_with("SR-"))
+        .collect();
+    let level = |sr: &str| {
+        if unknown.contains(sr) {
+            Level::Exempt
+        } else {
+            Level::Red
+        }
+    };
     let mut out = Vec::new();
     for sr in &srs {
         match map.get(sr) {
             None => out.push(f(1, level(sr), format!("{sr} không có trong bảng ánh xạ"))),
-            Some((line, t)) if t.is_empty() => out.push(f(*line, level(sr), format!("{sr} chưa có check nào"))),
+            Some((line, t)) if t.is_empty() => {
+                out.push(f(*line, level(sr), format!("{sr} chưa có check nào")))
+            }
             Some((line, targets)) => {
                 for t in targets {
                     if let Err(e) = target_ok(root, t) {
-                        out.push(f(*line, Level::Red, format!("{sr} trỏ tới check không tồn tại: {e}")));
+                        out.push(f(
+                            *line,
+                            Level::Red,
+                            format!("{sr} trỏ tới check không tồn tại: {e}"),
+                        ));
                     }
                 }
             }
         }
     }
     for (id, (line, _)) in &map {
-        if !srs.contains(id) {
-            out.push(f(*line, Level::Red, format!("`{id}` không phải SR có trong Specification")));
+        if !srs.contains(id) && !id.starts_with("AC-") {
+            out.push(f(
+                *line,
+                Level::Red,
+                format!("`{id}` không phải SR có trong Specification"),
+            ));
         }
     }
     out
@@ -193,6 +269,102 @@ pub fn load_files(root: &Path) -> Result<Vec<(String, Option<String>)>, String> 
         .filter(|p| !p.is_empty())
         .map(|p| (p.to_string(), std::fs::read_to_string(root.join(p)).ok()))
         .collect())
+}
+
+/// SR-12: mỗi architecture characteristic đã chốt có fitness function, tức một mục `[AC-n]`
+/// có đích trong bảng ánh xạ (C-15). Chưa có mà AC có ở cột Codes của Unknowns thì chỉ báo.
+pub fn sr12(root: &Path, d: &Dossier) -> Vec<Finding> {
+    let map_path = PathBuf::from("checks/sr-map.toml");
+    let map = std::fs::read_to_string(root.join(&map_path))
+        .map(|t| parse_map(&t))
+        .unwrap_or_default();
+    let unknown = d.unknown_codes();
+    let mut out = Vec::new();
+    for ac in d.defined().into_iter().filter(|c| c.starts_with("AC-")) {
+        let level = if unknown.contains(&ac) {
+            Level::Exempt
+        } else {
+            Level::Red
+        };
+        let f = |line, level, msg: String| Finding {
+            sr: "SR-12",
+            file: map_path.clone(),
+            line,
+            level,
+            msg,
+        };
+        match map.get(&ac) {
+            Some((line, targets)) if !targets.is_empty() => {
+                for t in targets {
+                    if let Err(e) = target_ok(root, t) {
+                        out.push(f(
+                            *line,
+                            Level::Red,
+                            format!("{ac}: fitness function không tồn tại: {e}"),
+                        ));
+                    }
+                }
+            }
+            Some((line, _)) => out.push(f(*line, level, format!("{ac} chưa có fitness function"))),
+            None => out.push(f(1, level, format!("{ac} không có trong bảng ánh xạ"))),
+        }
+    }
+    out
+}
+
+/// SR-8: mọi dòng hồ sơ, đích trong bảng ánh xạ và tệp truy về `r` (để xét lại khi R bị bỏ
+/// hay đổi). Trả về các dòng chữ để in.
+pub fn impact(
+    root: &Path,
+    d: &Dossier,
+    files: &[(String, Option<String>)],
+    r: &str,
+) -> Vec<String> {
+    // Một bước: dòng nhắc thẳng tới R (SR có R ở Trace, K có R ở Used by, C có R ở Rationale…).
+    // Đi xa hơn thì gần như cả hồ sơ đều "truy về" mọi R qua BP-1, nên danh sách vô dụng.
+    let g = Graph::new(d);
+    let via: BTreeSet<String> = g
+        .edges
+        .iter()
+        .filter(|(c, e)| *c != r && e.contains(r))
+        .map(|(c, _)| c.clone())
+        .collect();
+    let mut out = Vec::new();
+    for t in &d.tables {
+        for row in &t.rows {
+            let id = row.cells.first().map(|c| c.trim()).unwrap_or("");
+            if via.contains(id) || id == r {
+                out.push(format!("dòng  {}:{}  {id}", t.file.display(), row.line));
+            }
+        }
+    }
+    if let Ok(text) = std::fs::read_to_string(root.join("checks/sr-map.toml")) {
+        for (id, (line, targets)) in parse_map(&text) {
+            if via.contains(&id) {
+                for x in targets {
+                    out.push(format!("check checks/sr-map.toml:{line}  {id} → {x}"));
+                }
+            }
+        }
+    }
+    for (p, text) in files {
+        if exempt(p) || p.ends_with(".md") {
+            continue;
+        }
+        if let Some(t) = text {
+            let hit: BTreeSet<String> = codes(t)
+                .into_iter()
+                .filter(|c| c == r || via.contains(c))
+                .collect();
+            if !hit.is_empty() {
+                out.push(format!(
+                    "tệp  {p}  ({})",
+                    hit.into_iter().collect::<Vec<_>>().join(", ")
+                ));
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -228,14 +400,35 @@ mod tests {
             file("checks/Cargo.lock", ""),
         ];
         let out = sr7(&g, &files);
-        let red: Vec<_> = out.iter().filter(|f| f.level == Level::Red).map(|f| f.file.display().to_string()).collect();
+        let red: Vec<_> = out
+            .iter()
+            .filter(|f| f.level == Level::Red)
+            .map(|f| f.file.display().to_string())
+            .collect();
         assert_eq!(red, vec!["b.rs", "figures/y.svg"]);
         assert_eq!(out.iter().filter(|f| f.level == Level::Mark).count(), 1);
     }
 
     #[test]
+    fn anh_huong_cua_r() {
+        let d = dossier();
+        let files = vec![
+            file("a.rs", "// SR-1"),
+            file("b.rs", "// KL-1"),
+            file("n.md", "SR-1"),
+        ];
+        let out = impact(Path::new("."), &d, &files, "R-1");
+        assert!(out.iter().any(|l| l.ends_with("SR-1")));
+        assert!(out.iter().any(|l| l.ends_with("SR-2")));
+        assert!(out.iter().any(|l| l.contains("a.rs")));
+        assert!(!out.iter().any(|l| l.contains("b.rs") || l.contains("n.md")));
+    }
+
+    #[test]
     fn doc_bang_anh_xa() {
-        let m = parse_map("# x\n[SR-1]\nchecks = [\"a.rs#f\", # c\n  \"b.yml\"]\n[SR-2]\nchecks = []\n");
+        let m = parse_map(
+            "# x\n[SR-1]\nchecks = [\"a.rs#f\", # c\n  \"b.yml\"]\n[SR-2]\nchecks = []\n",
+        );
         assert_eq!(m["SR-1"].1, vec!["a.rs#f", "b.yml"]);
         assert!(m["SR-2"].1.is_empty());
     }
