@@ -191,6 +191,9 @@ mod tests {
             n,
             vec!["load_owner", "Goal", "run", "owner", "MAX", "choice"]
         );
+        let lines: Vec<usize> = public_names(src).into_iter().map(|(l, _)| l).collect();
+        assert_eq!(lines, vec![1, 3, 4, 5, 6, 9]);
+        assert!(public_names("pub unsafe impl Send for X {}\npub extern \"C\" {}\n").is_empty());
     }
 
     #[test]
