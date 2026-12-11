@@ -1,0 +1,180 @@
+//! SR-16, phần tất định (C-40): một dòng bảng ghi "tra" phải có địa chỉ nguồn kiểm được;
+//! một dòng ghi "chưa tra" phải có mã ở cột Codes của Unknowns.
+//!
+//! Dấu "tra" là một mục riêng trong ô (các mục cách nhau bằng `,` hay `;`): đúng chữ "tra",
+//! có thể kèm ngày ("tra 11/12/2026", "tra ngày 11/12/2026"). Chữ "tra" trong câu văn
+//! ("agent tra hoặc đo") không phải dấu (D-7). Bảng Unknowns không xét: dòng ở đó là việc
+//! còn phải tra, cột "Answered by" ghi ai sẽ tra.
+//!
+//! Phần so câu trích với nguồn qua bộ não chỉ báo (C-40) và không nằm ở đây.
+
+use crate::proof1::{Finding, Level};
+use crate::table::{self, Table};
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+/// Các tệp `.md` git theo dõi, trừ `drafts/` (SR-16).
+pub fn tracked_md(root: &Path) -> Result<Vec<PathBuf>, String> {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["ls-files", "-z", "--", "*.md"])
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+    }
+    Ok(String::from_utf8_lossy(&out.stdout)
+        .split('\0')
+        .filter(|p| !p.is_empty() && !p.starts_with("drafts/"))
+        .map(PathBuf::from)
+        .collect())
+}
+
+fn items(cell: &str) -> impl Iterator<Item = String> + '_ {
+    cell.split([',', ';'])
+        .map(|x| x.trim().trim_matches(|c: char| c == '*' || c == '(' || c == ')' || c.is_whitespace()).to_lowercase())
+}
+
+fn is_date(s: &str) -> bool {
+    let p: Vec<&str> = s.split('/').collect();
+    p.len() == 3 && p.iter().all(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_digit()))
+}
+
+fn is_tra(item: &str) -> bool {
+    let w: Vec<&str> = item.split_whitespace().collect();
+    match w.as_slice() {
+        ["tra"] => true,
+        ["tra", d] => is_date(d),
+        ["tra", "ngày", d] => is_date(d),
+        _ => false,
+    }
+}
+
+/// Địa chỉ trong kho (`isbn-…`/`oreilly-…` kèm "mục N"), hoặc URL kèm câu trích trong ngoặc kép.
+fn has_source(line: &str) -> bool {
+    let store = ["isbn-", "oreilly-"].iter().any(|p| {
+        line.match_indices(p).any(|(i, _)| {
+            let before = line[..i].chars().last();
+            let after = line[i + p.len()..].chars().next();
+            !before.map_or(false, |c| c.is_alphanumeric()) && after.map_or(false, |c| c.is_ascii_alphanumeric())
+        })
+    });
+    let section = line.match_indices("mục").any(|(i, _)| {
+        line[i + "mục".len()..].trim_start().chars().next().map_or(false, |c| c.is_ascii_digit())
+    });
+    let url = line.contains("http://") || line.contains("https://");
+    // Câu trích: một đoạn từ 3 ký tự trở lên nằm giữa hai dấu ngoặc kép.
+    let quote = [('"', '"'), ('“', '”')].iter().any(|(open, close)| {
+        line.match_indices(*open).any(|(i, _)| {
+            let rest = &line[i + open.len_utf8()..];
+            rest.find(*close).map_or(false, |end| rest[..end].chars().count() >= 3)
+        })
+    });
+    (store && section) || (url && quote)
+}
+
+fn is_unknowns(t: &Table) -> bool {
+    t.header.iter().any(|h| h.contains("Unknown"))
+}
+
+/// Các mục ở cột Codes của bảng Unknowns: mã ("K-6") và thuật ngữ ("owner").
+pub fn unknown_items(tables: &[Table]) -> BTreeSet<String> {
+    tables
+        .iter()
+        .filter(|t| t.has_header(&["Codes"]) && is_unknowns(t))
+        .flat_map(|t| t.rows.iter().map(move |r| t.cell(r, "Codes").to_string()))
+        .flat_map(|c| items(&c).collect::<Vec<_>>())
+        .filter(|x| !x.is_empty())
+        .collect()
+}
+
+pub fn sr16(tables: &[Table], unknown: &BTreeSet<String>) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for t in tables.iter().filter(|t| !is_unknowns(t)) {
+        for r in &t.rows {
+            let line_text = r.cells.join(" | ");
+            let key = r.cells.first().map(|c| c.trim().to_string()).unwrap_or_default();
+            let in_unknowns = items(&key).any(|k| unknown.contains(k.trim_matches('`')));
+            let level = if in_unknowns { Level::Exempt } else { Level::Red };
+            let f = |level, msg: String| Finding { sr: "SR-16", file: t.file.clone(), line: r.line, level, msg };
+            if r.cells.iter().any(|c| items(c).any(|x| is_tra(&x))) && !has_source(&line_text) {
+                out.push(f(level, format!("`{key}` ghi \"tra\" mà không có địa chỉ nguồn kiểm được (BP-4)")));
+            }
+            if r.cells.iter().any(|c| items(c).any(|x| x == "chưa tra")) {
+                out.push(f(Level::Mark, format!("`{key}` chưa tra")));
+                if !in_unknowns {
+                    out.push(f(Level::Red, format!("`{key}` ghi \"chưa tra\" mà không có ở cột Codes của Unknowns")));
+                }
+            }
+        }
+    }
+    out
+}
+
+pub fn load(root: &Path) -> Result<Vec<Table>, String> {
+    let mut tables = Vec::new();
+    for f in tracked_md(root)? {
+        let text = std::fs::read_to_string(root.join(&f)).map_err(|e| format!("{}: {e}", f.display()))?;
+        tables.extend(table::parse(&f, &text));
+    }
+    Ok(tables)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const UNK: &str = "| Codes | Unknown (TBD/TBR) | Answered by |\n|---|---|---|\n| K-6, owner | tra nguồn | agent, tra |\n";
+
+    fn run(text: &str) -> Vec<Finding> {
+        let mut tables = table::parse(Path::new("a.md"), text);
+        tables.extend(table::parse(Path::new("u.md"), UNK));
+        let unk = unknown_items(&tables);
+        sr16(&tables, &unk)
+    }
+
+    #[test]
+    fn dau_tra() {
+        assert!(is_tra("tra"));
+        assert!(is_tra("tra 11/12/2026"));
+        assert!(is_tra("tra ngày 11/12/2026"));
+        assert!(!is_tra("agent tra hoặc đo"));
+        assert!(!is_tra("tra cứu"));
+    }
+
+    #[test]
+    fn tra_co_nguon_thi_xanh() {
+        let t = "| ID | Nguồn | Địa chỉ |\n|---|---|---|\n| K-1 | tra | `isbn-978123` mục 64 |\n| G | https://schema.org/X, \"The act of x\", tra 11/12/2026 | |\n";
+        assert!(run(t).is_empty());
+    }
+
+    #[test]
+    fn tra_thieu_nguon_thi_do() {
+        let t = "| ID | Nguồn |\n|---|---|\n| K-1 | tra |\n| choice | https://schema.org/X, tra 11/12/2026 |\n| K-2 | `isbn-978123`, tra |\n";
+        let f = run(t);
+        assert_eq!(f.iter().filter(|x| x.level == Level::Red).count(), 3);
+    }
+
+    #[test]
+    fn tra_trong_cau_van_khong_tinh() {
+        let t = "| ID | Nội dung |\n|---|---|\n| R-3 | Bảng của đoạn được tra vẫn còn; agent tra hoặc đo |\n";
+        assert!(run(t).is_empty());
+    }
+
+    #[test]
+    fn chua_tra_can_unknowns() {
+        let t = "| ID | Nguồn |\n|---|---|\n| K-6 | **chưa tra** |\n| actor | chưa tra |\n| owner | coined (x, chưa tra) |\n";
+        let f = run(t);
+        let red: Vec<_> = f.iter().filter(|x| x.level == Level::Red).collect();
+        assert_eq!(red.len(), 1);
+        assert!(red[0].msg.contains("actor"));
+        assert_eq!(f.iter().filter(|x| x.level == Level::Mark).count(), 3);
+    }
+
+    #[test]
+    fn bang_unknowns_khong_xet() {
+        assert!(run("").is_empty());
+    }
+}

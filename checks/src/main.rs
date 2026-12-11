@@ -2,6 +2,7 @@
 //! chỉ gọi tệp chạy này, nên mọi luật nằm ở một chỗ và chạy được khi không có agent (AC-3).
 
 mod proof1;
+mod sources;
 mod table;
 
 use proof1::{Dossier, Level};
@@ -32,7 +33,19 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let findings = proof1::run(&dossier);
+    // SR-16 chạy cùng job proof1 để không phải thêm check bắt buộc mới (D-7).
+    let mut findings = proof1::run(&dossier);
+    match sources::load(root) {
+        Ok(tables) => {
+            let unknown = sources::unknown_items(&tables);
+            findings.extend(sources::sr16(&tables, &unknown));
+        }
+        Err(e) => {
+            eprintln!("SR-16: không đọc được các tệp .md: {e}");
+            return ExitCode::from(2);
+        }
+    }
+    findings.sort_by(|a, b| (a.level, &a.file, a.line).cmp(&(b.level, &b.file, b.line)));
     for f in &findings {
         let tag = match f.level {
             Level::Red => "ĐỎ    ",
