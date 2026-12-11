@@ -1,7 +1,7 @@
 # Adapter CI của bộ kiểm (C-43): gọi tệp chạy trong checks/, không cần agent (AC-3).
-# Ba job unit-tests, guard, proof1 là ba check bắt buộc trong .github/branch-protection.json
-# (SR-1). Job mutants chưa bắt buộc (Unknowns). Nằm trong .github/ nên đã khoá: agent không
-# gỡ được check mà không qua chủ dự án (C-31, C-41).
+# Bốn job unit-tests, guard, proof1, mutants là check bắt buộc trong
+# .github/branch-protection.json (SR-1). Nằm trong .github/ nên đã khoá: agent không gỡ được
+# check mà không qua chủ dự án (C-31, C-41).
 name: checks
 
 on:
