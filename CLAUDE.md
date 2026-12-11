@@ -11,7 +11,7 @@
 
 Trong lập luận, S là Specification, K là quy luật của môi trường, R là yêu cầu.
 
-- **Tên:** "Assurance Case Framework", chủ dự án chốt ngày 11/12/2026.
+- **Tên:** "Assurance Case Framework", chủ dự án chốt ngày 11/12/2026, giữ sau khi tra trùng ngày 12/12/2026 (C-47).
 - **Loại:** framework về quy trình và bảo đảm. **Không phải** một cách thiết kế như DDD.
   - Framework chứa SDD: Specification viết trước code.
   - Các cách thiết kế (DDD, ADD…) cắm vào bên trong.
@@ -86,7 +86,6 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
 ## Việc còn mở
 
 Chủ dự án quyết:
-- Giữ tên "Assurance Case Framework" hay không: agent đã tra, kết quả ở `drafts/name-check.md`.
 - Chốt định vị (nháp mục 2), lõi (mục 3) và việc ghép 4 ô (mục 7).
 - Bốn điểm ở mục 7.7 của nháp:
   1. Ở ô ④ agent được đưa gì.
@@ -94,5 +93,4 @@ Chủ dự án quyết:
   3. Câu "công khai hay riêng" dựa vào bộ não hay vào phán đoán của agent.
   4. Có dùng hook chặn agent ghi vào tệp lựa chọn không.
 - Đưa Problem Frames và ADD vào mẫu: agent đã tra, kết quả ở nháp mục 5.
-- R-2 của bộ não: thu hẹp lại, hay thêm hook ép agent kiểm trích dẫn.
 

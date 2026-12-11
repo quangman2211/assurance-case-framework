@@ -12,5 +12,8 @@
 /checks/src/bin/guard/  @quangman2211
 /checks/Cargo.toml     @quangman2211
 
+# Hook SR-3 (C-48): agent không tắt được hook cảnh báo của chính mình.
+/.claude/settings.json  @quangman2211
+
 # Tự bảo vệ: không ai bỏ được chủ dự án khỏi danh sách này mà không qua duyệt.
 /.github/          @quangman2211

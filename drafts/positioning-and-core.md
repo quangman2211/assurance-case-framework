@@ -109,8 +109,6 @@ Liệt kê theo kiến thức sẵn có; riêng Problem Frames và ADD đã tra 
 | Việc | Ai |
 |---|---|
 | Chốt định vị ở mục 2 và lõi ở mục 3 | Chủ dự án |
-| R-2 của bộ não: thu hẹp, hay thêm hook ép agent gửi kiểm trích dẫn | Chủ dự án |
-| Giữ tên hay không (kết quả tra ở `drafts/name-check.md`) | Chủ dự án |
 | Đưa Problem Frames, ADD vào mẫu (đã tra, mục 5) | Chủ dự án |
 | Chốt các điểm ở mục 7.7 (ô ④, hồ sơ bối cảnh, hook) | Chủ dự án |
 | Nếu chốt mục 7: thêm ba mẫu mới, cột Ô và Nguồn cho bảng K, các phép kiểm mới | Agent |

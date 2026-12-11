@@ -19,3 +19,5 @@ Nguồn (trang kết quả, chưa đọc nguyên văn):
 ## Điều chủ dự án cân nhắc (BP-1, tên công khai)
 
 Tên không trùng một sản phẩm nào đã thấy, nhưng là cụm mô tả chung, nên khó tìm thấy và khó phân biệt với các công cụ assurance case khác. Giữ hay đổi là quyền của chủ dự án; agent không đề xuất tên.
+
+**Chủ dự án chọn giữ tên ngày 12/12/2026 (C-47).**

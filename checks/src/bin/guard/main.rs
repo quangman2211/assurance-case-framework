@@ -25,6 +25,7 @@ const MUST_BE_LOCKED: &[&str] = &[
     "checks/mutants.toml",
     "checks/src/bin/guard/",
     "checks/Cargo.toml",
+    ".claude/settings.json",
 ];
 
 /// Cấu hình bảo vệ nhánh mà R-2 cần (K-8, SR-2). Thiếu một dòng là có đường vượt cổng.
@@ -313,7 +314,7 @@ mod tests {
     use super::*;
 
     const GOOD: &str = "/choices.md @chu\n/problem-space/requirements.md @chu\n/architecture-characteristics.md @chu\n\
-                        /checks/sr-map.toml @chu\n/checks/mutants.toml @chu\n/checks/src/bin/guard/ @chu\n/checks/Cargo.toml @chu\n/.github/ @chu\n";
+                        /checks/sr-map.toml @chu\n/checks/mutants.toml @chu\n/checks/src/bin/guard/ @chu\n/checks/Cargo.toml @chu\n/.claude/settings.json @chu\n/.github/ @chu\n";
 
     #[test]
     fn codeowners_du_thi_xanh() {

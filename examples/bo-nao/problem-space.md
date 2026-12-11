@@ -90,7 +90,7 @@ Bảng này viết lại ngày 12/12/2026 theo hướng dẫn trong mẫu: chuy�
 | ID | Requirement | Confirmed by, date |
 |---|---|---|
 | R-1 | Chủ dự án không còn phải tự mở sách, chép đoạn, dán vào prompt | M1 |
-| R-2 | Đoạn nào mang chỗ trích thì khớp từng chữ với sách | M1 |
+| R-2 | Đoạn nào mang chỗ trích và đã qua phép kiểm chữ trích thì khớp từng chữ với sách | M1; chủ dự án thu hẹp ngày 12/12/2026 (câu agent không gửi kiểm thì không bảo đảm) |
 | R-3 | Bảng và hình của đoạn được tra vẫn còn | M1 |
 | R-4 | Chủ dự án không phải chỉ đích danh quyển cần | M1 |
 | R-5 | Sách không có thì chủ dự án được báo là không có, không nhận đoạn lạc đề | KC câu 25, chưa có lời chủ dự án nói thẳng |

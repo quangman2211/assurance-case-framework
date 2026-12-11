@@ -128,4 +128,3 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 | owner, actor, user, as-is process, Business | Các thuật ngữ này có prefLabel trong bộ từ vựng chuẩn nào không (Glossary, `vocabulary.md`) | agent, tra |
 | IF-9 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | agent, tra |
 |  | Bản nháp mục 2 (định vị), mục 3 (lõi) và mục 7 (ghép 4 ô) chưa chốt; problem space này đã dùng một phần mục 7 | chủ dự án |
-| SR-3 | Hook cảnh báo SR-3 có sẵn ở `checks/claude-hook.json` nhưng chỉ chạy khi người dùng chép vào `.claude/settings.local.json` của mình; đưa `.claude/` vào repo là thêm tên ở gốc (BP-1) | chủ dự án |

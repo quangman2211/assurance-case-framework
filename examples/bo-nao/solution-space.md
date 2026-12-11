@@ -23,7 +23,7 @@ Viết ngày 12/12/2026 theo `templates/solution-space.md`, từ tài liệu và
 | Requirement | System requirements | Domain knowledge |
 |---|---|---|
 | R-1 | SR-2, SR-3 | K-2 (kho quá lớn để agent tự đọc, nên phải có chỗ tra) |
-| R-2 | SR-3, SR-4 | K-1 (chữ lưu là chữ gốc), K-4 (agent có lúc ghi sai, nên phải có phép kiểm); chỉ đạt nếu agent gửi câu đi kiểm: KL-1 |
+| R-2 | SR-3, SR-4 | K-1 (chữ lưu là chữ gốc), K-4 (agent có lúc ghi sai, nên phải có phép kiểm) |
 | R-3 | SR-5 | K-3 (cách chuyển cũ làm rơi bảng, hình) |
 | R-4 | SR-1, SR-7 | K-2, K-5 (không có chỉ mục theo nội dung thì agent chọn sai quyển) |
 | R-5 | SR-6 | chỉ một nửa: máy không tự kết luận "không có"; xem KL-2 |
@@ -32,7 +32,7 @@ Viết ngày 12/12/2026 theo `templates/solution-space.md`, từ tài liệu và
 
 | ID | Known limitation | Affects | Trace |
 |---|---|---|---|
-| KL-1 | Máy kiểm được câu trích nhưng không ép agent gửi câu đi kiểm. R-2 chỉ đạt cho câu nào đã qua SR-4 | R-2, O-2, CQ-5 | Unknowns của problem space: thu hẹp R-2 hay thêm hook ép kiểm, chủ dự án chọn |
+| KL-1 | Máy không ép agent gửi câu đi kiểm; câu không gửi kiểm nằm ngoài R-2 | O-2, CQ-5 | chủ dự án chọn thu hẹp R-2 thay vì thêm hook ép kiểm (12/12/2026) |
 | KL-2 | Kết quả rỗng chỉ nghĩa "không gì khớp các từ đó"; kết luận "kho không có" là việc của agent sau khi thử câu tìm khác (ADR-12 điểm 3) | R-5, CQ-4 | R-5 chưa có lời chủ dự án nói thẳng (problem space mục 6) |
 | KL-3 | Bảng là ảnh thì chữ trong bảng do máy đọc ảnh, mang nhãn riêng, không đảm bảo khớp từng chữ | R-2, R-3 | ADR-7 |
 
