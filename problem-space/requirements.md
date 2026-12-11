@@ -30,7 +30,7 @@ Problem space gồm hai tệp, tách theo người sửa (C-27):
 | G-3 | Dùng được cho cả dự án mới lẫn dự án đã có code | chủ dự án, P (C-2) |
 | G-4 | Dùng được với nhiều loại agent, không riêng một hãng | chủ dự án, P (C-3) |
 
-Chưa có Objective nào. Theo BMM, Objective phải có hạn và đo được. Đưa vào mục 11.
+Chưa có Objective nào. Theo BMM, Objective phải có hạn và đo được. Đưa vào Unknowns (`domain-knowledge.md`).
 
 ## 2. Business Policies
 
@@ -45,7 +45,7 @@ Chưa có Objective nào. Theo BMM, Objective phải có hạn và đo được.
 
 ## 3. Requirements
 
-Nói bằng hiện tượng ở mục 5. R-1 là claim trên cùng; các R còn lại là claim con chứng cho nó.
+Nói bằng hiện tượng ở mục Phenomena (`domain-knowledge.md`). R-1 là claim trên cùng; các R còn lại là claim con chứng cho nó.
 
 | ID | Requirement | Confirmed by, date |
 |---|---|---|

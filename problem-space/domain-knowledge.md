@@ -25,7 +25,7 @@ Phần agent thêm và sửa của problem space, kèm evidence. Phần của ch
 
 **Actors:**
 - Chủ dự án: một người, làm việc cùng agent.
-- Người dùng: người lạ (G-2), chưa biết là ai (mục 11).
+- Người dùng: người lạ (G-2), chưa biết là ai (mục Unknowns).
 
 **As-is process** (chủ dự án, P):
 1. Chủ dự án kể việc cần làm.
