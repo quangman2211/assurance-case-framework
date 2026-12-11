@@ -72,6 +72,7 @@ Chỉ chủ dự án được sửa tệp này. Agent không tự thêm, sửa h
 | C-23 | Bật cổng merge cho repo bằng cách để repo public | design constraint | K-8; R-2 | để repo public; nâng GitHub Pro | để repo public | chủ dự án | 11/12/2026 |
 | C-24 | Commit trong repo dùng email noreply của GitHub, không dùng email cá nhân; lịch sử đã viết lại theo email này | design constraint | C-23 | đổi email rồi viết lại lịch sử; giữ email cá nhân | đổi trước khi công khai | chủ dự án | 11/12/2026 |
 | C-25 | Chủ dự án chỉ phải duyệt PR chạm `choices.md`, `problem-space.md`, `.github/`. Bỏ `CLAUDE.md` và `vocabulary.md` khỏi CODEOWNERS | design constraint | BP-1; R-2; lý do của chủ dự án: duyệt mọi PR tốn thời gian | giữ 5 nhóm tệp; thu hẹp còn 3 nhóm; cho agent tự duyệt (phải đổi R-2) | giữ 5 nhóm tệp | chủ dự án | 11/12/2026 |
+| C-26 | Architecture characteristics của vòng đầu: Security, Testability, Portability. Danh sách nằm trong `architecture-characteristics.md` | Business Policy | R-5; BP-1; C-4 | Security; Testability; Portability; Simplicity; Extensibility; Reliability (chọn ba) | Security, Testability, Portability | chủ dự án | 11/12/2026 |
 
 ## Not yet chosen
 

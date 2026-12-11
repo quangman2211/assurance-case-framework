@@ -10,7 +10,7 @@ Phần Specification không nói framework là CLI, app hay MCP, cũng không nh
 | Design | Bên trong framework | Chỉ Proof 2 | Agent, theo các design constraint trong `choices.md` |
 
 **Từ dùng trong phần này:**
-- **Mục được bảo vệ:** những gì thuộc BP-1, gồm `choices.md`; các mục Goal, Objective, Requirement, Business Policy và prefLabel trong `problem-space.md`; danh sách architecture characteristics đã chốt. Ở mức tệp, CODEOWNERS khoá `choices.md`, `problem-space.md` và `.github/` (C-25)
+- **Mục được bảo vệ:** những gì thuộc BP-1, gồm `choices.md`; các mục Goal, Objective, Requirement, Business Policy và prefLabel trong `problem-space.md`; danh sách architecture characteristics đã chốt (`architecture-characteristics.md`). Ở mức tệp, CODEOWNERS khoá `choices.md`, `problem-space.md`, `architecture-characteristics.md` và `.github/` (C-25, C-26)
 - **Chỗ chung:** nhánh chính của repo, nơi mọi thay đổi phải đi vào qua merge (PH-4).
 - **Đỏ:** framework báo một check không đạt, kèm lý do (PH-8).
 
@@ -68,7 +68,7 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 | R-2 | SR-1, SR-2, SR-3 | K-1 (agent có thể bỏ bước, nên cần cổng ở merge); K-7 (chặn lúc ghi bỏ qua được, nên SR-3 chỉ phụ); K-2, K-8 (agent không có danh tính chủ dự án thì không tự duyệt được, cũng không vượt được cổng) | **chưa đạt:** K-8 đúng từ 11/12/2026 trừ check bắt buộc (chưa có `checks/`, nên SR-1 chưa có gì để chặn). Agent đã chuyển sang bot `quangman-agent` (C-21), quyền push, không admin. Token của chủ dự án còn trên máy (C-22): xem KL-8 |
 | R-3 | SR-2, SR-4, SR-5 | K-4 (agent liệt kê được đánh đổi dù không chọn đúng được) | đạt, nếu K-6 coi là giới hạn (KL-5) |
 | R-4 | SR-1, SR-7, SR-8 | K-1 | đạt |
-| R-5 | SR-1, SR-12 | chưa có | **chưa đạt:** chưa chốt đặc tính nào (KL-3) |
+| R-5 | SR-1, SR-12 | K-1 (agent có thể bỏ bước, nên fitness function phải chạy ở CI, không dựa vào agent) | đạt: đã chốt AC-1 tới AC-3 (C-26), SR-12 đòi mỗi đặc tính có fitness function |
 | R-6 | SR-1, SR-16 | K-11 (có kho nguồn tra được nguyên văn) | đạt trong vòng đầu; người dùng khác chưa có kho (KL-1) |
 | R-7 | không có | | ngoài vòng đầu (KL-1) |
 | R-8 | SR-1, SR-13 | K-10 (bốn loại nợ phủ các dạng nợ kỹ thuật) | đạt với code mới; code có trước không hứa (KL-6) |
@@ -81,7 +81,7 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 |---|---|---|---|
 | KL-1 | Vòng đầu chỉ hứa cho chủ dự án, với Claude Code, trên chính dự án này. Người lạ, agent khác, dự án đã có code để sau | R-6, R-7 | chủ dự án chọn ở bước 3 (Scope) |
 | KL-2 | "Chủ dự án tin được" là hiện tượng framework không thấy. Chỉ đo gián tiếp khi dùng thật, qua nhật ký phiên (C-19); chưa có Objective | R-1 | C-19; Unknowns (Objective) |
-| KL-3 | Chưa có architecture characteristic nào được chốt, nên SR-12 chưa có gì để kiểm | R-5 | Unknowns; chủ dự án chốt trước bước 8 |
+| KL-3 | Chỉ ba đặc tính được chốt cho vòng đầu (`architecture-characteristics.md`). Simplicity, Extensibility, Reliability không được kiểm | R-5 | C-26 |
 | KL-4 | Chặn lúc ghi (SR-3) bỏ qua được ở máy người làm; chỉ cổng merge (SR-1, SR-2) là chắc | R-2 | K-7 |
 | KL-5 | Framework không chống được việc chủ dự án gật theo lời khuyên mà không cân nhắc. Nó chỉ đo tỉ lệ lựa chọn trùng `Recommendation` | R-3 | K-6; AS-1 |
 | KL-6 | Không hứa xoá nợ có trước; chỉ hứa không thêm nợ mới | R-8 | C-16 |
@@ -91,8 +91,9 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 
 # Design: bên trong máy
 
-Chưa viết. Làm ở bước 8, sau khi:
-- chủ dự án chọn hình thái sản phẩm (CLI, app, MCP, hay kết hợp), từ các phương án thoả phần Specification;
-- chủ dự án chốt architecture characteristics (KL-3).
+Chưa viết. Làm ở bước 8, sau khi chủ dự án chọn hình thái sản phẩm (CLI, app, MCP, hay kết hợp), từ các phương án thoả phần Specification.
+
+Architecture characteristics nằm ở `architecture-characteristics.md` (AC-1 tới AC-3), tách khỏi tệp này vì thuộc BP-1 và cần CODEOWNERS khoá.
+
 
 Design constraint đã có trong `choices.md`: C-7, C-8, C-10, C-11, C-13, C-15 tới C-18, C-20.

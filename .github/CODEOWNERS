@@ -1,9 +1,9 @@
 # Mục được bảo vệ (BP-1, SR-2): thay đổi chạm các tệp này phải được chủ dự án duyệt.
-# Trace: R-2; C-7, C-23, C-25; K-8.
-# Khi có tệp architecture characteristics thì thêm vào đây (BP-1).
+# Trace: R-2; C-7, C-23, C-25, C-26; K-8.
 
 /choices.md        @quangman2211
 /problem-space.md  @quangman2211
+/architecture-characteristics.md  @quangman2211
 
 # Tự bảo vệ: không ai bỏ được chủ dự án khỏi danh sách này mà không qua duyệt.
 /.github/          @quangman2211
