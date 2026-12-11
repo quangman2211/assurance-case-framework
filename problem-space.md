@@ -174,7 +174,6 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 | Objective: đo G-1 tới G-4 bằng gì, mức nào, hạn nào | chủ dự án |
 | Người dùng ngoài (G-2) là ai: lập trình viên một mình, đội, người không biết code | chủ dự án |
 | Out of scope ngoài R-7 còn gồm gì | chủ dự án |
-| R-5: những architecture characteristics nào được chốt, và đánh đổi giữa chúng (cách đo đã chọn ở C-15) | chủ dự án chọn; agent đưa phương án kèm nguồn |
 | R-8: luật cụ thể cho từng loại nợ trong C-16 (công cụ lint, danh sách design smell) | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
 | Các quy tắc làm việc trong CLAUDE.md (tiếng Việt, sơ đồ là SVG, dẫn nguồn bộ não, commit khi được yêu cầu) có là Business Policy của sản phẩm, hay chỉ của repo này | chủ dự án |
 | Sự thật riêng của chính dự án này (ô ③): nguồn lực, thời gian, hạ tầng | chủ dự án |
