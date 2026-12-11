@@ -37,7 +37,7 @@ Chưa có Objective nào. Theo BMM, Objective phải có hạn và đo được.
 
 | ID | Business Policy | Attributed to, date |
 |---|---|---|
-| BP-1 | Chỉ chủ dự án được đổi Goal, Requirement, Business Policy, đặc tính kiến trúc và đánh đổi giữa chúng | chủ dự án, README mục Ai được sửa gì; P (C-4) |
+| BP-1 | Chỉ chủ dự án được đổi Goal, Requirement, Business Policy, đặc tính kiến trúc và đánh đổi giữa chúng, và tên công khai (tên sản phẩm, tệp, thư mục người dùng thấy) | chủ dự án, README mục Ai được sửa gì; P (C-4, C-33) |
 | BP-2 | Khi một điều thuộc quyền chủ dự án cần quyết, agent đưa các phương án, đánh đổi, kèm lời khuyên; chủ dự án chọn | chủ dự án, P (C-5) |
 | BP-3 | Agent tự sửa lỗi của mình. Chỉ khi muốn sửa mà phải đổi điều thuộc BP-1 thì agent dừng và hỏi | chủ dự án, P (C-6) |
 | BP-4 | Agent chỉ tự quyết một điều khi đưa ra được nguồn kiểm được: địa chỉ trong kho, hoặc link kèm trích nguyên văn. Không có nguồn thì hỏi | chủ dự án, P (C-9) |
