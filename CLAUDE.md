@@ -93,9 +93,9 @@ Chủ dự án quyết:
   2. Hồ sơ bối cảnh có nạp vào bộ não không.
   3. Câu "công khai hay riêng" dựa vào bộ não hay vào phán đoán của agent.
   4. Có dùng hook chặn agent ghi vào tệp lựa chọn không.
+- Đưa Problem Frames và ADD vào mẫu: agent đã tra, kết quả ở nháp mục 5.
 - R-2 của bộ não: thu hẹp lại, hay thêm hook ép agent kiểm trích dẫn.
 
 Agent làm, sau khi được chốt:
 - Điền solution space cho ví dụ bộ não.
-- Tra nguyên văn Problem Frames và ADD trước khi đưa vào mẫu.
 
