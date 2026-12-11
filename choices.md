@@ -122,3 +122,5 @@ Chỉ chủ dự án quyết nội dung tệp này. Agent ghi một dòng khi ch
 | C-18, C-19 | *Effective Software Testing*, `isbn-9781633439931` mục 98; Hawkins 2011 qua *Cyber-Physical Systems*, `isbn-9780133416169` mục 27; DEOS, *Open Systems Dependability 2nd*, `isbn-9781498736282` mục 30; Sridharan, *Distributed Systems Observability*, `isbn-9781492033431` mục 12 |
 | C-15, C-16, C-17 | *Building Evolutionary Architectures 2nd*, `isbn-9781492097532` mục 20; *Refactoring for Software Design Smells*, `isbn-9780128013977` mục 22; *Software Design in the Age of AI*, `isbn-9780138227814` mục 122; *Clean Code 2nd*, `isbn-9780135398586` mục 40; Evans, *Domain-Driven Design*, `oreilly-0321125215` mục 146 |
 | C-14 | *More About Software Requirements*, `oreilly-0735622671` mục 126; *INCOSE Needs and Requirements Manual*, `isbn-9781394152742` mục 104 |
+
+<!-- PR thử đo K-8; không merge -->
