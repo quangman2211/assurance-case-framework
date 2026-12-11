@@ -9,7 +9,8 @@
 # các check của R-2 (tên ở solution-space/design.md, D-5).
 /checks/sr-map.toml   @quangman2211
 /checks/mutants.toml  @quangman2211
-/checks/guard/        @quangman2211
+/checks/src/bin/guard/  @quangman2211
+/checks/Cargo.toml     @quangman2211
 
 # Tự bảo vệ: không ai bỏ được chủ dự án khỏi danh sách này mà không qua duyệt.
 /.github/          @quangman2211
