@@ -81,7 +81,7 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
   - Render bằng Edge headless ra PNG trong scratchpad rồi xem lại trước khi báo xong.
   - Lệnh render: `msedge --headless=new --screenshot=<png> --window-size=W,H file:///<svg>`.
 - **Nguồn:** dẫn địa chỉ trong bộ não (`isbn-…` mục N). Điều gì viết từ trí nhớ, chưa tra, thì ghi rõ là chưa tra. Bản gốc nằm ở `../cbok/framework-templates/ban-goc/` và **không đưa vào repo** vì bản quyền.
-- **Commit và push chỉ khi chủ dự án yêu cầu.** Tải tài liệu về phải xin phép trước.
+- **Xong một việc thì agent tự commit (bằng bot) và mở PR, không hỏi (C-46).** PR không chạm tệp khoá: agent tự merge khi ba check bắt buộc xanh. PR chạm tệp khoá (CODEOWNERS): chờ chủ dự án duyệt rồi mới merge. Tải tài liệu về phải xin phép trước.
 
 ## Việc còn mở
 
