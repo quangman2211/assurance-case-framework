@@ -33,7 +33,7 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
 | `vocabulary.md` | Thuật ngữ chuẩn: prefLabel tiếng Anh (ưu tiên schema.org), altLabel tiếng Việt, nguồn |
 | `templates/problem-space.md` | Template problem space: Ends, Business Policy, Influencer, Assessment, R, K, PH, Glossary (SKOS), Unknowns |
 | `templates/solution-space.md` | Specification (SR, Argument S, K ⊢ R, known limitations) và Design (architecture characteristics, bounded contexts, decisions, design constraints) |
-| `examples/bo-nao/` | Ví dụ áp dụng framework cho bộ não. Bảng K vẫn ghi lịch sử, chưa theo hướng dẫn mới |
+| `examples/bo-nao/` | Ví dụ áp dụng framework cho bộ não. Bảng K đã viết lại theo hướng dẫn mới (12/12/2026) |
 | `figures/*.svg` | Hình |
 | `drafts/` | Phân tích chưa chốt. Phần nào chốt thì chuyển vào README hoặc mẫu, rồi xoá khỏi nháp |
 | `sources.md` | Bản gốc đã đọc và những chỗ đã sửa sau khi đọc |
@@ -95,11 +95,6 @@ Chủ dự án quyết:
 - R-2 của bộ não: thu hẹp lại, hay thêm hook ép agent kiểm trích dẫn.
 
 Agent làm, sau khi được chốt:
-- Viết bộ kiểm cho Proof 1. Bộ kiểm báo:
-  - R chưa có lập luận;
-  - lập luận dùng K chưa được kiểm;
-  - dòng không có gốc.
-- Sửa bảng K của ví dụ bộ não theo hướng dẫn mới.
 - Điền solution space cho ví dụ bộ não.
 - Tra nguyên văn Problem Frames và ADD trước khi đưa vào mẫu.
 - Tra xem tên đã có ai dùng chưa (GSN, SACM) trước khi công bố.

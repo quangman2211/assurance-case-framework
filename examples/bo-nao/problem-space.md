@@ -56,14 +56,17 @@ Theo BMM, Objective phải có hạn. Cả hai đang thiếu hạn: đưa vào m
 2. Agent tra 13 quyển bản dịch markdown trong `sach/` bằng đọc tệp và tìm chữ.
 3. Agent vào Drive, chọn sách theo tên thư mục, tải về, tự chuyển sang markdown; lần sau làm lại từ đầu.
 
-| ID | Domain knowledge | Verified by, date |
-|---|---|---|
-| K-1 | Script lưu từng chương O'Reilly thành MHTML, dựng thành epub, đẩy lên Drive `Ebook-Goc` | M2 |
-| K-2 | Ngày 06/12/2026: 71.015 tệp epub, 782 GiB; 305 quyển có bản dịch | agent đếm, M2 |
-| K-3 | Bản dịch markdown trong `sach/` còn 722 trên 1.630 bảng, 0 trên 3.908 hình | M2 |
-| K-4 | 02/12/2026: agent ghi một câu là nguyên văn *Thiết kế hướng miền* chương 14; câu đó không có trong sách | UC dòng 155 |
-| K-5 | 03/12/2026: agent tải 43 quyển (862 MB) cho chủ đề "software requirements", bảng rơi; sau 62 phút chủ dự án tự chỉ quyển Wiegers | M2 EV-1 tới EV-11 |
-| K-6 | Số lần chủ dự án chép tay: chưa đo được từ nhật ký | GC 48 |
+Số liệu hiện trạng: ngày 06/12/2026 kho có 71.015 tệp epub, 782 GiB, 305 quyển có bản dịch (agent đếm, M2). Bản dịch markdown trong `sach/` còn 722 trên 1.630 bảng, 0 trên 3.908 hình (M2). Script lưu từng chương O'Reilly thành MHTML, dựng thành epub, đẩy lên Drive `Ebook-Goc` (M2).
+
+| ID | Domain knowledge | Evidence | Verified by, date | Used by R | Re-verification |
+|---|---|---|---|---|---|
+| K-1 | Sách trong kho là epub dựng từ trang lưu nguyên chương, nên chữ trong epub là chữ gốc của sách | As-is process | chủ dự án mô tả script, M2 | R-2 | kiểm lại khi cách dựng epub đổi |
+| K-2 | Số sách trong kho lớn hơn nhiều so với số sách một phiên agent đọc được | As-is process (06/12/2026) | agent đếm, M2 | R-4 | kiểm lại khi cỡ kho hay sức đọc của agent đổi |
+| K-3 | Chuyển sách sang markdown theo cách hiện nay làm rơi bảng và hình | As-is process (bản dịch trong `sach/`) | M2 | R-3 | kiểm lại khi cách chuyển sang markdown đổi |
+| K-4 | Agent có lúc ghi một câu là nguyên văn mà câu đó không có trong nguồn | MS-4 | UC dòng 155 | R-2 | theo dõi khi chạy thật (`kiem_doan` báo không khớp) |
+| K-5 | Không có chỉ mục theo nội dung thì agent chọn sách theo tên thư mục, tải nhiều quyển lạc đề trước khi ra quyển cần | MS-5 | M2 EV-1 tới EV-11 | R-4 | kiểm lại khi kho có chỉ mục |
+
+Bảng này viết lại ngày 12/12/2026 theo hướng dẫn trong mẫu: chuyện đã xảy ra (02/12, 03/12) chuyển sang Motivating scenarios MS-4, MS-5; con số hiện trạng chuyển sang As-is process; số lần chủ dự án chép tay chưa đo được nên nằm ở Unknowns, không phải K.
 
 ## 5. Phenomena
 
