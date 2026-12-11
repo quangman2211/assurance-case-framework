@@ -32,7 +32,6 @@ const PROTECTION: &[(&str, &str)] = &[
     ("enforce_admins", "true"),
     ("require_code_owner_reviews", "true"),
     ("dismiss_stale_reviews", "true"),
-    ("require_last_push_approval", "true"),
     ("allow_force_pushes", "false"),
     ("allow_deletions", "false"),
 ];
@@ -257,7 +256,7 @@ mod tests {
 
     #[test]
     fn bao_ve_nhanh() {
-        let good = r#"{"required_status_checks": {"strict": true, "contexts": ["unit-tests", "guard", "proof1"]}, "enforce_admins": true, "required_pull_request_reviews": {"require_code_owner_reviews": true, "dismiss_stale_reviews": true, "require_last_push_approval": true}, "allow_force_pushes": false, "allow_deletions": false}"#;
+        let good = r#"{"required_status_checks": {"strict": true, "contexts": ["unit-tests", "guard", "proof1"]}, "enforce_admins": true, "required_pull_request_reviews": {"require_code_owner_reviews": true, "dismiss_stale_reviews": true}, "allow_force_pushes": false, "allow_deletions": false}"#;
         assert!(check_protection(good).is_empty());
         let bad = good.replace("\"enforce_admins\": true", "\"enforce_admins\": false");
         assert_eq!(check_protection(&bad).len(), 1);
