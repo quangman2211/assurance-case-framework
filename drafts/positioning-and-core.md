@@ -95,7 +95,7 @@ Liệt kê theo kiến thức sẵn có; riêng Problem Frames và ADD đã tra 
 | `templates/solution-space.md`, ADR | Thêm cột nguồn |
 
 **Phép kiểm mới trong `checks/`:**
-- ~~K ô ① có nguồn; K ô ③ có người nói và ngày~~: xong, SR-19. Còn: `kiem_doan` không chạy được ở CI (cần bộ não); ô ③ quá hạn thì vàng chưa làm.
+- ~~K ô ① có nguồn; K ô ③ có người nói và ngày~~: xong, SR-19. Còn: `kiem_doan` không chạy được ở CI (cần bộ não); ô ③ quá hạn thì vàng chờ chủ dự án định hạn (Unknowns).
 - Mỗi R và BP có gốc trỏ vào "Lựa chọn của tôi".
 - ~~Bản đồ khoảng trống~~: xong, SR-20 (bảng Unknowns có ô, lý do, người trả lời đúng ô).
 - ~~SR đổi mà không có lựa chọn~~: xong, SR-21 (báo, không chặn).

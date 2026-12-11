@@ -127,3 +127,4 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án nhận xét vài module; agent tra |
 | owner, actor, user, as-is process, Business | Các thuật ngữ này có prefLabel trong bộ từ vựng chuẩn nào không (Glossary, `vocabulary.md`) | ① | bộ từ vựng chuẩn tra được | agent, tra |
 | IF-9 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | ① | bộ não có nguồn, chưa tra | agent, tra |
+|  | Bao lâu thì một K ô ③ coi là cũ, phải hỏi lại chủ dự án (nháp mục 7.5: "quá hạn thì vàng") | ④ | chạm nhịp hỏi chủ dự án và rủi ro dùng sự thật cũ | chủ dự án |
