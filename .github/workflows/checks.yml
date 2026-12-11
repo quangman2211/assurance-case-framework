@@ -32,8 +32,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - run: cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin guard -- check .
+      # C-55: sr-map.toml chỉ được thêm, không được bỏ, trừ khi có lựa chọn của chủ dự án.
+      - if: github.event_name == 'pull_request'
+        run: cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin guard -- sr-map origin/${{ github.base_ref }} .
 
   proof1:
     # Proof 1 và các check của hồ sơ (SR-6, SR-7, SR-9, SR-10, SR-12, SR-16, SR-18; D-7, D-8).

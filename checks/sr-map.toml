@@ -1,5 +1,6 @@
-# Bảng ánh xạ SR → check và code (SR-18, C-41). Tệp khoá: thêm, bớt hay đổi đích phải
-# qua chủ dự án duyệt, nên agent không gỡ được check của một SR mà không ai thấy.
+# Bảng ánh xạ SR → check và code (SR-18, C-41). Không khoá bằng CODEOWNERS; `guard sr-map`
+# giữ (C-55): thêm mục hay thêm đích thì agent tự merge được; bỏ mục hay bỏ đích thì đỏ, trừ
+# khi commit có `Choice: C-n` của chủ dự án. Agent không gỡ được check của một SR mà không ai thấy.
 # Đích: "đường/dẫn" hoặc "đường/dẫn#hàm". SR chưa có check thì để rỗng và ghi Unknowns.
 # Danh sách này cũng là "code thực hiện SR" cho mutation testing (SR-11, C-18).
 
@@ -7,7 +8,7 @@
 checks = [".github/workflows/checks.yml"]
 
 [SR-2]
-checks = ["checks/src/bin/guard/main.rs#check_codeowners", "checks/src/bin/guard/main.rs#check_protection"]
+checks = ["checks/src/bin/guard/main.rs#check_codeowners", "checks/src/bin/guard/main.rs#check_protection", "checks/src/bin/guard/srmap.rs#sr_map"]
 
 [SR-3]
 checks = ["checks/src/bin/guard/main.rs#warning", "checks/src/bin/guard/main.rs#hook", ".claude/settings.json"]
