@@ -1,0 +1,9 @@
+[package]
+name = "checks"
+version = "0.1.0"
+edition = "2021"
+description = "Bộ kiểm của Assurance Case Framework (C-43): lõi CLI, adapter gọi vào"
+publish = false
+
+# Chỉ dùng thư viện chuẩn: không phải tải crate từ ngoài, build được khi không có mạng.
+[dependencies]

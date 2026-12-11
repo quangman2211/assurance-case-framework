@@ -99,4 +99,5 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | KL-15 | Vế "câu trích khớp từng chữ" của R-6 chỉ được báo, không chặn merge: CI không có bộ não (AC-3, C-40) | R-6 | C-40 |
 | KL-16 | Dấu "chủ dự án xác nhận" ghi trong tệp không khoá (cột Confirmed by của CQ) do agent tự ghi được; chỉ đáng tin khi PR được dẫn có chạm đúng dòng đó và được chủ dự án duyệt. Chưa có check đối chiếu | R-3 | cold read 3 (soát phần đổi) |
 | KL-17 | Agent tự thêm được một mã vào cột Codes của Unknowns để gỡ chặn Proof 1 (C-37); chỉ lộ ra ở diff của PR | R-1 | C-37 |
+| KL-18 | Check giữ R-2 chỉ đọc `.github/branch-protection.json` (cấu hình mong muốn). Cấu hình thật trên GitHub chỉ đọc được bằng danh tính quản trị; bot `quangman-agent` nhận 404. Hai nơi lệch nhau thì check không thấy | R-2 | K-8; C-21 |
 | KL-12 | SR-3 chỉ thấy lần ghi qua công cụ ghi tệp của agent; ghi qua lệnh shell (`sed`, `echo >`) thì không được cảnh báo. Cổng merge vẫn bắt | R-2 | K-7; cold read 2 (B6) |
