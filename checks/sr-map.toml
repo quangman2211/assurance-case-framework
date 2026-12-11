@@ -43,7 +43,7 @@ checks = ["checks/src/trace.rs#sr12"]
 checks = [".github/workflows/checks.yml"]
 
 [SR-14]
-checks = []
+checks = ["checks/src/naming.rs#sr14"]
 
 [SR-15]
 checks = ["checks/src/coldread.rs#breaches"]

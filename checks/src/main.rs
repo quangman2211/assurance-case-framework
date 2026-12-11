@@ -4,6 +4,7 @@
 mod coldread;
 mod json;
 mod mutants;
+mod naming;
 mod proof1;
 mod sources;
 mod sr4;
@@ -81,7 +82,10 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
     }
     // SR-7 và SR-18 cũng chạy trong job proof1 (D-8).
     match trace::load_files(root) {
-        Ok(files) => findings.extend(trace::sr7(&trace::Graph::new(&dossier), &files)),
+        Ok(files) => {
+            findings.extend(trace::sr7(&trace::Graph::new(&dossier), &files));
+            findings.extend(naming::sr14(&files, &dossier.tables));
+        }
         Err(e) => {
             eprintln!("SR-7: không lấy được danh sách tệp từ git: {e}");
             return ExitCode::from(2);
