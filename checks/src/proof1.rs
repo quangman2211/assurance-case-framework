@@ -698,6 +698,18 @@ mod tests {
     }
 
     #[test]
+    fn bang_co_trace_khac_khong_phai_sr() {
+        // Bảng KL cũng có ID và Trace nhưng không phải bảng SR: không xét trace SR.
+        let d = Dossier::from_texts(&[(
+            "s.md",
+            "| ID | Known limitation | Affects | Trace |\n|---|---|---|---|\n| KL-1 | a | | R-2 |\n\n\
+             | Requirement | System requirements | Domain knowledge | Status |\n|---|---|---|---|\n\
+             | R-2 | | | met |\n",
+        )]);
+        assert!(!sr9(&d).iter().any(|f| f.msg.contains("traces to")));
+    }
+
+    #[test]
     fn cot_tieng_anh() {
         let d = Dossier::from_texts(&[(
             "s.md",
