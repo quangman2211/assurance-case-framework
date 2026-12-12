@@ -102,7 +102,12 @@ fn check(root: &Path, cfg: &config::Config) -> std::io::Result<(Vec<Finding>, us
     all.extend(quadrant::sr19(&d));
     all.extend(quadrant::sr20(&d));
     all.extend(slices::sr24(&d));
-    if cfg.present {
+    // SR-7 cần có chỗ để truy về: hồ sơ chưa có R hay Goal thì chưa xét (SR-27, SR-29).
+    let has_goal = d
+        .defined()
+        .iter()
+        .any(|c| c.starts_with("R-") || c.starts_with("G-"));
+    if cfg.present && has_goal {
         // Tệp cấu hình của framework không cần truy về R.
         let own: Vec<&str> = ["acf.toml"]
             .into_iter()
@@ -267,14 +272,19 @@ mod tests {
         }
         let d = testutil::dir(&[]);
         scaffold::init(&d, PROBLEM, SOLUTION).unwrap();
-        let (f, reqs) = check(&d, &config::Config::default()).unwrap();
-        let red: Vec<_> = f
-            .iter()
-            .filter(|x| x.level == Level::Red)
-            .map(|x| &x.msg)
-            .collect();
-        assert!(red.is_empty(), "{red:?}");
-        assert_eq!(reqs, 0);
+        for cfg in [
+            config::Config::default(),
+            config::parse("owner_files = [\"choices.md\"]").unwrap(),
+        ] {
+            let (f, reqs) = check(&d, &cfg).unwrap();
+            let red: Vec<_> = f
+                .iter()
+                .filter(|x| x.level == Level::Red)
+                .map(|x| &x.msg)
+                .collect();
+            assert!(red.is_empty(), "{red:?}");
+            assert_eq!(reqs, 0);
+        }
     }
 
     #[test]
@@ -381,5 +391,24 @@ mod tests {
         assert!(f
             .iter()
             .all(|x| !["SR-7", "SR-17", "SR-18"].contains(&x.sr)));
+    }
+
+    #[test]
+    fn sr7_chay_khi_moi_co_goal() {
+        let d = testutil::dir(&[
+            ("acf.toml", ""),
+            ("choices.md", "x\n"),
+            (
+                "problem-space.md",
+                "| ID | Goal |\n|---|---|\n| G-1 | a |\n",
+            ),
+            ("solution-space.md", "x\n"),
+        ]);
+        let (f, _) = check(&d, &config::load(&d).unwrap()).unwrap();
+        assert!(
+            f.iter()
+                .any(|x| x.sr == "SR-7" && x.file == Path::new("choices.md")),
+            "{f:?}"
+        );
     }
 }
