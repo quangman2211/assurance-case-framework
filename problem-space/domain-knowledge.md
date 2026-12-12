@@ -44,6 +44,7 @@ Phần agent thêm và sửa của problem space, kèm evidence. Phần của ch
 | K-12 | Với code do AI viết, biên dịch sạch hoặc kiểm kiểu chặt là cổng rẻ mà cho tín hiệu cao nhất | ① | tra | *AI-Native Software Engineering*, `oreilly-0642572352530` mục 188, agent tra 11/12/2026. Sách nói chung cho ngôn ngữ có trình biên dịch hoặc kiểm kiểu chặt, không riêng Rust | không có (căn cứ của C-28) | kiểm lại khi đổi model hay đổi ngôn ngữ |
 | K-13 | Chủ dự án làm một mình: không có người thứ hai duyệt hay soát | ③ | lộ ra từ CODEOWNERS, lịch sử PR; C-63 | agent ghi, chủ dự án nhận ở C-63 ngày 12/12/2026 | không có (căn cứ của C-56, C-63) | chủ dự án báo khi có thêm người |
 | K-14 | Hạ tầng của dự án: repo public trên GitHub gói miễn phí, CI chạy GitHub Actions, máy chạy agent là Windows | ③ | lộ ra khi làm (K-8, C-23); C-63 | agent ghi, chủ dự án nhận ở C-63 ngày 12/12/2026 | không có (căn cứ của C-63) | chủ dự án báo khi đổi hạ tầng |
+| K-15 | Lệnh `cargo install` cài một crate có binary target thành chương trình chạy được, đặt ở thư mục bin của nơi cài (mặc định `$HOME/.cargo/bin` khi cài Rust bằng rustup). Cài thẳng từ một repo git (`--git`) thì sách chưa nói | ① | tra; đo | *The Rust Programming Language, 3rd Edition*, `oreilly-0642572230241` mục 260 đoạn 1, agent tra 12/12/2026. Phần `--git` **chưa đo**: đo khi SL-1 có bản build | R-7 | kiểm lại khi đổi cách phát hành (SL-2) |
 
 ## 3. Phenomena
 
@@ -60,6 +61,7 @@ Phần agent thêm và sửa của problem space, kèm evidence. Phần của ch
 | PH-9 | Chủ dự án hiểu, hay không hiểu, mục đích của một phần code khi đọc vào | environment-controlled, hidden |
 | PH-10 | Một lần ghi tệp hay một lần merge bị từ chối | machine-controlled |
 | PH-11 | Một phiên agent để lại nhật ký công cụ trên máy chạy nó | environment-controlled, shared trên máy; CI không thấy (C-36) |
+| PH-12 | Người lạ chạy một lệnh của framework trên máy mình (cài, `init`, `check`) và đọc kết quả | environment-controlled, shared |
 
 | Phenomenon | Needed from owner or user | Available |
 |---|---|---|
@@ -133,3 +135,4 @@ Business domain: bảo đảm phần mềm do agent làm (software assurance): c
 |  | Sự thật riêng của chính dự án này (ô ③) chưa lộ ra: thời gian, ngân sách (phần đã biết ở K-13, K-14; C-63) | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án nhận xét vài module; agent tra |
 | Business | Đổi prefLabel "Business" thành "business domain" (tên chuẩn của DDD, đã tra: `vocabulary.md`) hay giữ | ④ | đổi prefLabel (BP-1) | chủ dự án |
+| R-7, K-15, SR-25, SR-26, SR-27 | Lát SL-1 đang mở (C-74): SR-25 tới SR-27 chưa có check (bước 7), phần `cargo install --git` của K-15 chưa đo | ② | việc của agent trong lát; đo được, có nguồn | agent, trong SL-1 |

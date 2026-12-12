@@ -76,6 +76,16 @@ checks = ["checks/src/corpus.rs#citations", "checks/src/corpus.rs#sr23"]
 [SR-24]
 checks = ["checks/src/slices.rs#sr24"]
 
+# SL-1 (C-74): check viết ở bước 7 của lát; tới đó ghi Unknowns.
+[SR-25]
+checks = []
+
+[SR-26]
+checks = []
+
+[SR-27]
+checks = []
+
 # Fitness function của các architecture characteristic (SR-12, C-15).
 
 [AC-1]
