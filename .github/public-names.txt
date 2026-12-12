@@ -4,6 +4,7 @@
 .gitignore
 CLAUDE.md
 README.md
+action.yml
 architecture-characteristics.md
 checks
 choices.md
