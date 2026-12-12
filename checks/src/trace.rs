@@ -131,18 +131,18 @@ pub fn sr7(g: &Graph, files: &[(String, Option<String>)]) -> Vec<Finding> {
             ) {
                 out.push(f(
                     Level::Mark,
-                    "chỉ bản nháp dùng; miễn như drafts/ (D-4)".into(),
+                    "used only by drafts; exempt like drafts/ (D-4)".into(),
                 ));
                 continue;
             }
             out.push(f(
                 Level::Red,
-                "không tài liệu nào truy được nhắc tới tệp này (D-4)".into(),
+                "no traceable document mentions this file (D-4)".into(),
             ));
         } else {
             out.push(f(
                 Level::Red,
-                "không nhắc tới mã nào truy được về một R hay một Goal (C-38)".into(),
+                "mentions no code that traces to an R or a Goal (C-38)".into(),
             ));
         }
     }
@@ -156,10 +156,10 @@ fn target_ok(root: &Path, target: &str) -> Result<(), String> {
         None => (target, None),
     };
     let text =
-        std::fs::read_to_string(root.join(path)).map_err(|_| format!("`{path}` không có"))?;
+        std::fs::read_to_string(root.join(path)).map_err(|_| format!("`{path}` does not exist"))?;
     match name {
         Some(n) if !(text.contains(&format!("fn {n}(")) || text.contains(&format!("def {n}("))) => {
-            Err(format!("`{path}` không có hàm `{n}`"))
+            Err(format!("`{path}` has no function `{n}`"))
         }
         _ => Ok(()),
     }
@@ -205,7 +205,13 @@ pub fn sr18(root: &Path, d: &Dossier) -> Vec<Finding> {
     };
     let text = match std::fs::read_to_string(root.join(&map_path)) {
         Ok(t) => t,
-        Err(e) => return vec![f(1, Level::Red, format!("không đọc được bảng ánh xạ: {e}"))],
+        Err(e) => {
+            return vec![f(
+                1,
+                Level::Red,
+                format!("cannot read the mapping table: {e}"),
+            )]
+        }
     };
     let map = parse_map(&text);
     let unknown = d.unknown_codes();
@@ -224,9 +230,9 @@ pub fn sr18(root: &Path, d: &Dossier) -> Vec<Finding> {
     let mut out = Vec::new();
     for sr in &srs {
         match map.get(sr) {
-            None => out.push(f(1, level(sr), format!("{sr} không có trong bảng ánh xạ"))),
+            None => out.push(f(1, level(sr), format!("{sr} is not in the mapping table"))),
             Some((line, t)) if t.is_empty() => {
-                out.push(f(*line, level(sr), format!("{sr} chưa có check nào")))
+                out.push(f(*line, level(sr), format!("{sr} has no check yet")))
             }
             Some((line, targets)) => {
                 for t in targets {
@@ -234,7 +240,7 @@ pub fn sr18(root: &Path, d: &Dossier) -> Vec<Finding> {
                         out.push(f(
                             *line,
                             Level::Red,
-                            format!("{sr} trỏ tới check không tồn tại: {e}"),
+                            format!("{sr} points to a check that does not exist: {e}"),
                         ));
                     }
                 }
@@ -246,7 +252,7 @@ pub fn sr18(root: &Path, d: &Dossier) -> Vec<Finding> {
             out.push(f(
                 *line,
                 Level::Red,
-                format!("`{id}` không phải SR có trong Specification"),
+                format!("`{id}` is not an SR in the Specification"),
             ));
         }
     }
@@ -300,13 +306,15 @@ pub fn sr12(root: &Path, d: &Dossier) -> Vec<Finding> {
                         out.push(f(
                             *line,
                             Level::Red,
-                            format!("{ac}: fitness function không tồn tại: {e}"),
+                            format!("{ac}: fitness function does not exist: {e}"),
                         ));
                     }
                 }
             }
-            Some((line, _)) => out.push(f(*line, level, format!("{ac} chưa có fitness function"))),
-            None => out.push(f(1, level, format!("{ac} không có trong bảng ánh xạ"))),
+            Some((line, _)) => {
+                out.push(f(*line, level, format!("{ac} has no fitness function yet")))
+            }
+            None => out.push(f(1, level, format!("{ac} is not in the mapping table"))),
         }
     }
     out
@@ -334,7 +342,7 @@ pub fn impact(
         for row in &t.rows {
             let id = row.cells.first().map(|c| c.trim()).unwrap_or("");
             if via.contains(id) || id == r {
-                out.push(format!("dòng  {}:{}  {id}", t.file.display(), row.line));
+                out.push(format!("row  {}:{}  {id}", t.file.display(), row.line));
             }
         }
     }
@@ -358,7 +366,7 @@ pub fn impact(
                 .collect();
             if !hit.is_empty() {
                 out.push(format!(
-                    "tệp  {p}  ({})",
+                    "file  {p}  ({})",
                     hit.into_iter().collect::<Vec<_>>().join(", ")
                 ));
             }
@@ -414,8 +422,8 @@ mod tests {
         assert_eq!(red.len(), 3, "{red:?}");
         assert!(red
             .iter()
-            .any(|m| m.contains("SR-2") && m.contains("hàm `g`")));
-        assert!(red.iter().any(|m| m.contains("SR-9 chưa có check nào")));
+            .any(|m| m.contains("SR-2") && m.contains("function `g`")));
+        assert!(red.iter().any(|m| m.contains("SR-9 has no check yet")));
         assert_eq!(f18.iter().filter(|f| f.level == Level::Exempt).count(), 1);
         let f12 = sr12(&d, &ds);
         assert_eq!(f12.iter().filter(|f| f.level == Level::Red).count(), 1);

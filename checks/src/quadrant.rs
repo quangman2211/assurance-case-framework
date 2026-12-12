@@ -45,18 +45,19 @@ pub fn problem(quadrant: &str, evidence: &str, verified: &str) -> Option<String>
                 .iter()
                 .any(|w| has_word(evidence, w))
                 || evidence.contains("MS-");
-            (!ok).then(|| "ô ① cần Evidence có \"tra\", \"đo\" hoặc một MS".to_string())
+            (!ok).then(|| "quadrant ① needs Evidence with \"looked up\", \"measured\" (or \"tra\", \"đo\") or an MS".to_string())
         }
         "③" => {
             let both = format!("{evidence} {verified}");
             let ok = names_owner(&both) && has_date(&both);
-            (!ok).then(|| "ô ③ cần \"chủ dự án\" và một ngày dd/mm/yyyy".to_string())
+            (!ok).then(|| "quadrant ③ needs \"owner\" (or \"chủ dự án\") and a date (dd/mm/yyyy or yyyy-mm-dd)".to_string())
         }
-        "②" | "④" => {
-            Some("ô ② và ④ là lựa chọn: ghi vào Design hoặc choices.md, không phải K".into())
-        }
-        "" => Some("thiếu ô (Quadrant)".into()),
-        q => Some(format!("ô `{q}` không hợp lệ; chỉ ① hoặc ③")),
+        "②" | "④" => Some(
+            "quadrants ② and ④ are choices: record them in the Design or choices.md, not as K"
+                .into(),
+        ),
+        "" => Some("missing quadrant (Quadrant)".into()),
+        q => Some(format!("quadrant `{q}` is invalid; only ① or ③")),
     }
 }
 
@@ -71,7 +72,7 @@ pub fn sr19(d: &Dossier) -> Vec<Finding> {
         for r in &t.rows {
             let kid = t.cell(r, "ID");
             let msg = if t.col("Quadrant").is_none() {
-                Some("bảng K thiếu cột Quadrant".to_string())
+                Some("the K table lacks the Quadrant column".to_string())
             } else {
                 problem(
                     t.cell(r, "Quadrant"),
@@ -102,14 +103,17 @@ pub fn sr19(d: &Dossier) -> Vec<Finding> {
 pub fn gap_problem(quadrant: &str, why: &str, by: &str) -> Option<String> {
     let (who, ok) = match quadrant.trim() {
         "①" | "②" => ("agent", by.to_lowercase().contains("agent")),
-        "③" | "④" => ("chủ dự án", names_owner(by)),
-        "" => return Some("thiếu ô (Quadrant)".into()),
-        q => return Some(format!("ô `{q}` không hợp lệ")),
+        "③" | "④" => ("owner", names_owner(by)),
+        "" => return Some("missing quadrant (Quadrant)".into()),
+        q => return Some(format!("quadrant `{q}` is invalid")),
     };
     if why.trim().is_empty() {
-        Some("thiếu lý do (Why this quadrant)".into())
+        Some("missing reason (Why this quadrant)".into())
     } else if !ok {
-        Some(format!("ô {} phải do {who} trả lời", quadrant.trim()))
+        Some(format!(
+            "quadrant {} must be answered by {who}",
+            quadrant.trim()
+        ))
     } else {
         None
     }
@@ -124,7 +128,7 @@ pub fn sr20(d: &Dossier) -> Vec<Finding> {
     {
         for r in &t.rows {
             let msg = if t.col("Quadrant").is_none() {
-                Some("bảng Unknowns thiếu cột Quadrant".to_string())
+                Some("the Unknowns table lacks the Quadrant column".to_string())
             } else {
                 gap_problem(
                     t.cell(r, "Quadrant"),
@@ -188,10 +192,10 @@ mod tests {
         assert!(problem("①", "lookup", "").is_some());
         assert!(problem("③", "chủ dự án nói", "").is_some());
         assert!(problem("③", "tra", "11/12/2026").is_some());
-        assert!(problem("④", "tra", "").unwrap().contains("lựa chọn"));
-        assert!(problem("②", "tra", "").unwrap().contains("lựa chọn"));
-        assert!(problem("", "tra", "").unwrap().contains("thiếu"));
-        assert!(problem("⑤", "tra", "").unwrap().contains("không hợp lệ"));
+        assert!(problem("④", "tra", "").unwrap().contains("choices"));
+        assert!(problem("②", "tra", "").unwrap().contains("choices"));
+        assert!(problem("", "tra", "").unwrap().contains("missing"));
+        assert!(problem("⑤", "tra", "").unwrap().contains("invalid"));
     }
 
     const UNK: &str =
@@ -215,7 +219,7 @@ mod tests {
         let k = "| ID | Verified by, date | Re-verification |\n|---|---|---|\n| K-1 | x | y |\n";
         let f = sr19(&Dossier::from_texts(&[("k.md", k)]));
         assert_eq!(f.len(), 1);
-        assert!(f[0].msg.contains("thiếu cột"));
+        assert!(f[0].msg.contains("lacks the Quadrant column"));
         assert_eq!(f[0].file, std::path::PathBuf::from("k.md"));
     }
 
@@ -227,19 +231,17 @@ mod tests {
         assert_eq!(gap_problem("③", "x", "Chủ dự án"), None);
         assert_eq!(gap_problem("①", "x", "agent, tra"), None);
         assert_eq!(gap_problem("②", "x", "agent đề xuất"), None);
-        assert!(gap_problem("④", "x", "agent")
-            .unwrap()
-            .contains("chủ dự án"));
+        assert!(gap_problem("④", "x", "agent").unwrap().contains("owner"));
         assert!(gap_problem("①", "x", "chủ dự án")
             .unwrap()
             .contains("agent"));
         assert!(gap_problem("④", " ", "chủ dự án")
             .unwrap()
-            .contains("lý do"));
-        assert!(gap_problem("", "x", "agent").unwrap().contains("thiếu ô"));
-        assert!(gap_problem("⑤", "x", "agent")
+            .contains("reason"));
+        assert!(gap_problem("", "x", "agent")
             .unwrap()
-            .contains("không hợp lệ"));
+            .contains("missing quadrant"));
+        assert!(gap_problem("⑤", "x", "agent").unwrap().contains("invalid"));
     }
 
     #[test]
@@ -252,6 +254,6 @@ mod tests {
         assert_eq!(f[0].file, std::path::PathBuf::from("u.md"));
         let old = "| Codes | Unknown (TBD/TBR) | Answered by |\n|---|---|---|\n| R-1 | a | b |\n";
         let f = sr20(&Dossier::from_texts(&[("u.md", old)]));
-        assert!(f[0].msg.contains("thiếu cột"));
+        assert!(f[0].msg.contains("lacks the Quadrant column"));
     }
 }

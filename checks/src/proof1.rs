@@ -187,7 +187,7 @@ pub fn sr6(d: &Dossier) -> Vec<Finding> {
                         t,
                         r,
                         Level::Red,
-                        format!("{id}: thiếu {col}"),
+                        format!("{id}: missing {col}"),
                     ));
                 }
             }
@@ -199,7 +199,7 @@ pub fn sr6(d: &Dossier) -> Vec<Finding> {
                     t,
                     r,
                     Level::Mark,
-                    format!("{id}: Rationale chưa truy về mã nào (C-14)"),
+                    format!("{id}: Rationale traces to no code (C-14)"),
                 ));
             }
             for c in cs.iter().filter(|c| !defined.contains(*c)) {
@@ -208,7 +208,7 @@ pub fn sr6(d: &Dossier) -> Vec<Finding> {
                     t,
                     r,
                     Level::Red,
-                    format!("{id}: Rationale trỏ tới {c}, mã không tồn tại"),
+                    format!("{id}: Rationale points to {c}, a code that does not exist"),
                 ));
             }
             let rec = t.cell(r, "`Recommendation`");
@@ -218,7 +218,7 @@ pub fn sr6(d: &Dossier) -> Vec<Finding> {
                     t,
                     r,
                     Level::Red,
-                    format!("{id}: \"không khuyên\" thiếu lý do (C-34)"),
+                    format!("{id}: \"không khuyên\" (no recommendation) lacks a reason (C-34)"),
                 ));
             }
         }
@@ -268,7 +268,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
                     t,
                     r,
                     lv,
-                    format!("{rid} chưa có dòng trong bảng Argument"),
+                    format!("{rid} has no row in the Argument table"),
                 ));
             }
         }
@@ -287,7 +287,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
                     t,
                     r,
                     lv,
-                    format!("{kid} thiếu Re-verification"),
+                    format!("{kid} lacks Re-verification"),
                 ));
             }
             k_rows.insert(kid, (t, r));
@@ -303,7 +303,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
                     at,
                     ar,
                     Level::Red,
-                    format!("{rid} dùng {k}, mã không tồn tại"),
+                    format!("{rid} uses {k}, a code that does not exist"),
                 )),
                 Some((kt, kr)) => {
                     let v = kt.cell(kr, "Verified by, date").to_lowercase();
@@ -314,7 +314,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
                             at,
                             ar,
                             lv,
-                            format!("{rid} dựa vào {k} chưa kiểm"),
+                            format!("{rid} relies on {k}, not yet verified"),
                         ));
                     }
                 }
@@ -337,7 +337,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
                 kr,
                 Level::Red,
                 format!(
-                    "{kid}: Used by R ghi {:?}, bảng Argument dùng ở {:?}",
+                    "{kid}: Used by R says {:?}, the Argument table uses it in {:?}",
                     said, real
                 ),
             ));
@@ -358,7 +358,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
                         t,
                         r,
                         Level::Red,
-                        format!("{sid} truy về {rid} nhưng dòng Argument của {rid} không có {sid}"),
+                        format!("{sid} traces to {rid} but the Argument row of {rid} lacks {sid}"),
                     ));
                 }
             }
@@ -372,7 +372,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
                     at,
                     ar,
                     Level::Red,
-                    format!("{rid} dùng {s}, mã không tồn tại"),
+                    format!("{rid} uses {s}, a code that does not exist"),
                 ));
             }
         }
@@ -393,7 +393,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
                 at,
                 ar,
                 lv,
-                format!("{rid} ghi là chưa đạt"),
+                format!("{rid} is marked not met"),
             ));
         }
     }
@@ -431,7 +431,7 @@ pub fn sr10(d: &Dossier) -> Vec<Finding> {
                     t,
                     r,
                     Level::Red,
-                    format!("{kid} kiểm lại sai mà chưa có dòng trong Unknowns"),
+                    format!("{kid} failed re-verification but has no row in Unknowns"),
                 ));
             }
             for rid in users.get(kid).into_iter().flatten() {
@@ -445,7 +445,7 @@ pub fn sr10(d: &Dossier) -> Vec<Finding> {
                     t,
                     r,
                     lv,
-                    format!("{rid} dùng {kid}, mà {kid} kiểm lại sai"),
+                    format!("{rid} uses {kid}, but {kid} failed re-verification"),
                 ));
             }
         }
@@ -510,18 +510,18 @@ mod tests {
         );
         let d = Dossier::from_texts(&[("choices.md", &ch), ("ps.md", PS)]);
         let f = levels(&sr6(&d));
-        assert!(f.contains(&(Level::Red, "C-2: thiếu Tradeoffs".into())));
+        assert!(f.contains(&(Level::Red, "C-2: missing Tradeoffs".into())));
         assert!(f.contains(&(
             Level::Red,
-            "C-2: Rationale trỏ tới G-9, mã không tồn tại".into()
+            "C-2: Rationale points to G-9, a code that does not exist".into()
         )));
         assert!(f.contains(&(
             Level::Red,
-            "C-2: \"không khuyên\" thiếu lý do (C-34)".into()
+            "C-2: \"không khuyên\" (no recommendation) lacks a reason (C-34)".into()
         )));
         assert!(f.contains(&(
             Level::Mark,
-            "C-3: Rationale chưa truy về mã nào (C-14)".into()
+            "C-3: Rationale traces to no code (C-14)".into()
         )));
         assert!(!f.iter().any(|(_, m)| m.starts_with("C-1")));
     }
@@ -551,17 +551,17 @@ mod tests {
             "không được có đỏ: {f:?}"
         );
         // K-2 chưa kiểm nhưng có trong Unknowns: chỉ báo.
-        assert!(f.contains(&(Level::Exempt, "R-2 dựa vào K-2 chưa kiểm".into())));
+        assert!(f.contains(&(Level::Exempt, "R-2 relies on K-2, not yet verified".into())));
     }
 
     #[test]
     fn sr9_do_khi_thieu_argument_va_k_chua_kiem_ngoai_unknowns() {
         let d = dossier("| R-1 | SR-1 | K-1 | đạt |\n", "");
         let f = levels(&sr9(&d));
-        assert!(f.contains(&(Level::Red, "R-2 chưa có dòng trong bảng Argument".into())));
+        assert!(f.contains(&(Level::Red, "R-2 has no row in the Argument table".into())));
         let d = dossier("| R-1 | SR-1 | K-1 | đạt |\n| R-2 | | K-2 | đạt |\n", "");
         let f = levels(&sr9(&d));
-        assert!(f.contains(&(Level::Red, "R-2 dựa vào K-2 chưa kiểm".into())));
+        assert!(f.contains(&(Level::Red, "R-2 relies on K-2, not yet verified".into())));
     }
 
     #[test]
@@ -570,7 +570,7 @@ mod tests {
         let f = levels(&sr9(&d));
         assert!(f.contains(&(
             Level::Red,
-            "SR-1 truy về R-1 nhưng dòng Argument của R-1 không có SR-1".into()
+            "SR-1 traces to R-1 but the Argument row of R-1 lacks SR-1".into()
         )));
     }
 
@@ -592,12 +592,12 @@ mod tests {
             "| R-1 | SR-1 | K-1 | **chưa đạt:** x |\n| R-2 | | K-2 | đạt |\n",
             "K-2",
         );
-        assert!(levels(&sr9(&d)).contains(&(Level::Red, "R-1 ghi là chưa đạt".into())));
+        assert!(levels(&sr9(&d)).contains(&(Level::Red, "R-1 is marked not met".into())));
         let d = dossier(
             "| R-1 | SR-1 | K-1 | **chưa đạt:** x |\n| R-2 | | K-2 | đạt |\n",
             "K-2, R-1",
         );
-        assert!(levels(&sr9(&d)).contains(&(Level::Exempt, "R-1 ghi là chưa đạt".into())));
+        assert!(levels(&sr9(&d)).contains(&(Level::Exempt, "R-1 is marked not met".into())));
     }
 
     #[test]
@@ -608,8 +608,11 @@ mod tests {
         let f = levels(&sr10(&d));
         assert!(f.contains(&(
             Level::Red,
-            "K-1 kiểm lại sai mà chưa có dòng trong Unknowns".into()
+            "K-1 failed re-verification but has no row in Unknowns".into()
         )));
-        assert!(f.contains(&(Level::Red, "R-1 dùng K-1, mà K-1 kiểm lại sai".into())));
+        assert!(f.contains(&(
+            Level::Red,
+            "R-1 uses K-1, but K-1 failed re-verification".into()
+        )));
     }
 }
