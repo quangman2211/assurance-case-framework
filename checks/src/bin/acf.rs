@@ -2,6 +2,9 @@
 //! Dùng lại các luật của `checks` bằng `#[path]`: crate chỉ có tệp chạy, không có lib (KL-20).
 
 #[allow(dead_code)]
+#[path = "../config.rs"]
+mod config;
+#[allow(dead_code)]
 #[path = "../corpus.rs"]
 mod corpus;
 #[allow(dead_code)]
@@ -46,7 +49,7 @@ fn version_line() -> String {
     format!("acf {}", env!("CARGO_PKG_VERSION"))
 }
 
-/// Mọi tệp dưới `root`, trừ thư mục ẩn và `target`: (đường dẫn dùng `/`, nội dung nếu là `.md`).
+/// Mọi tệp dưới `root`, trừ thư mục ẩn và `target`: (đường dẫn dùng `/`, nội dung nếu đọc được thành chữ).
 fn walk(root: &Path, rel: &str, out: &mut Vec<(String, Option<String>)>) {
     let Ok(entries) = std::fs::read_dir(root.join(rel)) else {
         return;
@@ -63,18 +66,16 @@ fn walk(root: &Path, rel: &str, out: &mut Vec<(String, Option<String>)>) {
                 walk(root, &path, out);
             }
         } else {
-            let text = path
-                .ends_with(".md")
-                .then(|| std::fs::read_to_string(e.path()).ok())
-                .flatten();
+            let text = std::fs::read_to_string(e.path()).ok();
             out.push((path, text));
         }
     }
 }
 
-/// SR-27: các luật đọc được từ riêng hồ sơ. Trả (phát hiện, số R đã xét).
-fn check(root: &Path) -> std::io::Result<(Vec<Finding>, usize)> {
-    let d = Dossier::load(root)?;
+/// SR-27, SR-29: các luật đọc được từ hồ sơ, cộng các luật mà `acf.toml` bật.
+/// Trả (phát hiện, số R đã xét).
+fn check(root: &Path, cfg: &config::Config) -> std::io::Result<(Vec<Finding>, usize)> {
+    let d = Dossier::load(&root.join(&cfg.dossier))?;
     let mut files = Vec::new();
     walk(root, "", &mut files);
     files.sort();
@@ -91,6 +92,28 @@ fn check(root: &Path) -> std::io::Result<(Vec<Finding>, usize)> {
     all.extend(quadrant::sr19(&d));
     all.extend(quadrant::sr20(&d));
     all.extend(slices::sr24(&d));
+    if cfg.present {
+        // Tệp cấu hình của framework không cần truy về R.
+        let own: Vec<&str> = ["acf.toml"]
+            .into_iter()
+            .chain(cfg.sr_map.as_deref())
+            .chain(cfg.public_names.as_deref())
+            .collect();
+        let rest: Vec<_> = files
+            .iter()
+            .filter(|(p, _)| !own.contains(&p.as_str()))
+            .cloned()
+            .collect();
+        all.extend(trace::sr7(&trace::Graph::new(&d), &rest));
+    }
+    if let Some(m) = &cfg.sr_map {
+        all.extend(trace::sr18_at(root, &d, Path::new(m)));
+        all.extend(trace::sr12_at(root, &d, Path::new(m)));
+    }
+    if let Some(p) = &cfg.public_names {
+        let list = std::fs::read_to_string(root.join(p)).unwrap_or_default();
+        all.extend(config::sr17(p, &list, &config::root_names(root)));
+    }
     all.sort_by(|a, b| (a.level, &a.file, a.line).cmp(&(b.level, &b.file, b.line)));
     let reqs = d.defined().iter().filter(|c| c.starts_with("R-")).count();
     Ok((all, reqs))
@@ -139,23 +162,33 @@ fn main() -> ExitCode {
                 ExitCode::from(1)
             }
         },
-        Some("check") => match check(here) {
-            Ok((findings, reqs)) => {
-                let (text, green) = report(&findings, reqs);
-                print!("{text}");
-                if green {
-                    ExitCode::SUCCESS
-                } else {
-                    ExitCode::from(1)
-                }
-            }
-            Err(e) => {
-                eprintln!("acf check: cannot read the dossier here: {e}");
+        Some("check") => match config::load(here) {
+            Err((line, msg)) => {
+                eprintln!("acf.toml:{line}: {msg}");
                 ExitCode::from(2)
             }
+            Ok(cfg) => run_check(here, &cfg),
         },
         _ => {
             eprintln!("{USAGE}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn run_check(here: &Path, cfg: &config::Config) -> ExitCode {
+    match check(here, cfg) {
+        Ok((findings, reqs)) => {
+            let (text, green) = report(&findings, reqs);
+            print!("{text}");
+            if green {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            }
+        }
+        Err(e) => {
+            eprintln!("acf check: cannot read the dossier here: {e}");
             ExitCode::from(2)
         }
     }
@@ -178,7 +211,7 @@ mod tests {
         }
         let d = testutil::dir(&[]);
         scaffold::init(&d, PROBLEM, SOLUTION).unwrap();
-        let (f, reqs) = check(&d).unwrap();
+        let (f, reqs) = check(&d, &config::Config::default()).unwrap();
         let red: Vec<_> = f
             .iter()
             .filter(|x| x.level == Level::Red)
@@ -197,7 +230,7 @@ mod tests {
             ("drafts/x.md", "| a | b |\n|---|---|\n| c | tra |\n"),
             ("target/y.md", "[x](nowhere.md)\n"),
         ]);
-        let (f, reqs) = check(&d).unwrap();
+        let (f, reqs) = check(&d, &config::Config::default()).unwrap();
         assert_eq!(reqs, 2);
         let (text, green) = report(&f, reqs);
         assert!(!green, "{text}");
@@ -236,12 +269,61 @@ mod tests {
             ("solution-space.md", "# S\n"),
             (".hidden/z.md", "z\n"),
         ]);
-        let (f, _) = check(&d).unwrap();
+        let (f, _) = check(&d, &config::Config::default()).unwrap();
         let red: Vec<_> = f
             .iter()
             .filter(|x| x.level == Level::Red)
             .map(|x| x.msg.clone())
             .collect();
         assert_eq!(red.len(), 2, "{red:?}");
+    }
+
+    #[test]
+    fn acf_toml_bat_them_luat() {
+        let spec = "| ID | System requirement | Trace |\n|---|---|---|\n| SR-1 | a | R-1 |\n| SR-2 | b | R-1 |\n";
+        let req = "| ID | Requirement | Confirmed by, date |\n|---|---|---|\n| R-1 | a | owner, 12/12/2026 |\n";
+        let d = testutil::dir(&[
+            (
+                "acf.toml",
+                "dossier = \"docs\"\nsr_map = \"map.toml\"\npublic_names = \"names.txt\"\n",
+            ),
+            ("docs/choices.md", "x\n"),
+            ("docs/problem-space.md", req),
+            ("docs/solution-space.md", spec),
+            ("map.toml", "[SR-1]\nchecks = [\"src/a.rs\"]\n"),
+            ("names.txt", "acf.toml\ndocs\nmap.toml\nnames.txt\nsrc\n"),
+            ("src/a.rs", "// SR-1\n"),
+            ("src/b.rs", "// không truy gì\n"),
+            ("extra.md", "x\n"),
+        ]);
+        let cfg = config::load(&d).unwrap();
+        let (f, reqs) = check(&d, &cfg).unwrap();
+        assert_eq!(reqs, 1);
+        let red: Vec<_> = f
+            .iter()
+            .filter(|x| x.level == Level::Red)
+            .map(|x| format!("{} {} {}", x.sr, x.file.display(), x.msg))
+            .collect();
+        let has = |sr: &str, s: &str| red.iter().any(|r| r.starts_with(sr) && r.contains(s));
+        assert!(has("SR-7", "b.rs"), "{red:?}");
+        for own in ["acf.toml", "map.toml", "names.txt "] {
+            assert!(!has("SR-7", own), "{own}: {red:?}");
+        }
+        assert!(!has("SR-7", "a.rs"), "{red:?}");
+        assert!(has("SR-18", "SR-2"), "{red:?}");
+        assert!(!has("SR-18", "SR-1 "), "{red:?}");
+        assert!(has("SR-17", "`extra.md`"), "{red:?}");
+        // Không có acf.toml: không chạy SR-7, SR-17, SR-18.
+        let (f, _) = check(
+            &d,
+            &config::Config {
+                dossier: "docs".into(),
+                ..config::Config::default()
+            },
+        )
+        .unwrap();
+        assert!(f
+            .iter()
+            .all(|x| !["SR-7", "SR-17", "SR-18"].contains(&x.sr)));
     }
 }
