@@ -76,15 +76,15 @@ checks = ["checks/src/corpus.rs#citations", "checks/src/corpus.rs#sr23"]
 [SR-24]
 checks = ["checks/src/slices.rs#sr24"]
 
-# SL-1 (C-74): check viết ở bước 7 của lát; tới đó ghi Unknowns.
+# SL-1 (C-74).
 [SR-25]
-checks = []
+checks = ["checks/src/bin/acf.rs#version_line", "checks/tests/acf_cli.rs#version"]
 
 [SR-26]
-checks = []
+checks = ["checks/src/scaffold.rs#init", "checks/tests/acf_cli.rs#init_roi_check_roi_init_lai"]
 
 [SR-27]
-checks = []
+checks = ["checks/src/bin/acf.rs#check", "checks/src/bin/acf.rs#report"]
 
 # Fitness function của các architecture characteristic (SR-12, C-15).
 

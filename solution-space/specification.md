@@ -88,7 +88,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | R-4 | SR-1, SR-7, SR-8, SR-18 | K-1 | đạt |
 | R-5 | SR-1, SR-12 | K-1 (agent có thể bỏ bước, nên fitness function phải chạy ở CI, không dựa vào agent) | đạt: đã chốt AC-1 tới AC-3 (C-26), SR-12 đòi mỗi đặc tính có fitness function |
 | R-6 | SR-1, SR-16, SR-19 | K-11 (có kho nguồn tra được nguyên văn) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho), KL-10 và KL-15 |
-| R-7 | SR-25, SR-26, SR-27 | K-15 (cài được từ một nguồn chia sẻ; phần `--git` chưa kiểm) | **chưa đạt:** SL-1 đang mở. Khi SR-25 tới SR-27 xanh và K-15 đo xong: đạt trong vòng đầu, với giới hạn KL-1, KL-21, KL-22, KL-23. Phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (C-73) |
+| R-7 | SR-25, SR-26, SR-27 | K-15 (cài được thẳng từ repo bằng `cargo install --git`) | đạt trong vòng đầu, với giới hạn KL-1, KL-21, KL-22, KL-23. Phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (C-73) |
 | R-8 | SR-1, SR-13 | K-10 (bốn loại nợ đã biết; sách không nói là đủ) | đạt với code mới, với giới hạn KL-6 và KL-11 |
 | R-9 | SR-1, SR-14, SR-15 | K-9 (agent mới không có comment đoán đúng mục đích thì chủ dự án đọc cũng hiểu) | **chưa đạt:** K-9 chưa kiểm |
 | R-1 | R-2 tới R-6, R-8, R-9 là claim con; cộng SR-1, SR-9, SR-10, SR-11, SR-18 | K-5 (chủ dự án không đọc lại, nên mọi tin cậy phải đến từ máy) | **chưa đạt:** phụ thuộc các R con; "tin" là hiện tượng hidden (KL-2) |

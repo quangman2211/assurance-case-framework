@@ -1,0 +1,59 @@
+//! Chạy thẳng tệp `acf` (SR-25, SR-26, SR-27): đầu ra và mã thoát.
+
+use std::path::PathBuf;
+use std::process::Command;
+
+fn tmp(name: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("acf-cli-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn acf(args: &[&str], dir: &PathBuf) -> (i32, String, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_acf"))
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .unwrap();
+    (
+        o.status.code().unwrap(),
+        String::from_utf8_lossy(&o.stdout).into(),
+        String::from_utf8_lossy(&o.stderr).into(),
+    )
+}
+
+#[test]
+fn version() {
+    let (code, out, _) = acf(&["--version"], &tmp("v"));
+    assert_eq!(code, 0);
+    assert_eq!(out, format!("acf {}\n", env!("CARGO_PKG_VERSION")));
+}
+
+#[test]
+fn init_roi_check_roi_init_lai() {
+    let d = tmp("i");
+    let (code, out, _) = acf(&["init"], &d);
+    assert_eq!(code, 0);
+    assert_eq!(out.lines().count(), 5, "{out}");
+    let (code, out, _) = acf(&["check"], &d);
+    // Mẫu rỗng (crate chép riêng) thì hồ sơ vẫn đọc được; có mẫu thì phải xanh.
+    assert_eq!(code, 0, "{out}");
+    assert!(
+        out.contains("requirements checked: 0\nno requirements yet\n"),
+        "{out}"
+    );
+    let (code, _, err) = acf(&["init"], &d);
+    assert_eq!(code, 1);
+    assert!(
+        err.contains("choices.md, problem-space, solution-space"),
+        "{err}"
+    );
+}
+
+#[test]
+fn check_khong_co_ho_so_va_lenh_la() {
+    let d = tmp("n");
+    assert_eq!(acf(&["check"], &d).0, 2);
+    assert_eq!(acf(&["nope"], &d).0, 2);
+}

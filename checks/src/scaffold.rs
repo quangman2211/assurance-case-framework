@@ -1,0 +1,205 @@
+//! `acf init` (SR-26, R-7): sinh hồ sơ thư mục từ mẫu nhúng, theo README mục Project layout.
+
+use std::path::Path;
+
+/// Các tên `acf init` tạo ở gốc; đã có một tên thì không ghi gì.
+pub const ROOT_NAMES: [&str; 3] = ["choices.md", "problem-space", "solution-space"];
+
+/// Các mục của mẫu problem space thuộc `requirements.md` (phần chủ dự án đổi).
+const OWNER_SECTIONS: [u32; 6] = [1, 2, 3, 6, 8, 9];
+
+const CHOICES: &str = "# Choices
+
+The owner's choices (quadrant ④). Only the owner edits this file: the agent adds a row when the owner has just chosen, and the row takes effect when the owner approves the change.
+
+- **Type:** Goal, Business Policy, Design Constraint, Suggestion.
+- **Rationale:** the code this choice traces to (G, BP, K, R or another C), or `root` when it is itself what the owner wants.
+- **Tradeoffs:** what each option gains and loses. **Recommendation:** the agent's advice, kept apart from the choice.
+
+| ID | Choice | Type | Rationale | `actionOption` | Tradeoffs | `Recommendation` | `agent` | `endTime` |
+|---|---|---|---|---|---|---|---|---|
+";
+
+/// Dòng bảng là dòng phân cách `|---|`.
+fn is_separator(line: &str) -> bool {
+    let t = line.trim();
+    t.starts_with('|') && t.contains('-') && t.chars().all(|c| matches!(c, '|' | '-' | ':' | ' '))
+}
+
+/// Dòng giữ chỗ: có ô trống hay ô chứa `…`.
+fn is_placeholder(line: &str) -> bool {
+    let t = line.trim().trim_start_matches('|').trim_end_matches('|');
+    t.split('|').any(|c| c.trim().is_empty() || c.contains('…'))
+}
+
+/// Bỏ dòng giữ chỗ trong thân bảng; giữ dòng tiêu đề và dòng phân cách.
+pub fn strip_placeholders(text: &str) -> String {
+    let mut out = String::new();
+    let mut body = false;
+    for line in text.lines() {
+        let row = line.trim_start().starts_with('|');
+        if !row {
+            body = false;
+        } else if is_separator(line) {
+            body = true;
+        } else if body && is_placeholder(line) {
+            continue;
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
+}
+
+/// Số của mục `## N. …`.
+fn section_number(line: &str) -> Option<u32> {
+    line.strip_prefix("## ")?
+        .split('.')
+        .next()?
+        .trim()
+        .parse()
+        .ok()
+}
+
+/// Chia mẫu problem space: (requirements.md, domain-knowledge.md).
+pub fn split_problem(text: &str) -> (String, String) {
+    let mut req = String::new();
+    let mut dk = String::from("# Domain knowledge\n\nThe part the agent adds: K, phenomena, scenarios, subdomains, Unknowns.\n\n");
+    let mut to_req = true;
+    for line in text.lines() {
+        if line.starts_with("## ") {
+            to_req = section_number(line).is_some_and(|n| OWNER_SECTIONS.contains(&n));
+        }
+        let out = if to_req { &mut req } else { &mut dk };
+        out.push_str(line);
+        out.push('\n');
+    }
+    (req, dk)
+}
+
+/// Chia mẫu solution space ở "# Design": (specification.md, design.md).
+pub fn split_solution(text: &str) -> (String, String) {
+    match text.find("\n# Design") {
+        Some(i) => (text[..=i].to_string(), text[i + 1..].to_string()),
+        None => (text.to_string(), String::new()),
+    }
+}
+
+/// Các tệp `acf init` ghi: (đường dẫn, nội dung).
+pub fn files(problem: &str, solution: &str) -> Vec<(&'static str, String)> {
+    let (req, dk) = split_problem(problem);
+    let (spec, design) = split_solution(solution);
+    vec![
+        ("choices.md", CHOICES.to_string()),
+        ("problem-space/requirements.md", strip_placeholders(&req)),
+        ("problem-space/domain-knowledge.md", strip_placeholders(&dk)),
+        ("solution-space/specification.md", strip_placeholders(&spec)),
+        ("solution-space/design.md", strip_placeholders(&design)),
+    ]
+}
+
+/// Ghi hồ sơ vào `root`. Đã có tên nào trong `ROOT_NAMES` thì không ghi gì, trả các tên đó.
+pub fn init(
+    root: &Path,
+    problem: &str,
+    solution: &str,
+) -> Result<Vec<&'static str>, Vec<&'static str>> {
+    let existing: Vec<_> = ROOT_NAMES
+        .into_iter()
+        .filter(|n| root.join(n).exists())
+        .collect();
+    if !existing.is_empty() {
+        return Err(existing);
+    }
+    let mut written = Vec::new();
+    for (path, text) in files(problem, solution) {
+        let f = root.join(path);
+        if let Some(dir) = f.parent() {
+            std::fs::create_dir_all(dir).map_err(|_| vec![path])?;
+        }
+        std::fs::write(&f, text).map_err(|_| vec![path])?;
+        written.push(path);
+    }
+    Ok(written)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bo_dong_giu_cho_giu_tieu_de() {
+        let t =
+            "x\n| ID | R |\n|---|---|\n| R-1 | |\n| R-2 | a… |\n| R-3 | thật |\nsau\n| A | B |\n";
+        assert_eq!(
+            strip_placeholders(t),
+            "x\n| ID | R |\n|---|---|\n| R-3 | thật |\nsau\n| A | B |\n"
+        );
+    }
+
+    #[test]
+    fn dong_ngoai_bang_khong_bi_bo() {
+        // Sau một dòng chữ, bảng mới chưa có dòng phân cách: dòng đầu là tiêu đề, kể cả có ô trống.
+        let t = "| ID | |\n|---|---|\nchữ …\n| a | |\n";
+        assert_eq!(strip_placeholders(t), t);
+        assert!(is_separator("| --- | :-: |"));
+        assert!(!is_separator("| ID | R |"));
+        assert!(!is_separator("| |"));
+    }
+
+    #[test]
+    fn chia_problem_theo_project_layout() {
+        let t = "# P\nđầu\n## 1. Ends\ne\n## 4. Domain knowledge\nk\n## 6. Requirements\nr\n## 11. Unknowns\nu\n";
+        let (req, dk) = split_problem(t);
+        assert_eq!(req, "# P\nđầu\n## 1. Ends\ne\n## 6. Requirements\nr\n");
+        assert!(dk.starts_with("# Domain knowledge\n"));
+        assert!(dk.ends_with("## 4. Domain knowledge\nk\n## 11. Unknowns\nu\n"));
+        assert_eq!(section_number("## 10. Subdomains"), Some(10));
+        assert_eq!(section_number("### 6. x"), None);
+    }
+
+    #[test]
+    fn chia_solution_o_design() {
+        assert_eq!(
+            split_solution("a\n# Spec\nb\n# Design: x\nc\n"),
+            ("a\n# Spec\nb\n".into(), "# Design: x\nc\n".into())
+        );
+        assert_eq!(split_solution("a\n"), ("a\n".into(), String::new()));
+    }
+
+    #[test]
+    fn init_ghi_du_tep_va_khong_ghi_de() {
+        let d = crate::testutil::dir(&[]);
+        let w = init(
+            &d,
+            "# P\n## 6. Requirements\n| ID | R |\n|---|---|\n| R-1 | |\n",
+            "# S\n# Design\nd\n",
+        )
+        .unwrap();
+        assert_eq!(w.len(), 5);
+        let req = std::fs::read_to_string(d.join("problem-space/requirements.md")).unwrap();
+        assert!(!req.contains("R-1"));
+        assert_eq!(
+            std::fs::read_to_string(d.join("solution-space/design.md")).unwrap(),
+            "# Design\nd\n"
+        );
+        assert!(std::fs::read_to_string(d.join("choices.md"))
+            .unwrap()
+            .contains("`Recommendation`"));
+        // Lần hai: không ghi gì, báo đủ ba tên.
+        std::fs::write(d.join("choices.md"), "của anh").unwrap();
+        assert_eq!(init(&d, "x", "y"), Err(ROOT_NAMES.to_vec()));
+        assert_eq!(
+            std::fs::read_to_string(d.join("choices.md")).unwrap(),
+            "của anh"
+        );
+    }
+
+    #[test]
+    fn thu_muc_rong_cung_tinh_la_da_co() {
+        let d = crate::testutil::dir(&[]);
+        std::fs::create_dir_all(d.join("solution-space")).unwrap();
+        assert_eq!(init(&d, "x", "y"), Err(vec!["solution-space"]));
+        assert!(!d.join("choices.md").exists());
+    }
+}
