@@ -235,6 +235,31 @@ Three loops back, all to the problem space:
 **When to ask the owner (C-45, per BP-3, BP-4):** before asking, the agent examines each point. Changing anything BP-1 lists always means asking, even if it can be inferred. Recording verbatim something the owner already chose (with a C row) does not count as changing it. Outside those two cases: if it can be inferred from existing R, BP, K or C rows, the agent fixes it and cites the code as grounds; if it is about how the inside works (quadrant ②), the agent decides and records it in the Design. When two existing rows conflict and it cannot be inferred which wins, ask.
 - **From step 8, a surprise about the world:** the agent adds a K with evidence and reruns Proof 1. If the surprise is only about how the inside works, edit the Design without going back.
 
+### Gates and slices
+
+Settled by the owner on 12/12/2026 (C-68, C-69). The nine steps run in two tiers. Steps 1–3 run once per product and are reopened only on a surprise. Steps 4–9 run once per vertical slice. The owner does not decide square by square: the agent prepares, and the owner settles everything waiting at a gate in one set of A/B questions.
+
+![Gated pipeline: three gates and the slice loop](figures/gated-pipeline.svg)
+
+| Gate | When | The owner settles | Recorded in |
+|---|---|---|---|
+| 1. The problem | After the agent writes the problem space (step 3 is this gate) | Goal, Objective, R, CQ, subdomain types (core, supporting, generic), the most important architecture characteristics and their thresholds | problem space, `choices.md` |
+| 2. The plan | After the agent prepares a story map | Which slices, which R and CQ each holds, their order; the architecture quantum when it trades cost or operations | Slices section of the Specification, `choices.md` |
+| 3. End of slice | When a slice is green | Next slice, change the plan, or stop | `choices.md` |
+
+Between gates the agent works alone on quadrant ② decisions. A surprise that touches something already settled goes to Unknowns as quadrant ④ and back to its gate; the agent does not edit it.
+
+**Where each split lives.** Subdomains belong to the problem space: they are how the business divides its work. A slice belongs to the Specification: it is the promise of which R ship this time. Architecture quantum, architecture style, bounded contexts and modules belong to the Design. A Design decision that trades one characteristic against another traces to a C row.
+
+**How the agent cuts slices** (method, quadrant ②):
+1. **Backbone.** Lay the R along the business flow with a story map, which "provides visual cues for the operational sequence in which stories are executed and the implementation sequence in which stories will be developed" (*The Agile Guide to Business Analysis and Planning*, `isbn-9780134191164` section 404 paragraph 1).
+2. **Thinnest slice end to end.** "Create one story to implement a fast, low-cost version of the process, focusing on its endpoints and using one or two thin scenarios." (same book, section 461 paragraph 1). The first slice is this one: one R and a few CQ.
+3. **Split what is still large** with the splitting patterns in the same section: business rules, scenarios (happy path first), data, NFRs (function first, thresholds after), user goals, roles, integrations, and a spike for uncertainty.
+4. **Close the argument.** A slice is valid only when its S, K ⊢ R closes inside it: every K its R need exists (looked up or measured) in this slice or an earlier one. This rule is the framework's own (C-51: one assurance case per slice); plain agile slicing does not need it.
+5. **Order.** Cohn: "There are four primary factors to be considered when prioritizing." They are value, cost, learning and risk reduced, and "The high-value, high-risk features should be developed first." (*Agile Estimating and Planning*, `isbn-9780137126347` section 111 paragraph 1, section 106 paragraph 5). Value comes from the Goals and core subdomains; risk from Unknowns and unchecked K. When value and risk pull apart, the owner chooses at gate 2.
+
+A slice closes only when Proof 1 and Proof 2 are green on its own R.
+
 The owner's choices can arrive at any step. They are then handled as in Early solution ideas.
 
 **Four-quadrant gate at steps 1, 2, 4, 6, 8 (C-52, C-54).** On meeting an unknown, the agent looks it up in the project corpus first (if the owner has already said or settled it, use that and do not ask again), then in the reference corpus:
