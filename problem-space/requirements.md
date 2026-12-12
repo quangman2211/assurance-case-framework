@@ -26,7 +26,7 @@ Problem space gồm hai tệp, tách theo người sửa (C-27):
 | ID | Goal | Attributed to, date |
 |---|---|---|
 | G-1 | Chủ dự án tin được phần mềm agent làm ra đúng điều mình muốn mà không phải soát | chủ dự án, README mục Bài toán |
-| G-2 | Người khác cũng dùng được: người lạ tải về và tự dùng | chủ dự án, P (C-1) |
+| G-2 | Người khác cũng dùng được: người lạ (lập trình viên làm một mình) tải về và tự dùng | chủ dự án, P (C-1); C-56 |
 | G-3 | Dùng được cho cả dự án mới lẫn dự án đã có code | chủ dự án, P (C-2) |
 | G-4 | Dùng được với nhiều loại agent, không riêng một hãng | chủ dự án, P (C-3) |
 | G-5 | Chủ dự án hiểu Rust qua việc làm dự án này | chủ dự án, P (11/12/2026), lý do của C-28 |
@@ -63,7 +63,7 @@ Nói bằng hiện tượng ở mục Phenomena (`domain-knowledge.md`). R-1 là
 ## 4. Scope
 
 - **In scope (vòng đầu):** chủ dự án dùng, với Claude Code, cho chính dự án này. Giữ quyền quyết của chủ dự án; chỉ ra R chưa có lập luận và thứ không có gốc; kiến thức công khai phải có nguồn.
-- **Out of scope (vòng đầu, làm sau):** người lạ dùng, các loại agent khác, dự án đã có code (R-7). Chủ dự án chốt ngày 11/12/2026.
+- **Out of scope (vòng đầu, làm sau):** người lạ dùng, các loại agent khác, dự án đã có code (R-7). Chủ dự án chốt ngày 11/12/2026; ngày 12/12/2026 chốt không thêm gì (C-62).
 
 ## 5. Glossary
 

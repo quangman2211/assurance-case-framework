@@ -42,6 +42,8 @@ Phần agent thêm và sửa của problem space, kèm evidence. Phần của ch
 | K-10 | Nợ kỹ thuật gồm các loại code debt, design debt, test debt, documentation debt | ① | tra | *Refactoring for Software Design Smells*, `isbn-9780128013977` mục 22, agent tra 11/12/2026. Sách gọi đây là các loại **đã biết**, không nói là đủ | R-8 | kiểm lại khi gặp một dạng nợ không thuộc bốn loại |
 | K-11 | Chủ dự án có kho nguồn tra được nguyên văn và kiểm được câu trích | ③ | chủ dự án, P (IF-7) | agent dùng trong phiên 11/12/2026 | R-6 | kiểm lại khi bộ não đổi phiên bản |
 | K-12 | Với code do AI viết, biên dịch sạch hoặc kiểm kiểu chặt là cổng rẻ mà cho tín hiệu cao nhất | ① | tra | *AI-Native Software Engineering*, `oreilly-0642572352530` mục 188, agent tra 11/12/2026. Sách nói chung cho ngôn ngữ có trình biên dịch hoặc kiểm kiểu chặt, không riêng Rust | không có (căn cứ của C-28) | kiểm lại khi đổi model hay đổi ngôn ngữ |
+| K-13 | Chủ dự án làm một mình: không có người thứ hai duyệt hay soát | ③ | lộ ra từ CODEOWNERS, lịch sử PR; C-63 | agent ghi, chủ dự án nhận ở C-63 ngày 12/12/2026 | không có (căn cứ của C-56, C-63) | chủ dự án báo khi có thêm người |
+| K-14 | Hạ tầng của dự án: repo public trên GitHub gói miễn phí, CI chạy GitHub Actions, máy chạy agent là Windows | ③ | lộ ra khi làm (K-8, C-23); C-63 | agent ghi, chủ dự án nhận ở C-63 ngày 12/12/2026 | không có (căn cứ của C-63) | chủ dự án báo khi đổi hạ tầng |
 
 ## 3. Phenomena
 
@@ -116,16 +118,10 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 
 | Codes | Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |
 |---|---|---|---|---|
-| R-1, G-1, G-2, G-3, G-4, G-5 | Objective: đo G-1 tới G-5 bằng gì, mức nào, hạn nào | ④ | chạm Objective | chủ dự án |
-| G-2 | Người dùng ngoài (G-2) là ai: lập trình viên một mình, đội, người không biết code | ④ | chạm Goal | chủ dự án |
-| R-7 | Out of scope ngoài R-7 còn gồm gì | ④ | chạm Scope | chủ dự án |
+| R-1, G-1, G-2, G-3, G-4, G-5 | Objective: đo G-1 tới G-5 bằng gì, mức nào, hạn nào | ④ | chạm Objective | chủ dự án chọn; agent đưa phương án kèm nguồn trước (C-61) |
 | R-8, SR-13 | R-8: luật cụ thể cho design debt, test debt, documentation debt trong C-16 (code debt đã có: clippy không cảnh báo, rustfmt, D-12) | ② | luật nợ có nguồn trong ngành; chạm đánh đổi thì thành ④ | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
-|  | Các quy tắc làm việc trong CLAUDE.md (tiếng Việt, sơ đồ là SVG, dẫn nguồn bộ não, commit khi được yêu cầu) có là Business Policy của sản phẩm, hay chỉ của repo này | ④ | chạm Business Policy | chủ dự án |
-|  | Sự thật riêng của chính dự án này (ô ③): nguồn lực, thời gian, hạ tầng | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
+|  | Sự thật riêng của chính dự án này (ô ③) chưa lộ ra: thời gian, ngân sách (phần đã biết ở K-13, K-14; C-63) | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
 | K-6 | K-6: tra nguồn cho automation bias | ① | bộ não có nguồn, chưa tra | agent, tra |
-| C-22 | C-22 chưa truy về dòng nào ở problem space: vì sao giữ token `gh` của chủ dự án trên máy chạy agent | ④ | chạm lựa chọn C-22 | chủ dự án |
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án nhận xét vài module; agent tra |
 | owner, actor, user, as-is process, Business | Các thuật ngữ này có prefLabel trong bộ từ vựng chuẩn nào không (Glossary, `vocabulary.md`) | ① | bộ từ vựng chuẩn tra được | agent, tra |
 | IF-9 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | ① | bộ não có nguồn, chưa tra | agent, tra |
-|  | Bao lâu thì một K ô ③ coi là cũ, phải hỏi lại chủ dự án (nháp mục 7.5: "quá hạn thì vàng") | ④ | chạm nhịp hỏi chủ dự án và rủi ro dùng sự thật cũ | chủ dự án |
-|  | Nháp mục 7.5 đề xuất đổi bước 3 thành "R lấy từ lựa chọn chủ dự án đã viết" (bỏ bước duyệt R) và thêm bước 2b (chủ dự án tự nghiên cứu bằng bộ não). C-52 nhận cách ghép ô, chưa nói về hai thay đổi vòng đời này | ④ | chạm vai trò của chủ dự án trong vòng đời | chủ dự án |
