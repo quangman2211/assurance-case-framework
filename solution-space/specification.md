@@ -73,9 +73,9 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 
 | ID | Framework phải | Phenomena | Trace | Check |
 |---|---|---|---|---|
-| SR-25 | Cài được thành một lệnh tên `acf` bằng `cargo install`, chỉ cần địa chỉ repo, không phải clone tay; `acf --version` in ra phiên bản | PH-12, PH-8 | R-7; C-70, C-73 | bước 7 |
-| SR-26 | `acf init` trong một thư mục chưa có hồ sơ sinh `choices.md`, `problem-space/` và `solution-space/` từ mẫu nằm sẵn trong bản build (không tải gì thêm). Thư mục đã có một trong các tệp đó thì không ghi đè, báo tệp nào đã có và dừng với mã lỗi | PH-12, PH-3, PH-8 | R-7; C-70 | bước 7 |
-| SR-27 | `acf check` chạy Proof 1 trên thư mục hiện tại, cùng luật như `checks proof1`. Trên hồ sơ vừa `init` thì xanh, và báo số R đã xét (0 R thì nói rõ là chưa có yêu cầu nào, để xanh không bị hiểu là đạt) | PH-12, PH-8 | R-7; C-70 | bước 7 |
+| SR-25 | Cài được thành một lệnh tên `acf` bằng `cargo install`, chỉ với địa chỉ repo và tên gói (không phải clone tay); `acf --version` in đúng một dòng `acf <phiên bản của gói>` | PH-12, PH-8 | R-7; C-70, C-73 | bước 7 |
+| SR-26 | `acf init` trong một thư mục chưa có hồ sơ sinh `choices.md`, `problem-space/` (`requirements.md`, `domain-knowledge.md`) và `solution-space/` (`specification.md`, `design.md`) theo README mục Project layout, từ mẫu nằm sẵn trong bản build (không đọc mạng). Các bảng sinh ra không có dòng giữ chỗ (ô trống hay `…`). Nếu đã có một trong các tên đó (tệp hay thư mục, kể cả thư mục rỗng) thì không ghi gì, báo các tên đã có và thoát với mã 1 | PH-12, PH-3, PH-8 | R-7; C-70 | bước 7 |
+| SR-27 | `acf check` chạy trên thư mục hiện tại các luật đọc được từ riêng hồ sơ: SR-6, SR-9, SR-10, SR-13 (link), SR-16, SR-19, SR-20, SR-23, SR-24, với miễn theo Unknowns (C-37). Trên hồ sơ vừa `init` thì xanh, và in số R đã xét; 0 R thì in thêm dòng `no requirements yet`, để xanh không bị hiểu là đạt | PH-12, PH-8 | R-7; C-70 | bước 7 |
 
 ### Argument: S, K ⊢ R
 
@@ -88,7 +88,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | R-4 | SR-1, SR-7, SR-8, SR-18 | K-1 | đạt |
 | R-5 | SR-1, SR-12 | K-1 (agent có thể bỏ bước, nên fitness function phải chạy ở CI, không dựa vào agent) | đạt: đã chốt AC-1 tới AC-3 (C-26), SR-12 đòi mỗi đặc tính có fitness function |
 | R-6 | SR-1, SR-16, SR-19 | K-11 (có kho nguồn tra được nguyên văn) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho), KL-10 và KL-15 |
-| R-7 | SR-25, SR-26, SR-27 | K-15 (cài được từ một nguồn chia sẻ; phần `--git` chưa đo) | **chưa đạt:** SL-1 đang mở; phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (KL-1, C-73); người không có Rust chờ SL-2 (KL-21) |
+| R-7 | SR-25, SR-26, SR-27 | K-15 (cài được từ một nguồn chia sẻ; phần `--git` chưa kiểm) | **chưa đạt:** SL-1 đang mở. Khi SR-25 tới SR-27 xanh và K-15 đo xong: đạt trong vòng đầu, với giới hạn KL-1, KL-21, KL-22, KL-23. Phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (C-73) |
 | R-8 | SR-1, SR-13 | K-10 (bốn loại nợ đã biết; sách không nói là đủ) | đạt với code mới, với giới hạn KL-6 và KL-11 |
 | R-9 | SR-1, SR-14, SR-15 | K-9 (agent mới không có comment đoán đúng mục đích thì chủ dự án đọc cũng hiểu) | **chưa đạt:** K-9 chưa kiểm |
 | R-1 | R-2 tới R-6, R-8, R-9 là claim con; cộng SR-1, SR-9, SR-10, SR-11, SR-18 | K-5 (chủ dự án không đọc lại, nên mọi tin cậy phải đến từ máy) | **chưa đạt:** phụ thuộc các R con; "tin" là hiện tượng hidden (KL-2) |
@@ -97,7 +97,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 
 | ID | Known limitation | Affects | Trace |
 |---|---|---|---|
-| KL-1 | Vòng đầu chỉ hứa cho chủ dự án và người lạ làm dự án mới, với Claude Code (C-73). Agent khác, dự án đã có code để sau | R-6, R-7 | chủ dự án chọn ở bước 3 (Scope), thu hẹp ở C-73 |
+| KL-1 | Vòng đầu chỉ hứa cho chủ dự án và người lạ làm dự án mới, với Claude Code (C-73). Agent khác, dự án đã có code để sau. Người lạ chưa có reference corpus (K-11 chỉ đúng với chủ dự án), nên R-6 với người lạ chưa đạt | R-6, R-7 | chủ dự án chọn ở bước 3 (Scope), thu hẹp ở C-73; phần R-6 chờ chủ dự án (Unknowns) |
 | KL-2 | "Chủ dự án tin được" là hiện tượng framework không thấy. Chỉ đo gián tiếp khi dùng thật, qua nhật ký phiên (C-19); chưa có Objective | R-1 | C-19; Unknowns (Objective) |
 | KL-3 | Chỉ ba đặc tính được chốt cho vòng đầu (`architecture-characteristics.md`). Simplicity, Extensibility, Reliability không được kiểm | R-5 | C-26 |
 | KL-4 | Lúc ghi chỉ cảnh báo (SR-3, C-29); cảnh báo lại bỏ qua được ở máy người làm. Chỉ cổng merge (SR-1, SR-2) là chặn | R-2 | K-7; C-29 |
@@ -117,6 +117,8 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | KL-19 | SR-4 xét mục theo cột: một thay đổi ở altLabel, definition hay Source của Glossary, hay ở ngưỡng của một đặc tính kiến trúc, không bị coi là đổi mục được bảo vệ; SR-2 vẫn đòi chủ dự án duyệt ở merge vì tệp khoá | R-3 | D-9 |
 | KL-20 | SR-14 không xét tên lệnh của crate chỉ có tệp chạy, và không xét `pub use`; phần comment ("nói vì sao") chưa có adapter agent | R-9 | D-13 |
 | KL-21 | SL-1 cài bằng `cargo install`, nên chỉ dùng được với người đã có công cụ Rust; bản build cho người không có Rust thuộc SL-2 | R-7 | C-74 (thứ tự lát) |
+| KL-22 | Sau SL-1, người lạ có cài, `init` và Proof 1, nhưng chưa có cổng merge giữ quyền chủ dự án (R-2) và Proof 2 trên repo của họ; những thứ đó tới ở SL-2, SL-2b, SL-3 | R-7, R-2 | C-74 (thứ tự lát) |
+| KL-23 | `acf check` của SL-1 chưa chạy các luật cần cấu hình của repo: SR-7 (truy gốc theo tệp), SR-12 và SR-18 (bảng SR → check), SR-14 (tên trong code). Chúng cần `acf.toml` | R-4, R-5, R-9, R-7 | C-74 (SL-2) |
 | KL-12 | SR-3 chỉ thấy lần ghi qua công cụ ghi tệp của agent; ghi qua lệnh shell (`sed`, `echo >`) thì không được cảnh báo. Cổng merge vẫn bắt | R-2 | K-7; cold read 2 (B6) |
 
 ## 3. Slices
