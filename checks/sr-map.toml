@@ -84,7 +84,7 @@ checks = ["checks/src/sr4.rs#decision_items", "checks/src/sr4.rs#decisions_chang
 checks = ["checks/src/config.rs#parse", "checks/src/config.rs#sr17", "checks/src/bin/acf.rs#check", "checks/tests/acf_cli.rs#acf_toml_sai_thi_ma_2"]
 
 [SR-30]
-checks = []
+checks = ["checks/src/install.rs#install", "checks/src/install.rs#codeowners", "checks/src/install.rs#protection_command", "checks/tests/acf_cli.rs#guard_install"]
 
 [SR-31]
 checks = []

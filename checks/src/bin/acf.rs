@@ -8,6 +8,9 @@ mod config;
 #[path = "../corpus.rs"]
 mod corpus;
 #[allow(dead_code)]
+#[path = "../install.rs"]
+mod install;
+#[allow(dead_code)]
 #[path = "../links.rs"]
 mod links;
 #[allow(dead_code)]
@@ -42,7 +45,8 @@ use std::process::ExitCode;
 
 const PROBLEM: &str = include_str!(concat!(env!("OUT_DIR"), "/problem-space.md"));
 const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md"));
-const USAGE: &str = "usage: acf --version | acf init | acf check";
+const USAGE: &str =
+    "usage: acf --version | acf init | acf check | acf guard install <owner account>";
 
 /// SR-25: dòng phiên bản.
 fn version_line() -> String {
@@ -162,6 +166,15 @@ fn main() -> ExitCode {
                 ExitCode::from(1)
             }
         },
+        Some("guard") if args.get(1).map(String::as_str) == Some("install") && args.len() == 3 => {
+            match config::load(here) {
+                Err((line, msg)) => {
+                    eprintln!("acf.toml:{line}: {msg}");
+                    ExitCode::from(2)
+                }
+                Ok(cfg) => run_install(here, &args[2], &cfg),
+            }
+        }
         Some("check") => match config::load(here) {
             Err((line, msg)) => {
                 eprintln!("acf.toml:{line}: {msg}");
@@ -171,6 +184,31 @@ fn main() -> ExitCode {
         },
         _ => {
             eprintln!("{USAGE}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+/// SR-30: mã 0 khi ghi xong, 1 khi đã có tệp, 2 khi không phải repo git.
+fn run_install(here: &Path, account: &str, cfg: &config::Config) -> ExitCode {
+    match install::install(here, account, cfg, env!("CARGO_PKG_VERSION")) {
+        install::Outcome::Written(files) => {
+            files.iter().for_each(|p| println!("created {p}"));
+            print!(
+                "\n{}",
+                install::instructions(account, &install::branch(here))
+            );
+            ExitCode::SUCCESS
+        }
+        install::Outcome::Exists(names) => {
+            eprintln!(
+                "acf guard install: already exists, nothing written: {}",
+                names.join(", ")
+            );
+            ExitCode::from(1)
+        }
+        install::Outcome::NotGit => {
+            eprintln!("acf guard install: not a git repository (no .git here)");
             ExitCode::from(2)
         }
     }

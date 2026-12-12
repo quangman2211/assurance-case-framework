@@ -138,4 +138,4 @@ Business domain: bảo đảm phần mềm do agent làm (software assurance): c
 | R-1, O-1, O-2 | R-1 chưa đạt tới khi đo được O-1, O-2 (C-78): chủ dự án ghi số lần phải tự soát và số lỗi lọt qua check; chỗ ghi chưa chốt | ③ | chỉ chủ dự án quan sát được việc mình soát | chủ dự án, hạn 31/01/2027 |
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án, qua O-6 (C-78), hạn 31/01/2027 |
 | R-6, C-75 | Giá mỗi lượt của gói trả phí (C-75); chốt sau khi có người dùng thử (C-77) | ④ | giá là của chủ dự án | chủ dự án |
-| SR-30, SR-31, SR-32, K-17 | Lát SL-2 đang mở (C-74, C-76): SR-30 tới SR-32 chưa có check (bước 7); bản Linux của K-17 chưa đo | ② | việc của agent trong lát; đo được, có nguồn | agent, trong SL-2 |
+| SR-31, SR-32, K-17 | Lát SL-2 đang mở (C-74, C-76): SR-31, SR-32 chưa có check (bước 7); bản Linux của K-17 chưa đo | ② | việc của agent trong lát; đo được, có nguồn | agent, trong SL-2 |
