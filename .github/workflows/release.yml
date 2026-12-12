@@ -69,7 +69,7 @@ jobs:
           v=$(grep -m1 '^version' checks/Cargo.toml | cut -d'"' -f2)
           if [ "$RUNNER_OS" = Windows ]; then got=$(./${{ matrix.exe }} --version); else got=$(env -i ./${{ matrix.exe }} --version); fi
           test "$got" = "acf $v" || { echo "got '$got', want 'acf $v'"; exit 1; }
-          if [ "$RUNNER_OS" = Linux ]; then file acf | tee /dev/stderr | grep -q 'statically linked'; fi
+          if [ "$RUNNER_OS" = Linux ]; then file acf | tee /dev/stderr | grep -Eq 'statically linked|static-pie linked'; fi
           echo "ok: $got"
 
   action-test:
