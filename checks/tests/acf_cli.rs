@@ -57,3 +57,12 @@ fn check_khong_co_ho_so_va_lenh_la() {
     assert_eq!(acf(&["check"], &d).0, 2);
     assert_eq!(acf(&["nope"], &d).0, 2);
 }
+
+#[test]
+fn acf_toml_sai_thi_ma_2() {
+    let d = tmp("t");
+    std::fs::write(d.join("acf.toml"), "dossier = \"a\"\nfoo = \"b\"\n").unwrap();
+    let (code, _, err) = acf(&["check"], &d);
+    assert_eq!(code, 2);
+    assert!(err.starts_with("acf.toml:2: unknown key `foo`"), "{err}");
+}

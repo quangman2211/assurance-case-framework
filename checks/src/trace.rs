@@ -195,7 +195,12 @@ pub fn parse_map(text: &str) -> BTreeMap<String, (usize, Vec<String>)> {
 }
 
 pub fn sr18(root: &Path, d: &Dossier) -> Vec<Finding> {
-    let map_path = PathBuf::from("checks/sr-map.toml");
+    sr18_at(root, d, Path::new("checks/sr-map.toml"))
+}
+
+/// SR-18 với bảng SR → check ở `map_path` (tương đối với `root`; SR-29).
+pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
+    let map_path = map_path.to_path_buf();
     let f = |line, level, msg: String| Finding {
         sr: "SR-18",
         file: map_path.clone(),
@@ -280,7 +285,12 @@ pub fn load_files(root: &Path) -> Result<Vec<(String, Option<String>)>, String> 
 /// SR-12: mỗi architecture characteristic đã chốt có fitness function, tức một mục `[AC-n]`
 /// có đích trong bảng ánh xạ (C-15). Chưa có mà AC có ở cột Codes của Unknowns thì chỉ báo.
 pub fn sr12(root: &Path, d: &Dossier) -> Vec<Finding> {
-    let map_path = PathBuf::from("checks/sr-map.toml");
+    sr12_at(root, d, Path::new("checks/sr-map.toml"))
+}
+
+/// SR-12 với bảng ở `map_path` (SR-29).
+pub fn sr12_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
+    let map_path = map_path.to_path_buf();
     let map = std::fs::read_to_string(root.join(&map_path))
         .map(|t| parse_map(&t))
         .unwrap_or_default();
