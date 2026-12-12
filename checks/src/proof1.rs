@@ -87,18 +87,36 @@ pub struct Dossier {
 impl Dossier {
     /// Đọc hồ sơ ở thư mục gốc repo. Chỉ đọc các tệp làm nên assurance case; `drafts/`
     /// là phân tích chưa chốt nên không nằm trong Proof 1.
+    ///
+    /// Mỗi tầng là một tệp (`problem-space.md`) hoặc, khi đã tách, một thư mục
+    /// (`problem-space/`), như README mục Project layout (D-19). Thiếu cả hai thì lỗi, để
+    /// Proof 1 không xanh trên hồ sơ rỗng. `architecture-characteristics.md` có thể không có.
     pub fn load(root: &Path) -> std::io::Result<Dossier> {
-        let mut files: Vec<PathBuf> = vec![
-            root.join("choices.md"),
-            root.join("architecture-characteristics.md"),
-        ];
-        for dir in ["problem-space", "solution-space"] {
-            let mut md: Vec<PathBuf> = fs::read_dir(root.join(dir))?
-                .filter_map(|e| e.ok().map(|e| e.path()))
-                .filter(|p| p.extension().is_some_and(|x| x == "md"))
-                .collect();
-            md.sort();
-            files.extend(md);
+        let mut files: Vec<PathBuf> = vec![root.join("choices.md")];
+        let ac = root.join("architecture-characteristics.md");
+        if ac.is_file() {
+            files.push(ac);
+        }
+        for layer in ["problem-space", "solution-space"] {
+            let one = root.join(format!("{layer}.md"));
+            let dir = root.join(layer);
+            if !one.is_file() && !dir.is_dir() {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    format!("neither {layer}.md nor {layer}/ exists"),
+                ));
+            }
+            if one.is_file() {
+                files.push(one);
+            }
+            if dir.is_dir() {
+                let mut md: Vec<PathBuf> = fs::read_dir(&dir)?
+                    .filter_map(|e| e.ok().map(|e| e.path()))
+                    .filter(|p| p.extension().is_some_and(|x| x == "md"))
+                    .collect();
+                md.sort();
+                files.extend(md);
+            }
         }
         let mut tables = Vec::new();
         for f in files {
@@ -483,6 +501,40 @@ mod tests {
         let ds = Dossier::load(&d).unwrap();
         let ids: Vec<String> = ds.defined().into_iter().collect();
         assert_eq!(ids, vec!["AC-1", "C-1", "R-1", "SR-1"]);
+    }
+
+    #[test]
+    fn doc_ho_so_mot_tep() {
+        let row = "| ID | X |\n|---|---|\n";
+        let d = crate::testutil::dir(&[
+            ("choices.md", &format!("{row}| C-1 | a |\n")),
+            ("problem-space.md", &format!("{row}| R-1 | a |\n")),
+            ("solution-space.md", &format!("{row}| SR-1 | a |\n")),
+        ]);
+        let ids: Vec<String> = Dossier::load(&d).unwrap().defined().into_iter().collect();
+        assert_eq!(ids, vec!["C-1", "R-1", "SR-1"]);
+        // Một tệp và thư mục cùng có (đang tách dở): đọc cả hai.
+        let d = crate::testutil::dir(&[
+            ("choices.md", ""),
+            ("problem-space.md", &format!("{row}| R-1 | a |\n")),
+            ("problem-space/k.md", &format!("{row}| K-1 | a |\n")),
+            ("solution-space.md", ""),
+        ]);
+        let ids: Vec<String> = Dossier::load(&d).unwrap().defined().into_iter().collect();
+        assert_eq!(ids, vec!["K-1", "R-1"]);
+    }
+
+    #[test]
+    fn thieu_tang_thi_loi() {
+        let d = crate::testutil::dir(&[("choices.md", ""), ("problem-space.md", "")]);
+        let e = Dossier::load(&d).err().unwrap();
+        assert!(e.to_string().contains("solution-space"));
+        let d = crate::testutil::dir(&[("choices.md", ""), ("solution-space.md", "")]);
+        assert!(Dossier::load(&d)
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("problem-space"));
     }
 
     #[test]
