@@ -1,25 +1,25 @@
-# Solution space: <tên dự án>
+# Solution space: <project name>
 
-Điều mình chọn để đạt problem space. Mỗi dòng có cột Trace chỉ về đúng một chỗ: một mã trong `problem-space.md`, "chủ dự án chọn" (kèm câu hỏi A/B đã hỏi), "đã tra" hoặc "đã đo" (kèm kết quả). Dòng không có gốc thì máy báo đỏ.
+What you choose in order to reach the problem space. Each row has a Trace column pointing to exactly one place: a code in `problem-space.md`, "owner chose" (with the A/B question that was asked), "looked up" or "measured" (with the result). A row without a root is flagged red.
 
-File có hai phần, khác loại nhau. Tên hai phần theo Zave và Jackson (specification) và Sommerville (system requirements, design specifications) (Zave và Jackson 1997, mục 3 và 6.3):
+The file has two parts of different kinds. Their names follow Zave and Jackson (specification) and Sommerville (system requirements, design specifications) (Zave and Jackson 1997, sections 3 and 6.3):
 
-| Part | Là gì | Rerun on change | Who edits |
+| Part | What it is | Rerun on change | Who edits |
 |---|---|---|---|
-| Specification | Lời hứa ở cửa: phần mềm nhận gì, trả gì cho thế giới. Chỉ nói thứ nhìn thấy được ở chỗ giáp giữa phần mềm và môi trường | Proof 1 (S, K ⊢ R) và Proof 2 | Agent, nhưng không được làm hỏng Proof 1 |
-| Design | Cách làm bên trong máy: đặc tính, mô hình, công nghệ | Chỉ Proof 2 (phần mềm thoả phần Specification) | Agent tự do, miễn phép kiểm của phần Specification vẫn xanh |
+| Specification | The promise at the door: what the software takes from and gives to the world. It speaks only of what is visible at the boundary between the software and the environment | Proof 1 (S, K ⊢ R) and Proof 2 | Agent, but it may not break Proof 1 |
+| Design | How it works inside the machine: characteristics, models, technology | Only Proof 2 (the software satisfies the Specification) | Agent, freely, as long as the Specification's checks stay green |
 
-Nói gì về bên trong máy ở phần Specification là thiên lệch về cách làm (implementation bias): thiết kế đổi thì lời hứa phải đổi theo, Proof 1 phải làm lại mà không cần.
+Saying anything about the inside of the machine in the Specification is implementation bias: when the design changes, the promise has to change with it, and Proof 1 must be redone for no reason.
 
-Không ghi quy ước ở đây. Điều chọn cách nào cũng không đổi kết quả ở problem space (đếm từ 0 hay 1, tên trường, cách cắt khoảng trắng) thì người xây tự chốt và ghim bằng phép kiểm trong `checks/`.
+Do not record conventions here. A choice that changes nothing in the problem space whichever way it goes (counting from 0 or 1, field names, how whitespace is trimmed) is settled by the builder and pinned by a check in `checks/`.
 
-# Specification: lời hứa ở cửa
+# Specification: the promise at the door
 
 ## 1. System requirements
 
-Phần mềm phải làm gì để thế giới mong muốn xảy ra. Nói cái gì, không nói làm thế nào. Thuật ngữ: Zave và Jackson 1997 (Specification); INCOSE (design input).
+What the software must do so that the desired world comes about. Say what, not how. Terms: Zave and Jackson 1997 (Specification); INCOSE (design input).
 
-Một specification theo Zave và Jackson: chỉ dùng hiện tượng phần mềm thấy được (PH loại "environment-controlled, shared" hoặc "machine-controlled"), không ép môi trường, không nói về tương lai.
+A specification in Zave and Jackson's sense uses only phenomena the software can see (PH of type "environment-controlled, shared" or "machine-controlled"), does not constrain the environment, and does not speak about the future.
 
 | ID | System requirement | Phenomena | Trace | Check |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ Một specification theo Zave và Jackson: chỉ dùng hiện tượng phần m�
 
 ### Argument: S, K ⊢ R
 
-Mỗi requirement phải chỉ ra: những SR nào, cộng những sự thật K nào, thì requirement đó đạt.
+Each requirement must show which SRs, together with which facts K, make it hold.
 
 | Requirement | System requirements | Domain knowledge |
 |---|---|---|
@@ -35,17 +35,17 @@ Mỗi requirement phải chỉ ra: những SR nào, cộng những sự thật K
 
 ## 2. Known limitations
 
-Điều lời giải này không hứa, đã biết trước. Một R không chứng minh được (thiếu K đúng, hoặc cần ép môi trường) thì ghi ở đây và hỏi chủ dự án, không lặng lẽ bỏ.
+What this solution does not promise, known in advance. An R that cannot be proven (no true K, or it would need to constrain the environment) is recorded here and the owner is asked; it is not silently dropped.
 
 | ID | Known limitation | Affects | Trace |
 |---|---|---|---|
-| KL-1 | | CQ-…, O-… | chủ dự án chọn / để sau |
+| KL-1 | | CQ-…, O-… | owner chose / later |
 
-# Design: bên trong máy
+# Design: inside the machine
 
 ## 3. Architecture characteristics
 
-Chất lượng phải giữ, mỗi đặc tính có ngưỡng và một phép đo máy chạy được. Đặc tính khách thấy được ở cửa (độ đúng, thời gian trả lời) thì ghi thành SR ở phần Specification; ở đây là đặc tính bên trong (dễ sửa, dễ thay, chạy trên máy nào). Thuật ngữ: đặc tính kiến trúc; phép đo là fitness function.
+Qualities to keep, each with a threshold and a measurement the machine can run. Characteristics the customer sees at the door (correctness, response time) are written as SRs in the Specification; here go the internal ones (easy to change, easy to replace, which machines it runs on). Terms: architecture characteristic; the measurement is a fitness function.
 
 | ID | Architecture characteristic | Threshold | Trace | Fitness function |
 |---|---|---|---|---|
@@ -53,7 +53,7 @@ Chất lượng phải giữ, mỗi đặc tính có ngưỡng và một phép �
 
 ## 4. Bounded contexts
 
-Ranh giới mô hình. Tách một context mới khi một thuật ngữ mang nghĩa khác. Thuật ngữ: DDD (solution space).
+Model boundaries. Split off a new context when a term takes on a different meaning. Terms: DDD (solution space).
 
 | ID | Bounded context | Responsibility | Subdomain | Trace |
 |---|---|---|---|---|
@@ -61,7 +61,7 @@ Ranh giới mô hình. Tách một context mới khi một thuật ngữ mang ng
 
 ### Ubiquitous language: BC-1
 
-Thuật ngữ ghi theo SKOS. Khác với Glossary ở problem space: đây là nghĩa trong mô hình, có thể hẹp hơn lời khách.
+Terms follow SKOS. Unlike the Glossary in the problem space, this is the meaning inside the model, which may be narrower than the customer's words.
 
 | prefLabel | altLabel | definition | example | Glossary term |
 |---|---|---|---|---|
@@ -69,9 +69,9 @@ Thuật ngữ ghi theo SKOS. Khác với Glossary ở problem space: đây là n
 
 ## 5. Decisions
 
-Quyết định kiến trúc và công nghệ. Mỗi quyết định ghi các phương án đã cân nhắc. Thuật ngữ: ADR.
+Architecture and technology decisions. Each decision records the options considered. Terms: ADR.
 
-Đây là lựa chọn công khai (ô ②, C-52): agent tự quyết, nhưng phương án và đánh đổi phải có nguồn trong reference corpus (C-54, C-66). Cột Sources for options ghi địa chỉ đoạn (`isbn-…` mục N). Không tìm được nguồn thì lựa chọn đó là riêng: chuyển thành một dòng Unknowns ô ④ để hỏi chủ dự án.
+These are public choices (quadrant ②, C-52): the agent decides on its own, but the options and their trade-offs must have a source in the reference corpus (C-54, C-66). The Sources for options column records passage addresses (`isbn-…` section N). If no source can be found, the choice is private: turn it into a ④ row under Unknowns and ask the owner.
 
 | ID | Context | Options | Sources for options | Decision | Trace | Consequences |
 |---|---|---|---|---|---|---|
@@ -79,7 +79,7 @@ Quyết định kiến trúc và công nghệ. Mỗi quyết định ghi các ph
 
 ## 6. Design constraints
 
-Chỗ bắt buộc phải nói cách làm. Mỗi dòng phải có lý do. Thuật ngữ: INCOSE (implementation requirement treated as constraint).
+Places where the how must be stated. Each row needs a rationale. Terms: INCOSE (implementation requirement treated as constraint).
 
 | ID | Design constraint | Rationale | Trace |
 |---|---|---|---|
@@ -87,12 +87,12 @@ Chỗ bắt buộc phải nói cách làm. Mỗi dòng phải có lý do. Thuậ
 
 ## Machine checks
 
-- Mọi mã trong cột Trace phải tồn tại trong `problem-space.md`.
-- Mọi R và CQ trong problem space phải có ít nhất một SR, hoặc một KL nói vì sao không làm.
-- Mọi O phải có ít nhất một SR hoặc AC; mọi AS có Potential Impact là Risk phải có ít nhất một AC hoặc KL; mọi BP phải có ít nhất một CO.
-- Mọi R phải có một dòng trong bảng Argument (S, K ⊢ R).
-- SR chỉ được dùng PH loại "environment-controlled, shared" hoặc "machine-controlled".
-- Mọi SR và AC phải có phép kiểm tồn tại trong `checks/`.
-- Dòng có Trace là "agent tự chọn" thì đỏ.
-- Phần Specification không được nhắc tên của phần Design (mã BC, D, công nghệ). Phần Design được chỉ về phần Specification.
-- Phần Specification đổi thì chạy lại cả bảng S, K ⊢ R; chỉ phần Design đổi thì chỉ chạy phép kiểm trong `checks/`.
+- Every code in a Trace column must exist in `problem-space.md`.
+- Every R and CQ in the problem space must have at least one SR, or a KL saying why it is not done.
+- Every O must have at least one SR or AC; every AS whose Potential Impact is Risk must have at least one AC or KL; every BP must have at least one CO.
+- Every R must have a row in the Argument table (S, K ⊢ R).
+- SRs may only use PH of type "environment-controlled, shared" or "machine-controlled".
+- Every SR and AC must have a check that exists in `checks/`.
+- A row whose Trace is "agent chose" is red.
+- The Specification may not mention names from the Design (BC and D codes, technologies). The Design may point to the Specification.
+- When the Specification changes, the whole S, K ⊢ R table is rerun; when only the Design changes, only the checks in `checks/` are rerun.

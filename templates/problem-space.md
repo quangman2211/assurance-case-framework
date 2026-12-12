@@ -1,20 +1,20 @@
-# Problem space: <tên dự án>
+# Problem space: <project name>
 
-Chỉ mô tả thế giới, không mô tả phần mềm. Mọi câu ở đây là câu về môi trường: hoặc môi trường đang thế nào (indicative), hoặc khách muốn nó thành thế nào (optative). Thứ nào là lựa chọn của mình thì nằm ở solution space.
+Describe the world only, not the software. Every sentence here is about the environment: either how it is now (indicative) or how the customer wants it to become (optative). Anything that is your own choice belongs in the solution space.
 
-Mỗi dòng ghi ai nói và khi nào (BMM khuyên giữ dấu vết này cho Ends, Influencers, Assessments).
+Each row records who said it and when (BMM advises keeping this trail for Ends, Influencers, Assessments).
 
 ## 1. Ends
 
-Thế giới muốn đạt tới, không kèm cách đạt. Thuật ngữ: OMG BMM 1.3, mục 8.2.
+The world to reach, without the means of reaching it. Terms: OMG BMM 1.3, section 8.2.
 
-**Vision:** <hình ảnh dài hạn, có thể không đạt hẳn được>
+**Vision:** <long-term picture, possibly never fully reached>
 
 | ID | Goal | Attributed to, date |
 |---|---|---|
 | G-1 | | |
 
-Objective phải có hạn và đo được (BMM 8.2.5).
+An Objective must have a deadline and be measurable (BMM 8.2.5).
 
 | ID | Objective | Goal | Deadline | Measure | Target | Baseline |
 |---|---|---|---|---|---|---|
@@ -22,17 +22,17 @@ Objective phải có hạn và đo được (BMM 8.2.5).
 
 ## 2. Influencers and Assessments
 
-Thuật ngữ: OMG BMM 1.3, mục 7.3.5, 7.3.6, 8.5.
+Terms: OMG BMM 1.3, sections 7.3.5, 7.3.6, 8.5.
 
-Influencer là thứ có thể làm thay đổi việc đạt Ends. Influencer luôn trung lập: chỉ ghi điều có thật, chưa phán tốt hay xấu. Câu nào suy thẳng ra được một quy tắc thì không phải Influencer mà là Business Policy (mục 3).
+An Influencer is something that can change whether the Ends are reached. Influencers are always neutral: record only what is true, without judging it good or bad. A sentence that directly implies a rule is not an Influencer but a Business Policy (section 3).
 
-| ID | Influencer (mô tả, không chỉ đặt tên) | Internal / External | Category (BMM) | Attributed to, date |
+| ID | Influencer (describe it, do not just name it) | Internal / External | Category (BMM) | Attributed to, date |
 |---|---|---|---|---|
 | IF-1 | | | | |
 
-Danh mục BMM: ngoài gồm Competitor, Customer, Environment, Partner, Regulation, Supplier, Technology; trong gồm Assumption, Corporate Value, Habit, Infrastructure, Issue, Management Prerogative, Resource.
+BMM categories: external are Competitor, Customer, Environment, Partner, Regulation, Supplier, Technology; internal are Assumption, Corporate Value, Habit, Infrastructure, Issue, Management Prerogative, Resource.
 
-Assessment là phán đoán về tác động của Influencer lên Ends. Potential Impact là Risk hoặc Potential Reward.
+An Assessment is a judgment about an Influencer's impact on the Ends. Potential Impact is Risk or Potential Reward.
 
 | ID | Influencer | Affects Ends | Judgment | Potential Impact | Attributed to, date |
 |---|---|---|---|---|---|
@@ -40,7 +40,7 @@ Assessment là phán đoán về tác động của Influencer lên Ends. Potent
 
 ## 3. Business Policies
 
-Quy định khách đặt, mình không được chọn khác. Thuật ngữ: OMG BMM (Directive, Business Policy).
+Rules the customer sets, which you may not choose otherwise. Terms: OMG BMM (Directive, Business Policy).
 
 | ID | Business Policy | Attributed to, date |
 |---|---|---|
@@ -48,39 +48,39 @@ Quy định khách đặt, mình không được chọn khác. Thuật ngữ: OM
 
 ## 4. Domain knowledge
 
-Môi trường hôm nay, khi chưa có phần mềm hoặc bất kể phần mềm làm gì. Thuật ngữ: Zave và Jackson 1997, câu indicative ("assumptions", "domain knowledge").
+The environment today, before the software exists or whatever the software does. Terms: Zave and Jackson 1997, indicative statements ("assumptions", "domain knowledge").
 
-**Actors:** <vai, số người>
+**Actors:** <roles, number of people>
 
-**As-is process:** <các bước, ai làm, dữ liệu gì đi qua>
+**As-is process:** <the steps, who does them, what data passes through>
 
-**Ghi gì vào bảng K.** Quy luật của môi trường mà chuỗi S, K ⊢ R cần tới: điều luôn đúng, kể cả hành vi của người và của agent hay hệ thống khác. Viết dạng "luôn …" hoặc "khi … thì …". Zave và Jackson (mục 5) dùng đúng loại này: "assumptions about human behavior", như người bấm gọi thang thì đứng chờ tới khi thang tới.
+**What goes into the K table.** Laws of the environment that the argument S, K ⊢ R needs: things that always hold, including the behavior of people, agents and other systems. Write them as "always …" or "when … then …". Zave and Jackson (section 5) use exactly this kind: "assumptions about human behavior", such as a person who calls a lift waiting until it arrives.
 
-**Không ghi vào bảng K:**
-- Chuyện đã xảy ra ("ngày 02/12 agent ghi sai một câu"). Đó là bằng chứng: ghi ở Motivating scenarios (mục 7), rồi chỉ về từ cột Bằng chứng.
-- Con số hiện trạng ("hôm nay có 71.015 tệp"). Ghi kèm ngày ở Quy trình hôm nay; chỉ thành K khi chuỗi chứng minh cần, dưới dạng quy luật ("số tệp lớn hơn sức đọc của một phiên agent").
-- Quy luật chuỗi chứng minh cần nhưng đang sai. Không ghi như thể đúng. Ghi vào Unknowns (mục 11): hoặc thu hẹp R, hoặc thêm một máy khác làm cho nó đúng. Chủ dự án chọn.
+**What does not go into the K table:**
+- Things that happened ("on 2 December the agent wrote a wrong sentence"). That is evidence: record it under Motivating scenarios (section 7), then point to it from the Evidence column.
+- Figures about the current state ("today there are 71,015 files"). Record them with a date under As-is process; they become K only when the argument needs them, written as a law ("the number of files is larger than one agent session can read").
+- A law the argument needs but which is currently false. Do not record it as if it were true. Record it under Unknowns (section 11): either narrow the R, or add another machine that makes it true. The owner chooses.
 
 | ID | Domain knowledge | Quadrant | Evidence | Verified by, date | Used by R | Re-verification |
 |---|---|---|---|---|---|---|
-| K-1 | Khi … thì … | ① | MS-…; đo; tra kèm địa chỉ đoạn trong bộ não | | R-… | theo dõi khi chạy thật / kiểm lại khi … đổi |
-| K-2 | Khi … thì … | ③ | chủ dự án nói, ngày … | chủ dự án, ngày … | R-… | hỏi lại khi … đổi |
+| K-1 | When … then … | ① | MS-…; measured; looked up with the passage address in the reference corpus | | R-… | monitor in real use / re-check when … changes |
+| K-2 | When … then … | ③ | owner said, date … | owner, date … | R-… | ask again when … changes |
 
-Cột Quadrant (README mục Choices: four quadrants, C-52): ① là sự thật công khai, Evidence phải có địa chỉ đoạn đã qua `kiem_doan` hoặc một phép đo; ③ là sự thật riêng, Evidence là "chủ dự án nói" kèm ngày. Bộ não không có nguồn cho một điều thì nó là riêng (C-54).
+Quadrant column (README section Choices: four quadrants, C-52): ① is a public fact, its Evidence must carry a passage address verified with `kiem_doan`, or a measurement; ③ is a private fact, its Evidence is "owner said" with a date. When the reference corpus has no source for something, it is private (C-54). The checks accept both these English markers and their Vietnamese counterparts (D-17).
 
-Một K không dùng cho R nào thì máy báo vàng: có thể là lịch sử ghi nhầm chỗ.
+A K that no R uses is flagged yellow: it may be history recorded in the wrong place.
 
-Thế giới đổi thì K có thể hết đúng. Cột Re-verification ghi cách và lúc kiểm lại: K đo được thì theo dõi khi chạy thật; K tra từ nguồn thì kiểm lại khi thứ nó nói tới đổi (phiên bản agent, công cụ, quy trình). K kiểm lại mà sai thì Proof 1 đỏ: ghi vào Unknowns, hỏi chủ dự án (DEOS, `isbn-9781498736282` mục 30).
+When the world changes, a K can stop being true. The Re-verification column records how and when to check it again: a measured K is monitored in real use; a K looked up from a source is re-checked when what it talks about changes (agent version, tool, process). A K that fails re-verification turns Proof 1 red: record it under Unknowns and ask the owner (DEOS, `isbn-9781498736282` section 30).
 
 ## 5. Phenomena
 
-Những hành động và trạng thái của môi trường liên quan tới bài toán, xếp theo ai điều khiển và phần mềm có thấy không. Thuật ngữ: Zave và Jackson 1997, mục 4.
+The environment's actions and states relevant to the problem, sorted by who controls them and whether the software can see them. Terms: Zave and Jackson 1997, section 4.
 
 | ID | Phenomenon | Control |
 |---|---|---|
 | PH-1 | | environment-controlled, hidden / environment-controlled, shared / machine-controlled |
 
-Tài khoản, quyền, nguồn dữ liệu, việc tay của chủ dự án đều là hiện tượng: ghi ở đây, kèm cái cần từ chủ dự án.
+Accounts, permissions, data sources and the owner's manual work are all phenomena: record them here, together with what is needed from the owner.
 
 | Phenomenon | Needed from owner | Available |
 |---|---|---|
@@ -88,7 +88,7 @@ Tài khoản, quyền, nguồn dữ liệu, việc tay của chủ dự án đ�
 
 ## 6. Requirements
 
-Môi trường mà khách muốn khi đã có phần mềm. Nói bằng hiện tượng ở mục 5, không nói phần mềm làm thế nào. Thuật ngữ: Zave và Jackson 1997, câu optative.
+The environment the customer wants once the software exists. State it in the phenomena of section 5, not in terms of how the software works. Terms: Zave and Jackson 1997, optative statements.
 
 | ID | Requirement | Confirmed by, date |
 |---|---|---|
@@ -96,15 +96,15 @@ Môi trường mà khách muốn khi đã có phần mềm. Nói bằng hiện t
 
 ## 7. Motivating scenarios and competency questions
 
-Thuật ngữ: Grüninger và Fox 1995, mục 2, 3.
+Terms: Grüninger and Fox 1995, sections 2, 3.
 
-Motivating scenario là chuyện có thật khách gặp, kèm lời giải khách mong.
+A motivating scenario is a real story the customer ran into, with the solution the customer hopes for.
 
 | ID | Scenario (date, source) | Expected solution |
 |---|---|---|
 | MS-1 | | |
 
-Competency question là câu phần mềm phải trả lời được, rút ra từ scenario. Nên xếp tầng: câu tầng trên dùng kết quả của câu tầng dưới, không chỉ toàn câu tra đơn giản.
+A competency question is a question the software must be able to answer, drawn from a scenario. Arrange them in tiers: a higher-tier question uses the answers of lower-tier ones, so the list is not only simple lookups.
 
 | ID | Scenario | Question | Input | Expected answer | Tier | Confirmed by |
 |---|---|---|---|---|---|---|
@@ -117,15 +117,15 @@ Competency question là câu phần mềm phải trả lời được, rút ra t
 
 ## 9. Glossary
 
-Mỗi thuật ngữ cơ bản phải có một designation: lời giải thích bằng chữ thường, rõ, gắn vào thứ có thật trong môi trường (Zave và Jackson 1997, mục 2). Các trường theo SKOS.
+Every basic term needs a designation: a plain, clear explanation tied to something real in the environment (Zave and Jackson 1997, section 2). Fields follow SKOS.
 
 | prefLabel | altLabel | definition (designation) | example | Source |
 |---|---|---|---|---|
-| | | | | lời khách / chuẩn / đặt mới |
+| | | | | customer's words / standard / coined |
 
 ## 10. Subdomains
 
-Chia miền bài toán thành miền con và xếp loại. Đây vẫn là phân tích bài toán, chưa phải lời giải. Thuật ngữ: DDD (problem space).
+Split the problem domain into subdomains and classify them. This is still problem analysis, not the solution. Terms: DDD (problem space).
 
 | ID | Subdomain | Type (core, supporting, generic) | Rationale | Source |
 |---|---|---|---|---|
@@ -133,12 +133,12 @@ Chia miền bài toán thành miền con và xếp loại. Đây vẫn là phân
 
 ## 11. Unknowns
 
-Điều khách chưa nói. Mỗi dòng ghi ai sẽ trả lời. Đây cũng là bản đồ khoảng trống của mô hình 4 ô: mỗi dòng ghi thuộc ô nào và vì sao.
+What the customer has not said yet. Each row records who will answer. This is also the gap map of the four-quadrant model: each row records its quadrant and why.
 
 | Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |
 |---|---|---|---|
-| … | ④ | chạm R-…, BP-…, rủi ro, ngân sách, kế hoạch, gu; hoặc làm đổi Specification | chủ dự án |
-| … | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
-| … | ① | bộ não có nguồn, chưa tra | agent |
+| … | ④ | touches R-…, BP-…, risk, budget, plan, taste; or changes the Specification | owner |
+| … | ③ | the reference corpus has no source; only the owner knows | owner |
+| … | ① | the reference corpus has a source, not looked up yet | agent |
 
-Dòng ô ④ không có cột đáp án hay lời khuyên: phương án và lời khuyên ghi ở `choices.md` khi hỏi (C-34).
+A ④ row has no answer or recommendation column: the options and the recommendation go into `choices.md` when the question is asked (C-34).
