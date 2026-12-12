@@ -2,7 +2,7 @@
 
 Viết ở bước 4, ngày 11/12/2026, theo `templates/solution-space.md`. Mỗi dòng có cột Trace chỉ về `problem-space/` hoặc `choices.md`. Phần Design ở `design.md` (C-27).
 
-Phần Specification không nói framework là CLI, app hay MCP, cũng không nhắc tên công cụ. Những điều đó thuộc phần Design (bước 8). Các design constraint trong `choices.md` (như C-7, C-8, C-10) được dùng ở phần Design, không ở đây.
+Phần Specification không nói framework là CLI, app hay MCP, cũng không nhắc tên công cụ. Ngoại lệ, từ lát SL-1: với người lạ, lời hứa ở cửa chính là lệnh `acf`, GitHub Action và cách cài (C-70), nên các SR của SL-1, SL-2 nêu tên chúng. Những điều đó thuộc phần Design (bước 8). Các design constraint trong `choices.md` (như C-7, C-8, C-10) được dùng ở phần Design, không ở đây.
 
 | Part | Là gì | Rerun on change | Who edits |
 |---|---|---|---|
@@ -82,10 +82,10 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 
 | ID | Framework phải | Phenomena | Trace | Check |
 |---|---|---|---|---|
-| SR-29 | `acf check` đọc `acf.toml` ở gốc dự án nếu có: đường dẫn hồ sơ, bảng SR → check, danh sách tên công khai, các tệp của chủ dự án. Không có `acf.toml` thì dùng mặc định theo README mục Project layout. Có bảng SR → check thì chạy thêm SR-7, SR-12, SR-14, SR-18. `acf.toml` sai cú pháp hay có khoá lạ thì báo dòng nào và thoát với mã 2 | PH-12, PH-8 | R-7; C-70 | bước 7 |
-| SR-30 | `acf guard install <tài khoản chủ dự án>` trong một repo git sinh: tệp CODEOWNERS khoá các tệp của chủ dự án theo `acf.toml`, và một workflow CI gọi Action ở SR-31 cho mọi PR. Lệnh không bật bảo vệ nhánh mà in đúng lệnh chủ dự án phải tự chạy bằng danh tính của mình. Tệp đã có thì không ghi gì, báo tên và thoát với mã 1 | PH-12, PH-3, PH-5, PH-8 | R-7; C-70 | bước 7 |
-| SR-31 | Một GitHub Action, gọi được từ workflow của người dùng bằng `uses: <repo>@<phiên bản>`, chạy `acf check` trên PR; với PR thì chạy thêm phép giữ mục của chủ dự án (SR-4, SR-28) so với nhánh đích. Có đỏ thật thì job thất bại | PH-4, PH-8, PH-10 | R-7; C-70 | bước 7 |
-| SR-32 | Mỗi bản phát hành có sẵn tệp chạy `acf` cho Windows, macOS và Linux trên GitHub Releases; tải về rồi chạy `acf --version` được mà không cần công cụ Rust | PH-12, PH-8 | R-7; C-70 | bước 7 |
+| SR-29 | `acf check` trong thư mục hiện tại đọc `acf.toml` nếu có. Khoá hợp lệ: `dossier` (thư mục chứa hồ sơ), `sr_map` (bảng SR → check), `public_names` (danh sách tên công khai ở gốc), `owner_files` (tệp của chủ dự án); khoá khác hay sai cú pháp thì báo dòng và thoát mã 2. Không có `acf.toml` thì hồ sơ ở thư mục hiện tại, dạng `acf init` sinh, và không có hai bảng kia. Ngoài các luật của SR-27, luôn chạy SR-7; có `sr_map` thì chạy SR-12 (khi có tệp đặc tính kiến trúc) và SR-18; có `public_names` thì chạy SR-17. Có đỏ chặn (theo SR-1) thì thoát mã 1, không thì 0 | PH-12, PH-8 | R-7; C-70 | bước 7 |
+| SR-30 | `acf guard install <tài khoản chủ dự án>` trong một repo git sinh `.github/CODEOWNERS`, khoá `acf.toml`, `.github/` và các tệp trong `owner_files`, và `.github/workflows/acf.yml` gọi Action ở SR-31 cho mọi PR. Lệnh in hướng dẫn tạo danh tính riêng cho agent (C-83), và in lệnh bật bảo vệ nhánh với đủ các trường: check bắt buộc của workflow đó, strict, `require_code_owner_reviews`, `dismiss_stale_reviews`, `enforce_admins`; lệnh không tự bật. Đã có tệp CODEOWNERS (ở gốc, `.github/` hay `docs/`) hay tệp workflow đó thì không ghi gì, báo tên và thoát mã 1; ngoài repo git thì thoát mã 2 | PH-12, PH-3, PH-5, PH-8 | R-2, R-7; C-70, C-83 | bước 7 |
+| SR-31 | Một GitHub Action, gọi được từ workflow của người dùng bằng `uses: <repo>@<tag phát hành>`, chạy `acf check` (SR-29) trên PR, và phép giữ mục của chủ dự án (SR-4, SR-28) so với nhánh đích, với mục được bảo vệ là các tệp trong `owner_files`. Job thất bại khi có đỏ chặn theo SR-1. Tag phát hành trùng số `acf --version` in ra | PH-4, PH-8, PH-10 | R-2, R-7; C-70 | bước 7 |
+| SR-32 | Mỗi tag phát hành có sẵn tệp chạy `acf` cho Windows x86_64, macOS Apple silicon và Linux x86_64 liên kết tĩnh trên GitHub Releases (C-82); tải về rồi chạy `acf --version` được mà không cần công cụ Rust, và in đúng số của tag | PH-12, PH-8 | R-7; C-70, C-82 | bước 7 |
 
 ### Argument: S, K ⊢ R
 
@@ -93,12 +93,12 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 
 | Requirement | System requirements | Domain knowledge | Tình trạng |
 |---|---|---|---|
-| R-2 | SR-1, SR-2, SR-17; SR-3 phụ | K-1 (agent có thể bỏ bước, nên cần cổng ở merge); K-7 (chặn lúc ghi bỏ qua được, nên SR-3 chỉ cảnh báo, C-29); K-2, K-8 (agent không có danh tính chủ dự án thì không tự duyệt được, cũng không vượt được cổng) | đạt: K-2 đúng; K-8 đúng cả phần đẩy thẳng lẫn phần duyệt CODEOWNERS (PR #8 bị từ chối, đo 11/12/2026); agent chạy bằng bot `quangman-agent` (C-21). Giới hạn KL-8, KL-9, KL-12, KL-18 |
+| R-2 | SR-1, SR-2, SR-17; SR-3 phụ; với người lạ: SR-30, SR-31 (SL-2) | K-1 (agent có thể bỏ bước, nên cần cổng ở merge); K-7 (chặn lúc ghi bỏ qua được, nên SR-3 chỉ cảnh báo, C-29); K-2, K-8 (agent không có danh tính chủ dự án thì không tự duyệt được, cũng không vượt được cổng) | đạt: K-2 đúng; K-8 đúng cả phần đẩy thẳng lẫn phần duyệt CODEOWNERS (PR #8 bị từ chối, đo 11/12/2026); agent chạy bằng bot `quangman-agent` (C-21). Giới hạn KL-8, KL-9, KL-12, KL-18 |
 | R-3 | SR-2, SR-4, SR-5, SR-6, SR-19, SR-20, SR-21, SR-22, SR-23, SR-24, SR-28 | K-4 (agent liệt kê được đánh đổi dù không chọn đúng được; SR-4 bắt cột Tradeoffs, C-34) | đạt, nếu K-6 coi là giới hạn (KL-5) |
 | R-4 | SR-1, SR-7, SR-8, SR-18 | K-1 | đạt |
 | R-5 | SR-1, SR-12 | K-1 (agent có thể bỏ bước, nên fitness function phải chạy ở CI, không dựa vào agent) | đạt: đã chốt AC-1 tới AC-3 (C-26), SR-12 đòi mỗi đặc tính có fitness function |
 | R-6 | SR-1, SR-16, SR-19 | K-11 (có kho nguồn tra được nguyên văn) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho), KL-10 và KL-15 |
-| R-7 | SR-25, SR-26, SR-27; SR-29, SR-30, SR-31, SR-32 (SL-2) | K-15 (cài được thẳng từ repo bằng `cargo install --git`); K-16 (Action gọi được từ repo khác qua `action.yml`); K-17 (tệp chạy dựng sẵn cho Windows, macOS là cách phát hành thông thường); K-8 (cổng merge chỉ danh tính quản trị vượt được) | đạt trong vòng đầu, với giới hạn KL-1, KL-21, KL-22, KL-23. SL-2 đang mở: SR-29 tới SR-32 xanh thì gỡ KL-21 tới KL-23. Phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (C-73) |
+| R-7 | SR-25, SR-26, SR-27; SR-29, SR-30, SR-31, SR-32 (SL-2) | K-15 (cài được thẳng từ repo bằng `cargo install --git`); K-16 (Action gọi được từ repo khác qua `action.yml`); K-17 (tệp chạy dựng sẵn cho Windows, macOS là cách phát hành thông thường); K-8 (cổng merge chỉ danh tính quản trị vượt được) | đạt trong vòng đầu, với giới hạn KL-1, KL-21, KL-22, KL-23. SL-2 đang mở: SR-29, SR-30, SR-31, SR-32 xanh thì gỡ KL-21, KL-23 và phần cổng merge của KL-22; Proof 2 trên repo người lạ vẫn là KL-22, cổng của người lạ có giới hạn KL-24, KL-25. Phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (C-73) |
 | R-8 | SR-1, SR-13 | K-10 (bốn loại nợ đã biết; sách không nói là đủ) | đạt với code mới, với giới hạn KL-6 và KL-11 |
 | R-9 | SR-1, SR-14, SR-15 | K-9 (agent mới không có comment đoán đúng mục đích thì chủ dự án đọc cũng hiểu) | **chưa đạt:** K-9 chưa kiểm |
 | R-1 | R-2 tới R-6, R-8, R-9 là claim con; cộng SR-1, SR-9, SR-10, SR-11, SR-18 | K-5 (chủ dự án không đọc lại, nên mọi tin cậy phải đến từ máy) | **chưa đạt:** phụ thuộc các R con; "tin" là hiện tượng hidden (KL-2) |
@@ -129,6 +129,8 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | KL-21 | SL-1 cài bằng `cargo install`, nên chỉ dùng được với người đã có công cụ Rust; bản build cho người không có Rust thuộc SL-2 | R-7 | C-74 (thứ tự lát) |
 | KL-22 | Sau SL-1, người lạ có cài, `init` và Proof 1, nhưng chưa có cổng merge giữ quyền chủ dự án (R-2) và Proof 2 trên repo của họ; những thứ đó tới ở SL-2, SL-2b, SL-3 | R-7, R-2 | C-74 (thứ tự lát) |
 | KL-23 | `acf check` của SL-1 chưa chạy các luật cần cấu hình của repo: SR-7 (truy gốc theo tệp), SR-12 và SR-18 (bảng SR → check), SR-14 (tên trong code). Chúng cần `acf.toml` | R-4, R-5, R-9, R-7 | C-74 (SL-2) |
+| KL-24 | Cổng merge của người lạ chỉ giữ quyền chủ dự án khi agent chạy bằng danh tính riêng (K-2), người lạ đã tự chạy lệnh bật bảo vệ, và repo không phải repo private trên gói miễn phí (K-8, bị từ chối 403). Thiếu một trong ba thì R-2 với người lạ không đạt | R-2, R-7 | C-83; K-2; K-8 |
+| KL-25 | Việc lệnh bật bảo vệ nhánh thật sự bật được cổng, và job đỏ thật sự chặn merge, không kiểm được trong CI: cần quyền quản trị trên một repo GitHub (như KL-18). Check chỉ so chuỗi lệnh in ra với các trường của SR-30 | R-2, R-7 | KL-18; cold read SL-2 |
 | KL-12 | SR-3 chỉ thấy lần ghi qua công cụ ghi tệp của agent; ghi qua lệnh shell (`sed`, `echo >`) thì không được cảnh báo. Cổng merge vẫn bắt | R-2 | K-7; cold read 2 (B6) |
 
 ## 3. Slices
