@@ -87,21 +87,21 @@ Liệt kê theo kiến thức sẵn có; riêng Problem Frames và ADD đã tra 
 
 | Mẫu | Thay đổi |
 |---|---|
-| `templates/problem-space.md`, bảng K | Thêm cột "Ô" (① hoặc ③) và "Nguồn" (địa chỉ đoạn, hoặc người nói kèm ngày) |
-| `templates/ban-do-khoang-trong.md` (mới) | Mỗi dòng: mã, câu hỏi, vì sao là ô ④ (chạm dòng nào), trạng thái. Không có cột đề xuất |
-| `templates/ho-so-boi-canh.md` (mới) | Sự thật riêng (ô ③), mỗi dòng có ngày |
-| `templates/lua-chon-cua-toi.md` (mới) | Chủ dự án viết; mỗi lựa chọn một dòng có mã để R, BP trỏ về |
-| `templates/solution-space.md`, ADR | Thêm cột nguồn |
+| ~~`templates/problem-space.md`, bảng K~~ | Xong: cột Quadrant, Evidence, Verified by (PR #21) |
+| ~~`templates/ban-do-khoang-trong.md` (mới)~~ | Không cần tệp mới: bảng Unknowns có cột Quadrant, Why this quadrant, Answered by (PR #21, SR-20) |
+| ~~`templates/ho-so-boi-canh.md` (mới)~~ | Không cần tệp mới: sự thật riêng là K ô ③ trong bảng K, có người nói và ngày (SR-19, C-63) |
+| ~~`templates/lua-chon-cua-toi.md` (mới)~~ | Không cần tệp mới: `choices.md` là chỗ ghi lựa chọn; C-60 giữ bước 3 duyệt R |
+| ~~`templates/solution-space.md`, ADR~~ | Xong: cột Sources for options |
 
 **Phép kiểm mới trong `checks/`:**
 - ~~K ô ① có nguồn; K ô ③ có người nói và ngày~~: xong, SR-19. Còn: `kiem_doan` không chạy được ở CI (cần bộ não); K ô ③ không có hạn (C-59), nên không có check quá hạn.
-- Mỗi R và BP có gốc trỏ vào "Lựa chọn của tôi".
+- ~~Mỗi R và BP có gốc trỏ vào "Lựa chọn của tôi"~~: không làm. C-60 giữ bước 3, R có gốc là chủ dự án duyệt kèm ngày.
 - ~~Bản đồ khoảng trống~~: xong, SR-20 (bảng Unknowns có ô, lý do, người trả lời đúng ô).
 - ~~SR đổi mà không có lựa chọn~~: xong, SR-21 (báo, không chặn).
-- Code và test không truy về R còn hiệu lực thì đỏ.
-- Có thể thêm hook chặn agent ghi vào `lua-chon-cua-toi.md`, để quy tắc "chỉ chủ dự án đổi claim" do máy giữ chứ không do agent tự giác.
+- ~~Code và test không truy về R còn hiệu lực thì đỏ~~: đã có, SR-7.
+- ~~Hook chặn agent ghi vào tệp lựa chọn~~: đã có dạng khác. `choices.md` khoá bằng CODEOWNERS (máy giữ ở merge); hook SR-3 chỉ cảnh báo lúc ghi (C-29, C-48).
 
-**Chỗ chủ dự án chạm vào:** chỉ còn viết hồ sơ bối cảnh một lần, và viết "Lựa chọn của tôi". Không còn bước duyệt.
+**Chỗ chủ dự án chạm vào** (theo C-60): kể ở bước 1, trả lời ô ③ một lần và ô ④, duyệt R ở bước 3.
 
 ### 7.6 Chỗ hở của mô hình 4 ô
 

@@ -89,5 +89,5 @@ Chủ dự án quyết:
 - Đưa Problem Frames và ADD vào mẫu: agent đã tra, kết quả ở nháp mục 5.
 
 Agent làm (đã chốt, C-52, C-53):
-- Đổi mẫu và thêm check theo nháp mục 7.5.
+- ~~Đổi mẫu và thêm check theo nháp mục 7.5~~: xong 12/12/2026. Còn: `kiem_doan` chưa chạy được ở CI vì cần bộ não.
 - Nạp hồ sơ bối cảnh vào bộ não thành kho riêng: làm ở repo bộ não.
