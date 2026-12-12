@@ -38,9 +38,13 @@ The ubiquitous-language prefLabels are the owner's own words and stay in Vietnam
 | KL-2 | An empty result only means "nothing matches those words"; concluding "the library does not have it" is the agent's job after trying other queries (ADR-12 point 3) | R-5, CQ-4 | R-5 not yet stated directly by the owner (problem space section 6) |
 | KL-3 | When a table is an image, its text comes from image reading, carries its own label, and is not guaranteed to match word for word | R-2, R-3 | ADR-7 |
 
+## 3. Slices
+
+No slice table: this example was written backward from code that already exists (12/12/2026), so no owner settled slices at gate 2. Slices start with the next change to bo-nao-phan-mem.
+
 # Design: inside the machine
 
-## 3. Architecture characteristics
+## 4. Architecture characteristics
 
 | ID | Architecture characteristic | Threshold | Trace | Fitness function |
 |---|---|---|---|---|
@@ -49,7 +53,7 @@ The ubiquitous-language prefLabels are the owner's own words and stay in Vietnam
 | AC-3 | Time of one in-book search call | under 30 seconds (minimum), under 5 seconds (desired); measured 09/12/2026: median 2.69 seconds, 95th percentile 4.98 seconds | AS-3, O-1 | QS-6, measured in L8 |
 | AC-4 | Library isolation: no book passage leaves the owner's machine except through a keyed call | 0 passages | AS-4 | `tests/lat3/may_chu_mcp.test.ts` (`test_gr4_khong_khoa`) |
 
-## 4. Bounded contexts
+## 5. Bounded contexts
 
 | ID | Bounded context | Responsibility | Subdomain | Trace |
 |---|---|---|---|---|
@@ -63,7 +67,7 @@ The ubiquitous-language prefLabels are the owner's own words and stay in Vietnam
 | đoạn | passage | The smallest unit of text with an address and a hash; of type text, table, code block or figure caption | | đoạn nguyên văn |
 | đoạn trích ngắn | snippet | At most 50 words around a match, for choosing only; not verbatim | | (none; a meaning of the model only) |
 
-## 5. Decisions
+## 6. Decisions
 
 | ID | Context | Options | Decision | Trace | Consequences |
 |---|---|---|---|---|---|
@@ -73,7 +77,7 @@ The ubiquitous-language prefLabels are the owner's own words and stay in Vietnam
 | D-4 | Where lookups run | A: a VPS holding the library (ADR-2); B: look up on the owner's machine, the VPS only forwards calls | B (ADR-13) | AC-4 | When the owner's machine is off, lookups fail (SR-6 reports it correctly) |
 | D-5 | Reranking | A: external API; B: a model running on the owner's machine | B (L9) | AC-3, AC-4 | Reranking takes about 85% of call time |
 
-## 6. Design constraints
+## 7. Design constraints
 
 | ID | Design constraint | Rationale | Trace |
 |---|---|---|---|
@@ -83,6 +87,9 @@ The ubiquitous-language prefLabels are the owner's own words and stay in Vietnam
 | CO-4 | Do not lower the SR-7 or AC-1 thresholds to meet a deadline | If time runs out, push the deadline back | BP-4 |
 
 ## Where the example does not yet match the template
+
+- The Argument table has no Status column yet (added to the template by D-20); Proof 1 reads it as "no status written".
+- Section 3, Slices, is empty: the example predates the gated pipeline (C-68).
 
 - The Check column points to the bo-nao-phan-mem repo, not to this repo's `checks/`; the SR-7 and SR-18 checks here cannot run on it yet.
 - ADR-7 still names old tools (`xem_hinh`, `tim_doan`) that ADR-12 replaced; ADR-12 and ADR-13 are still marked "proposed", awaiting the owner.
