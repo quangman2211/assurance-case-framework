@@ -157,11 +157,11 @@ The figure is the table once fully filled, using the bo-nao project as the examp
 
 The two figures share three columns with different rows, like a class diagram and a sequence diagram of the same system.
 
-Business, requirements, architecture characteristics and DDD are not four steps. Three of the four topics have one half in each layer.
+Business domain, requirements, architecture characteristics and DDD are not four steps. Three of the four topics have one half in each layer.
 
 | Topic | Problem space | Specification | Design |
 |---|---|---|---|
-| Customer business | Domain knowledge, Requirements | none | none |
+| Business domain | Domain knowledge, Requirements | none | none |
 | Requirements | Requirements, Competency questions | System requirements | code that implements them |
 | Architecture characteristics | Objective, Assessment (risk), Business Policy | Characteristics the customer sees, with thresholds | Internal architecture characteristics, Design constraints |
 | DDD | Subdomains | Terms that pass through the door | Bounded contexts, ubiquitous language |
