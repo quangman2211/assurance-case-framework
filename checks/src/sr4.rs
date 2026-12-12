@@ -128,7 +128,8 @@ pub fn choice_problems(choices: &str, c: &str) -> Vec<String> {
                     p.push(format!("{c} lacks {col}"));
                 }
             }
-            if !t.cell(r, "`agent`").contains("chủ dự án") {
+            let agent = t.cell(r, "`agent`");
+            if !agent.contains("chủ dự án") && !agent.contains("owner") {
                 p.push(format!("{c}: `agent` is not the owner"));
             }
             return p;
@@ -348,8 +349,12 @@ mod tests {
     #[test]
     fn dong_c_du_truong() {
         let ch = "| ID | Choice | `actionOption` | Tradeoffs | `Recommendation` | `agent` | `endTime` |\n|---|---|---|---|---|---|---|\n\
-                  | C-1 | x | a; b | t | a | chủ dự án | 11/12/2026 |\n| C-2 | y | a | | a | agent | |\n";
+                  | C-1 | x | a; b | t | a | chủ dự án | 11/12/2026 |\n| C-2 | y | a | | a | agent | |\n| C-3 | z | a | t | a | owner | 13/12/2026 |\n";
         assert!(choice_problems(ch, "C-1").is_empty());
+        assert!(
+            choice_problems(ch, "C-3").is_empty(),
+            "owner (English) counts too"
+        );
         assert_eq!(choice_problems(ch, "C-2").len(), 3);
         assert_eq!(choice_problems(ch, "C-9"), vec!["C-9 is not in choices.md"]);
     }
