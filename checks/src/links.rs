@@ -172,6 +172,13 @@ mod tests {
             ]
         );
         assert!(links("[a](b").is_empty());
+        // Backtick trong đích được đếm: link sau nằm trong backtick nên không xét.
+        assert_eq!(links("[a](x`y) [b](c.md)`"), vec![(1, "x`y".to_string())]);
+        // Đích dài hơn đoạn trước nó: vị trí tìm tiếp phải đi qua cả đích.
+        assert_eq!(
+            links("[a](abcdefgh.md) [b](c.md)"),
+            vec![(1, "abcdefgh.md".to_string()), (1, "c.md".to_string())]
+        );
         assert_eq!(links("`a` [b](c.md)"), vec![(1, "c.md".to_string())]);
     }
 
@@ -203,6 +210,9 @@ mod tests {
         assert_eq!(problem("README.md", "mailto:a@b", &f), None);
         assert_eq!(problem("README.md", "", &f), None);
         assert_eq!(problem("README.md", "figures/x.svg#a", &f), None);
+        let mut g = f.clone();
+        g.push(("n.txt".into(), Some("# h\n".into())));
+        assert_eq!(problem("README.md", "n.txt#zz", &g), None);
         assert_eq!(
             problem("README.md", "a.md \"title\"", &f).unwrap(),
             "link `a.md`: `a.md` does not exist"
