@@ -11,16 +11,20 @@
 use crate::proof1::{Dossier, Finding, Level};
 use crate::table::Table;
 
-/// Có một ngày dạng dd/mm/yyyy trong chuỗi không.
+/// Có một ngày dạng dd/mm/yyyy hoặc yyyy-mm-dd (ISO 8601, cho mẫu tiếng Anh, C-67)
+/// trong chuỗi không.
 pub fn has_date(s: &str) -> bool {
     let b = s.as_bytes();
+    let digits = |w: &[u8], at: &[usize]| at.iter().all(|&i| w[i].is_ascii_digit());
     b.windows(10).any(|w| {
-        w[2] == b'/'
-            && w[5] == b'/'
-            && [0, 1, 3, 4, 6, 7, 8, 9]
-                .iter()
-                .all(|&i| w[i].is_ascii_digit())
+        (w[2] == b'/' && w[5] == b'/' && digits(w, &[0, 1, 3, 4, 6, 7, 8, 9]))
+            || (w[4] == b'-' && w[7] == b'-' && digits(w, &[0, 1, 2, 3, 5, 6, 8, 9]))
     })
+}
+
+/// Chủ dự án, viết tiếng Việt hay bằng prefLabel `owner` (C-67).
+fn names_owner(s: &str) -> bool {
+    s.to_lowercase().contains("chủ dự án") || has_word(s, "owner")
 }
 
 /// Từ đứng riêng (không nằm trong chữ khác), so không phân biệt hoa thường.
@@ -37,13 +41,15 @@ fn has_word(s: &str, w: &str) -> bool {
 pub fn problem(quadrant: &str, evidence: &str, verified: &str) -> Option<String> {
     match quadrant.trim() {
         "①" => {
-            let ok =
-                has_word(evidence, "tra") || has_word(evidence, "đo") || evidence.contains("MS-");
+            let ok = ["tra", "đo", "looked up", "measured"]
+                .iter()
+                .any(|w| has_word(evidence, w))
+                || evidence.contains("MS-");
             (!ok).then(|| "ô ① cần Evidence có \"tra\", \"đo\" hoặc một MS".to_string())
         }
         "③" => {
             let both = format!("{evidence} {verified}");
-            let ok = both.to_lowercase().contains("chủ dự án") && has_date(&both);
+            let ok = names_owner(&both) && has_date(&both);
             (!ok).then(|| "ô ③ cần \"chủ dự án\" và một ngày dd/mm/yyyy".to_string())
         }
         "②" | "④" => {
@@ -94,16 +100,15 @@ pub fn sr19(d: &Dossier) -> Vec<Finding> {
 
 /// Lỗi của một dòng Unknowns, hoặc None nếu đúng.
 pub fn gap_problem(quadrant: &str, why: &str, by: &str) -> Option<String> {
-    let by = by.to_lowercase();
-    let who = match quadrant.trim() {
-        "①" | "②" => "agent",
-        "③" | "④" => "chủ dự án",
+    let (who, ok) = match quadrant.trim() {
+        "①" | "②" => ("agent", by.to_lowercase().contains("agent")),
+        "③" | "④" => ("chủ dự án", names_owner(by)),
         "" => return Some("thiếu ô (Quadrant)".into()),
         q => return Some(format!("ô `{q}` không hợp lệ")),
     };
     if why.trim().is_empty() {
         Some("thiếu lý do (Why this quadrant)".into())
-    } else if !by.contains(who) {
+    } else if !ok {
         Some(format!("ô {} phải do {who} trả lời", quadrant.trim()))
     } else {
         None
@@ -148,6 +153,11 @@ mod tests {
     #[test]
     fn ngay() {
         assert!(has_date("chủ dự án nói 11/12/2026"));
+        assert!(has_date("owner said 2026-12-12"));
+        assert!(!has_date("2026-1-12x"));
+        assert!(!has_date("2026/12/12"));
+        assert!(!has_date("20a6-12-12"));
+        assert!(!has_date("2026-12-1a"));
         assert!(!has_date("11/12/26"));
         assert!(!has_date("1a/12/2026"));
         assert!(!has_date("11-12-2026"));
@@ -171,6 +181,11 @@ mod tests {
         assert_eq!(problem("①", "MS-3", ""), None);
         assert!(problem("①", "chủ dự án nói", "").is_some());
         assert_eq!(problem("③", "chủ dự án nói", "11/12/2026"), None);
+        assert_eq!(problem("③", "Owner said", "2026-12-12"), None);
+        assert!(problem("③", "owners said", "2026-12-12").is_some());
+        assert_eq!(problem("①", "looked up isbn-1 section 2", ""), None);
+        assert_eq!(problem("①", "Measured", ""), None);
+        assert!(problem("①", "lookup", "").is_some());
         assert!(problem("③", "chủ dự án nói", "").is_some());
         assert!(problem("③", "tra", "11/12/2026").is_some());
         assert!(problem("④", "tra", "").unwrap().contains("lựa chọn"));
@@ -207,6 +222,8 @@ mod tests {
     #[test]
     fn ban_do_khoang_trong() {
         assert_eq!(gap_problem("④", "chạm R-1", "chủ dự án"), None);
+        assert_eq!(gap_problem("③", "touches R-1", "Owner"), None);
+        assert_eq!(gap_problem("①", "x", "Agent, look up"), None);
         assert_eq!(gap_problem("③", "x", "Chủ dự án"), None);
         assert_eq!(gap_problem("①", "x", "agent, tra"), None);
         assert_eq!(gap_problem("②", "x", "agent đề xuất"), None);

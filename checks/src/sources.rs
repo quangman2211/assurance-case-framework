@@ -40,19 +40,22 @@ fn items(cell: &str) -> impl Iterator<Item = String> + '_ {
     })
 }
 
+/// dd/mm/yyyy, or yyyy-mm-dd (ISO 8601) for English dossiers (C-67).
 fn is_date(s: &str) -> bool {
-    let p: Vec<&str> = s.split('/').collect();
-    p.len() == 3
-        && p.iter()
-            .all(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_digit()))
+    ['/', '-'].iter().any(|sep| {
+        let p: Vec<&str> = s.split(*sep).collect();
+        p.len() == 3
+            && p.iter()
+                .all(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_digit()))
+    })
 }
 
 fn is_tra(item: &str) -> bool {
     let w: Vec<&str> = item.split_whitespace().collect();
     match w.as_slice() {
-        ["tra"] => true,
-        ["tra", d] => is_date(d),
-        ["tra", "ngày", d] => is_date(d),
+        ["tra"] | ["looked", "up"] => true,
+        ["tra", d] | ["looked", "up", d] => is_date(d),
+        ["tra", "ngày", d] | ["looked", "up", "on", d] => is_date(d),
         _ => false,
     }
 }
@@ -67,12 +70,14 @@ fn has_source(line: &str) -> bool {
                 && after.is_some_and(|c| c.is_ascii_alphanumeric())
         })
     });
-    let section = line.match_indices("mục").any(|(i, _)| {
-        line[i + "mục".len()..]
-            .trim_start()
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_digit())
+    let section = ["mục", "section"].iter().any(|w| {
+        line.match_indices(w).any(|(i, _)| {
+            line[i + w.len()..]
+                .trim_start()
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_digit())
+        })
     });
     let url = line.contains("http://") || line.contains("https://");
     // Câu trích: một đoạn từ 3 ký tự trở lên nằm giữa hai dấu ngoặc kép.
@@ -130,7 +135,10 @@ pub fn sr16(tables: &[Table], unknown: &BTreeSet<String>) -> Vec<Finding> {
                     format!("`{key}` ghi \"tra\" mà không có địa chỉ nguồn kiểm được (BP-4)"),
                 ));
             }
-            if r.cells.iter().any(|c| items(c).any(|x| x == "chưa tra")) {
+            if r.cells
+                .iter()
+                .any(|c| items(c).any(|x| x == "chưa tra" || x == "not looked up"))
+            {
                 out.push(f(Level::Mark, format!("`{key}` chưa tra")));
                 if !in_unknowns {
                     out.push(f(
@@ -208,6 +216,15 @@ mod tests {
         assert!(is_tra("tra"));
         assert!(is_tra("tra 11/12/2026"));
         assert!(is_tra("tra ngày 11/12/2026"));
+        assert!(is_tra("looked up"));
+        assert!(is_tra("looked up 2026-12-12"));
+        assert!(is_tra("looked up on 12/12/2026"));
+        assert!(!is_tra("looked up on x"));
+        assert!(!is_tra("looked"));
+        assert!(is_date("2026-12-12"));
+        assert!(!is_date("2026-12"));
+        assert!(has_source("isbn-978 section 12"));
+        assert!(!has_source("isbn-978 section x"));
         assert!(!is_tra("agent tra hoặc đo"));
         assert!(!is_tra("tra cứu"));
     }
@@ -239,6 +256,13 @@ mod tests {
         assert_eq!(red.len(), 1);
         assert!(red[0].msg.contains("actor"));
         assert_eq!(f.iter().filter(|x| x.level == Level::Mark).count(), 3);
+    }
+
+    #[test]
+    fn not_looked_up_is_marked() {
+        let f = run("| ID | Source |\n|---|---|\n| actor | not looked up |\n");
+        assert_eq!(f.iter().filter(|x| x.level == Level::Mark).count(), 1);
+        assert_eq!(f.iter().filter(|x| x.level == Level::Red).count(), 1);
     }
 
     #[test]
