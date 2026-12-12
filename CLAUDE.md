@@ -86,14 +86,15 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
 ## Việc còn mở
 
 Chủ dự án quyết:
-- Đưa Problem Frames và ADD vào mẫu: agent đã tra, kết quả ở nháp mục 5.
-- Đổi prefLabel "Business" thành "business domain" hay giữ (Unknowns).
+- Giá mỗi lượt của gói trả phí (C-75, C-77), sau khi có người dùng thử.
+- Chỗ chủ dự án ghi số lần phải tự soát (O-1, C-78).
 
 Agent làm (đã chốt, C-52, C-53, C-64 tới C-67):
 - ~~Đổi mẫu và thêm check theo nháp mục 7.5~~: xong 12/12/2026. Còn: `kiem_doan` chưa chạy được ở CI vì cần bộ não.
 - Project corpus (C-65): ~~lệnh tra, đọc dòng theo mã, kiểm câu trích; liên kết SR → hàm~~ xong (SR-22, `checks corpus`); ~~check CI kiểm câu dẫn lời chủ dự án~~ xong (SR-23).
 - ~~Chuyển phần nhiều người dùng sang tiếng Anh (C-67): README, `templates/`, `vocabulary.md`, `examples/`, hình, thông báo của check~~: xong 12/12/2026 (PR #36 tới #43). Check nhận dấu cả hai thứ tiếng (D-17); dấu đọc từ hồ sơ tiếng Việt ("Tình trạng", "chưa đạt"…) giữ nguyên.
 - Cổng 1 và 2 của repo này đã qua (C-72 tới C-74); bảng lát ở `solution-space/specification.md` mục 3. SL-1 (`acf --version`, `acf init`, `acf check`) xong phần agent, R-7 đạt trong vòng đầu; chờ chủ dự án ở cổng 3. Lát kế tiếp: SL-2.
+- Lượt chốt 12/12/2026 (C-76 tới C-81): SL-1 đóng, lát kế tiếp SL-2, rồi SL-2b, SL-2c (gói nguồn), SL-3. Agent làm: check đối chiếu Subdomains, Slices với dòng C (C-79); đổi prefLabel "Business" thành "business domain" ở `vocabulary.md`, README, hình (C-80); Problem Frames và ADD thành gói phương pháp sau gói DDD (C-81).
 - Pipeline có cổng (C-68) và vertical slice (C-69), mỗi việc một PR: README mục Lifecycle viết lại theo ba cổng, kèm hình; mẫu (cột xác nhận ở cổng, mục Slices trong Specification, Decisions chạm đánh đổi có Trace C-n); `vocabulary.md` (gate, slice plan, story map, architecture quantum, có nguồn đã tra); check giữ thứ tự cổng, lát, và D chạm đánh đổi cần C-n; hồ sơ dogfood đi qua cổng 1 và 2.
 - Gói phương pháp (C-71), lát SL-2b: `acf init --method`, `acf method`; gói DDD đầu tiên (bước chia subdomain có nguồn, cột Business domain, Actor, Use cases, Entities, luật kiểm tên và trace).
 - CLI `acf` (C-70), mỗi bước một PR: `acf.toml` thay chỗ ghi cứng (chạm guard, chờ duyệt); nhúng mẫu, `acf init`; gộp lệnh kiểm thành `acf check`, thêm `status`, `gate`, `slice`, `new`; GitHub Action và bản phát hành; README mục cài đặt.
