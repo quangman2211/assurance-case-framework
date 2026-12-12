@@ -136,3 +136,4 @@ Business domain: bảo đảm phần mềm do agent làm (software assurance): c
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án nhận xét vài module; agent tra |
 | Business | Đổi prefLabel "Business" thành "business domain" (tên chuẩn của DDD, đã tra: `vocabulary.md`) hay giữ | ④ | đổi prefLabel (BP-1) | chủ dự án |
 | R-6, KL-1 | Người lạ (C-73) không có reference corpus, nên R-6 với người lạ chưa đạt (rủi ro AS-3). Chấp nhận là giới hạn của vòng đầu, hay đưa reference corpus dạng cắm vào lên sớm hơn | ④ | chấp nhận rủi ro và thứ tự lát là của chủ dự án | chủ dự án |
+| R-6, C-75 | Gói trả phí theo lượt (bộ K đã kiểm và kho nguồn mở, C-75): giá mỗi lượt, gói vào lát nào, có kèm gói kho cục bộ miễn phí không | ④ | giá, thứ tự lát và mô hình bán là của chủ dự án | chủ dự án |
