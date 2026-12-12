@@ -95,6 +95,8 @@ Tên mã (G, R, K…) giữ nguyên trong mọi ngôn ngữ.
 | public choice | ② | không có | công khai, lựa chọn | Điều agent tự quyết khi có nguồn; ghi vào Design hoặc ADR | coined, như trên |
 | private fact | ③ | không có | riêng, sự thật | Điều chỉ chủ dự án biết; cung cấp một lần | coined, như trên; BMM gọi các loại nội bộ là internal Influencer |
 | private choice | ④ | `schema:ChooseAction` | riêng, lựa chọn | Điều chỉ chủ dự án quyết; agent đưa phương án | coined, như trên |
+| reference corpus | | không có | bộ não sách | Tập văn bản công khai (sách) agent tra nguyên văn để làm nguồn cho ô ① và ② | corpus: *Natural Language Annotation for Machine Learning*, `isbn-9781449332693` mục 12 ("a collection of machine-readable texts"), tra 12/12/2026; tên ghép coined (C-66) |
+| project corpus | | không có | bộ não dự án | Hồ sơ của chủ dự án trong repo (ô ③ và ④), tra và kiểm trích bằng CLI `checks` (C-65) | như trên; tên ghép coined (C-66) |
 
 ## Người và thời điểm
 
