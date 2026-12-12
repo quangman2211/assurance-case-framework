@@ -1,0 +1,56 @@
+# SR-31 (R-2, R-7; C-70): GitHub Action chạy `acf check` trên PR, kèm giữ tệp của chủ dự án
+# (SR-4, SR-28) so với nhánh đích. Gọi bằng `uses: <repo>@v<phiên bản>`; tệp `acf` cài đúng
+# phiên bản của tag đó (SR-32).
+name: acf check
+description: Run the Assurance Case Framework checks (acf check) on a pull request.
+inputs:
+  base:
+    description: Branch to compare owner files against. Default is the pull request's target branch; outside a pull request, no comparison.
+    required: false
+    default: ''
+  working-directory:
+    description: Project root, where acf.toml is.
+    required: false
+    default: '.'
+runs:
+  using: composite
+  steps:
+    - name: Install acf
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        ACTION_REF: ${{ github.action_ref }}
+        ACTION_REPO: ${{ github.action_repository }}
+      run: |
+        set -euo pipefail
+        bin="$RUNNER_TEMP/acf-bin"
+        mkdir -p "$bin"
+        asset=""
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) asset=acf-x86_64-unknown-linux-musl.tar.gz ;;
+          macOS-ARM64) asset=acf-aarch64-apple-darwin.tar.gz ;;
+        esac
+        url="https://github.com/$ACTION_REPO/releases/download/$ACTION_REF/$asset"
+        if [ -n "$asset" ] && [[ "$ACTION_REF" == v* ]] && curl -fsSL -o "$RUNNER_TEMP/$asset" "$url"; then
+          tar xzf "$RUNNER_TEMP/$asset" -C "$bin"
+        else
+          # No prebuilt file for this runner or this ref: build from the action's own source.
+          cargo install --locked --quiet --path "$ACTION_PATH/checks" --bin acf --root "$RUNNER_TEMP/acf"
+          cp "$RUNNER_TEMP"/acf/bin/acf* "$bin/"
+        fi
+        echo "$bin" >> "$GITHUB_PATH"
+    - name: acf check
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BASE: ${{ inputs.base || github.base_ref }}
+      run: |
+        set -euo pipefail
+        acf --version
+        if [ -z "$BASE" ]; then
+          acf check
+        elif git rev-parse --verify -q "$BASE" >/dev/null; then
+          acf check --base "$BASE"
+        else
+          acf check --base "origin/$BASE"
+        fi
