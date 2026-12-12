@@ -79,6 +79,19 @@ checks = ["checks/src/slices.rs#sr24"]
 [SR-28]
 checks = ["checks/src/sr4.rs#decision_items", "checks/src/sr4.rs#decisions_changed", "checks/src/sr4.rs#sr4"]
 
+# SL-2 (C-74, C-76): check viết ở bước 7 của lát; tới đó ghi Unknowns.
+[SR-29]
+checks = []
+
+[SR-30]
+checks = []
+
+[SR-31]
+checks = []
+
+[SR-32]
+checks = []
+
 # SL-1 (C-74).
 [SR-25]
 checks = ["checks/src/bin/acf.rs#version_line", "checks/tests/acf_cli.rs#version"]

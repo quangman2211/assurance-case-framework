@@ -78,6 +78,15 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 | SR-26 | `acf init` trong một thư mục chưa có hồ sơ sinh `choices.md`, `problem-space/` (`requirements.md`, `domain-knowledge.md`) và `solution-space/` (`specification.md`, `design.md`) theo README mục Project layout, từ mẫu nằm sẵn trong bản build (không đọc mạng). Các bảng sinh ra không có dòng giữ chỗ (ô trống hay `…`). Nếu đã có một trong các tên đó (tệp hay thư mục, kể cả thư mục rỗng) thì không ghi gì, báo các tên đã có và thoát với mã 1 | PH-12, PH-3, PH-8 | R-7; C-70 | bước 7 |
 | SR-27 | `acf check` chạy trên thư mục hiện tại các luật đọc được từ riêng hồ sơ: SR-6, SR-9, SR-10, SR-13 (link), SR-16, SR-19, SR-20, SR-23, SR-24, với miễn theo Unknowns (C-37). Trên hồ sơ vừa `init` thì xanh, và in số R đã xét; 0 R thì in thêm dòng `no requirements yet`, để xanh không bị hiểu là đạt | PH-12, PH-8 | R-7; C-70 | bước 7 |
 
+### Người lạ dùng, phần 2 (SL-2)
+
+| ID | Framework phải | Phenomena | Trace | Check |
+|---|---|---|---|---|
+| SR-29 | `acf check` đọc `acf.toml` ở gốc dự án nếu có: đường dẫn hồ sơ, bảng SR → check, danh sách tên công khai, các tệp của chủ dự án. Không có `acf.toml` thì dùng mặc định theo README mục Project layout. Có bảng SR → check thì chạy thêm SR-7, SR-12, SR-14, SR-18. `acf.toml` sai cú pháp hay có khoá lạ thì báo dòng nào và thoát với mã 2 | PH-12, PH-8 | R-7; C-70 | bước 7 |
+| SR-30 | `acf guard install <tài khoản chủ dự án>` trong một repo git sinh: tệp CODEOWNERS khoá các tệp của chủ dự án theo `acf.toml`, và một workflow CI gọi Action ở SR-31 cho mọi PR. Lệnh không bật bảo vệ nhánh mà in đúng lệnh chủ dự án phải tự chạy bằng danh tính của mình. Tệp đã có thì không ghi gì, báo tên và thoát với mã 1 | PH-12, PH-3, PH-5, PH-8 | R-7; C-70 | bước 7 |
+| SR-31 | Một GitHub Action, gọi được từ workflow của người dùng bằng `uses: <repo>@<phiên bản>`, chạy `acf check` trên PR; với PR thì chạy thêm phép giữ mục của chủ dự án (SR-4, SR-28) so với nhánh đích. Có đỏ thật thì job thất bại | PH-4, PH-8, PH-10 | R-7; C-70 | bước 7 |
+| SR-32 | Mỗi bản phát hành có sẵn tệp chạy `acf` cho Windows, macOS và Linux trên GitHub Releases; tải về rồi chạy `acf --version` được mà không cần công cụ Rust | PH-12, PH-8 | R-7; C-70 | bước 7 |
+
 ### Argument: S, K ⊢ R
 
 Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy ra được R không. SR đã có check chạy được chưa là việc của Proof 2 (bước 7 và 9).
@@ -89,7 +98,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | R-4 | SR-1, SR-7, SR-8, SR-18 | K-1 | đạt |
 | R-5 | SR-1, SR-12 | K-1 (agent có thể bỏ bước, nên fitness function phải chạy ở CI, không dựa vào agent) | đạt: đã chốt AC-1 tới AC-3 (C-26), SR-12 đòi mỗi đặc tính có fitness function |
 | R-6 | SR-1, SR-16, SR-19 | K-11 (có kho nguồn tra được nguyên văn) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho), KL-10 và KL-15 |
-| R-7 | SR-25, SR-26, SR-27 | K-15 (cài được thẳng từ repo bằng `cargo install --git`) | đạt trong vòng đầu, với giới hạn KL-1, KL-21, KL-22, KL-23. Phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (C-73) |
+| R-7 | SR-25, SR-26, SR-27; SR-29, SR-30, SR-31, SR-32 (SL-2) | K-15 (cài được thẳng từ repo bằng `cargo install --git`); K-16 (Action gọi được từ repo khác qua `action.yml`); K-17 (tệp chạy dựng sẵn cho Windows, macOS là cách phát hành thông thường); K-8 (cổng merge chỉ danh tính quản trị vượt được) | đạt trong vòng đầu, với giới hạn KL-1, KL-21, KL-22, KL-23. SL-2 đang mở: SR-29 tới SR-32 xanh thì gỡ KL-21 tới KL-23. Phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (C-73) |
 | R-8 | SR-1, SR-13 | K-10 (bốn loại nợ đã biết; sách không nói là đủ) | đạt với code mới, với giới hạn KL-6 và KL-11 |
 | R-9 | SR-1, SR-14, SR-15 | K-9 (agent mới không có comment đoán đúng mục đích thì chủ dự án đọc cũng hiểu) | **chưa đạt:** K-9 chưa kiểm |
 | R-1 | R-2 tới R-6, R-8, R-9 là claim con; cộng SR-1, SR-9, SR-10, SR-11, SR-18 | K-5 (chủ dự án không đọc lại, nên mọi tin cậy phải đến từ máy) | **chưa đạt:** phụ thuộc các R con; "tin" là hiện tượng hidden (KL-2) |
@@ -129,7 +138,7 @@ Chủ dự án chốt ở cổng 2 ngày 12/12/2026 (C-74). Lát chỉ đóng kh
 | ID | Slice | Requirements | Competency questions | Order | Status | Trace |
 |---|---|---|---|---|---|---|
 | SL-1 | MVP: người lạ `cargo install` được `acf`, `acf init` sinh hồ sơ thư mục từ mẫu nhúng, `acf check` chạy Proof 1 trên hồ sơ đó | R-7 | | 1 | closed | C-74; C-73; C-76 |
-| SL-2 | `acf.toml` thay chỗ ghi cứng; `acf guard install`; GitHub Action; bản build trên Releases | R-2, R-7 | | 2 | planned | C-74; C-70 |
+| SL-2 | `acf.toml` thay chỗ ghi cứng; `acf guard install`; GitHub Action; bản build trên Releases | R-2, R-7 | | 2 | open | C-74; C-70 |
 | SL-2b | Gói phương pháp: `acf init --method`, `acf method`; gói DDD đầu tiên (bước chia subdomain, cột, luật kiểm) | R-3, R-6 | | 3 | planned | C-74; C-71 |
 | SL-2c | Gói nguồn: giao kèo cắm nguồn (tra, đọc đoạn, kiểm câu) và gói kho cục bộ miễn phí; gói trả phí và bộ não cắm vào cùng giao kèo | R-6 | | 4 | planned | C-77; C-75 |
 | SL-3 | `acf status`, `acf gate`, `acf slice`, `acf new` | R-3 | CQ-1, CQ-5 | 5 | planned | C-74; C-68 |
