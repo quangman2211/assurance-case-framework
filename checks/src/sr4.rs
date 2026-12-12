@@ -22,7 +22,7 @@ pub fn items(path: &str, text: &str) -> BTreeMap<String, String> {
             .map(str::trim)
             .filter(|l| !l.is_empty() && !l.starts_with('#'))
         {
-            out.insert(format!("tên `{l}`"), String::new());
+            out.insert(format!("name `{l}`"), String::new());
         }
         return out;
     }
@@ -125,16 +125,16 @@ pub fn choice_problems(choices: &str, c: &str) -> Vec<String> {
                 "`endTime`",
             ] {
                 if t.cell(r, col).trim().is_empty() {
-                    p.push(format!("{c} thiếu {col}"));
+                    p.push(format!("{c} lacks {col}"));
                 }
             }
             if !t.cell(r, "`agent`").contains("chủ dự án") {
-                p.push(format!("{c}: `agent` không phải chủ dự án"));
+                p.push(format!("{c}: `agent` is not the owner"));
             }
             return p;
         }
     }
-    vec![format!("{c} không có trong choices.md")]
+    vec![format!("{c} is not in choices.md")]
 }
 
 fn git(root: &Path, args: &[&str]) -> Result<String, String> {
@@ -179,7 +179,7 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
     if !changes.is_empty() && cited.is_empty() {
         for c in &changes {
             out.push(f(format!(
-                "{c} đổi mà không commit nào có dòng `Choice: C-n` (D-3)"
+                "{c} changed but no commit has a `Choice: C-n` line (D-3)"
             )));
         }
     }
@@ -196,7 +196,7 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
                 line: 1,
                 level: Level::Mark,
                 msg: format!(
-                    "{id} đổi mà không trỏ về lựa chọn C nào: lời hứa ở cửa đổi thì là ô ④ (C-52)"
+                    "{id} changed without pointing to any C choice: a change to the promise at the door is quadrant ④ (C-52)"
                 ),
             });
         }
@@ -278,7 +278,7 @@ mod tests {
         );
         assert_eq!(
             changed(".github/public-names.txt", "# x\na\n", "a\nb\n"),
-            vec![".github/public-names.txt: tên `b`"]
+            vec![".github/public-names.txt: name `b`"]
         );
     }
 
@@ -288,10 +288,7 @@ mod tests {
                   | C-1 | x | a; b | t | a | chủ dự án | 11/12/2026 |\n| C-2 | y | a | | a | agent | |\n";
         assert!(choice_problems(ch, "C-1").is_empty());
         assert_eq!(choice_problems(ch, "C-2").len(), 3);
-        assert_eq!(
-            choice_problems(ch, "C-9"),
-            vec!["C-9 không có trong choices.md"]
-        );
+        assert_eq!(choice_problems(ch, "C-9"), vec!["C-9 is not in choices.md"]);
     }
 
     const SPEC_A: &str = "| ID | Framework phải | Trace |\n|---|---|---|\n| SR-1 | a | R-1; C-3 |\n| SR-2 | b | R-1 |\n| SR-3 | c | R-2 |\n";

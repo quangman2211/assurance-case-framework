@@ -20,7 +20,7 @@ use proof1::{Dossier, Level};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "Cách dùng: checks proof1 [gốc repo] | checks cold-read <nhật ký .jsonl> [gốc repo] | checks who <SR-n|đường dẫn> [gốc repo] | checks impact <R-n> [gốc repo] | checks sr4 <nhánh gốc> [gốc repo] | checks mutants-args [gốc repo] | checks mutants-report <missed.txt> [gốc repo] | checks corpus doc <code> [root] | checks corpus search '<words>' [root] | checks corpus verify <file#code> '<quote>' [root]";
+const USAGE: &str = "Usage: checks proof1 [root] | checks cold-read <log.jsonl> [root] | checks who <SR-n|path> [root] | checks impact <R-n> [root] | checks sr4 <base branch> [root] | checks mutants-args [root] | checks mutants-report <missed.txt> [root] | checks corpus doc <code> [root] | checks corpus search '<words>' [root] | checks corpus verify <file#code> '<quote>' [root]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -67,7 +67,7 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
     let dossier = match Dossier::load(root) {
         Ok(d) => d,
         Err(e) => {
-            eprintln!("Không đọc được hồ sơ ở {}: {e}", root.display());
+            eprintln!("Cannot read the dossier at {}: {e}", root.display());
             return ExitCode::from(2);
         }
     };
@@ -79,7 +79,7 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
             findings.extend(sources::sr16(&tables, &unknown));
         }
         Err(e) => {
-            eprintln!("SR-16: không đọc được các tệp .md: {e}");
+            eprintln!("SR-16: cannot read the .md files: {e}");
             return ExitCode::from(2);
         }
     }
@@ -91,7 +91,7 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
             findings.extend(corpus::sr23(&dossier, &files));
         }
         Err(e) => {
-            eprintln!("SR-7: không lấy được danh sách tệp từ git: {e}");
+            eprintln!("SR-7: cannot get the file list from git: {e}");
             return ExitCode::from(2);
         }
     }
@@ -102,17 +102,17 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
     findings.sort_by(|a, b| (a.level, &a.file, a.line).cmp(&(b.level, &b.file, b.line)));
     for f in &findings {
         let tag = match f.level {
-            Level::Red => "ĐỎ    ",
-            Level::Exempt => "BÁO   ",
-            Level::Mark => "DẤU   ",
+            Level::Red => "RED   ",
+            Level::Exempt => "NOTE  ",
+            Level::Mark => "MARK  ",
         };
         println!("{tag}{} {}:{}  {}", f.sr, f.file.display(), f.line, f.msg);
     }
     let count = |l| findings.iter().filter(|f| f.level == l).count();
     let red = count(Level::Red);
     println!(
-        "\nProof 1: {} — {red} đỏ, {} chỉ báo (Unknowns, C-37), {} đánh dấu",
-        if red == 0 { "xanh" } else { "đỏ" },
+        "\nProof 1: {} — {red} red, {} notes (Unknowns, C-37), {} marks",
+        if red == 0 { "green" } else { "red" },
         count(Level::Exempt),
         count(Level::Mark)
     );
@@ -151,16 +151,16 @@ fn run_cold_read(transcript: &std::path::Path, root: &std::path::Path) -> ExitCo
         &coldread::repo_files(&root_abs),
     ) {
         Err(e) => {
-            println!("đỏ ({e})");
+            println!("red ({e})");
             ExitCode::FAILURE
         }
         Ok(b) => {
             for x in &b {
-                println!("LỐ {x}");
+                println!("OVERREACH {x}");
             }
             println!(
-                "{} ({} chỗ lố)",
-                if b.is_empty() { "xanh" } else { "đỏ" },
+                "{} ({} overreaches)",
+                if b.is_empty() { "green" } else { "red" },
                 b.len()
             );
             if b.is_empty() {
@@ -176,7 +176,7 @@ fn run_cold_read(transcript: &std::path::Path, root: &std::path::Path) -> ExitCo
 fn run_who(what: &str, root: &std::path::Path) -> ExitCode {
     if what.starts_with("SR-") {
         let Ok(d) = Dossier::load(root) else {
-            eprintln!("Không đọc được hồ sơ ở {}", root.display());
+            eprintln!("Cannot read the dossier at {}", root.display());
             return ExitCode::from(2);
         };
         who::for_sr(&d, what).iter().for_each(|a| println!("{a}"));
@@ -189,12 +189,12 @@ fn run_who(what: &str, root: &std::path::Path) -> ExitCode {
 /// SR-8: liệt kê mọi dòng, check và tệp truy về một R.
 fn run_impact(r: &str, root: &std::path::Path) -> ExitCode {
     let (Ok(d), Ok(files)) = (Dossier::load(root), trace::load_files(root)) else {
-        eprintln!("Không đọc được hồ sơ ở {}", root.display());
+        eprintln!("Cannot read the dossier at {}", root.display());
         return ExitCode::from(2);
     };
     let lines = trace::impact(root, &d, &files, r);
     lines.iter().for_each(|l| println!("{l}"));
-    println!("\n{r}: {} mục truy về", lines.len());
+    println!("\n{r}: {} items trace to it", lines.len());
     ExitCode::SUCCESS
 }
 
@@ -208,16 +208,16 @@ fn run_sr4(base: &str, root: &std::path::Path) -> ExitCode {
         Ok(f) => {
             for x in &f {
                 let tag = if x.level == Level::Red {
-                    "ĐỎ    "
+                    "RED   "
                 } else {
-                    "BÁO   "
+                    "NOTE  "
                 };
                 println!("{tag}{} {}", x.sr, x.msg);
             }
             let red = f.iter().filter(|x| x.level == Level::Red).count();
             println!(
-                "\nSR-4: {} — {red} đỏ, {} báo (SR-21)",
-                if red == 0 { "xanh" } else { "đỏ" },
+                "\nSR-4: {} — {red} red, {} notes (SR-21)",
+                if red == 0 { "green" } else { "red" },
                 f.len() - red
             );
             if red == 0 {
@@ -236,11 +236,11 @@ fn run_mutants_report(missed: &std::path::Path, root: &std::path::Path) -> ExitC
     let toml = std::fs::read_to_string(root.join("checks/mutants.toml")).unwrap_or_default();
     let bad = mutants::unexplained(&missed, &toml);
     for m in &bad {
-        println!("ĐỎ    SR-11 mutant sống chưa giải thích: {m}");
+        println!("RED   SR-11 surviving mutant not explained: {m}");
     }
     println!(
-        "\nSR-11: {} — {} mutant sống chưa giải thích",
-        if bad.is_empty() { "xanh" } else { "đỏ" },
+        "\nSR-11: {} — {} surviving mutants not explained",
+        if bad.is_empty() { "green" } else { "red" },
         bad.len()
     );
     if bad.is_empty() {

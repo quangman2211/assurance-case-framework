@@ -118,7 +118,7 @@ pub fn breaches(
         }
     }
     if calls.is_empty() {
-        return Err("nhật ký không có lần gọi công cụ nào, hoặc sai tệp".into());
+        return Err("the log has no tool calls, or is the wrong file".into());
     }
     let ok = |rel: &str| patterns.iter().any(|p| glob(p, rel));
     let arg = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
@@ -139,10 +139,10 @@ pub fn breaches(
             "Grep" | "Glob" => {
                 let raw = arg(input, "path");
                 let target = relative(if raw.is_empty() { "." } else { &raw }, root)
-                    .unwrap_or("<ngoài repo>".into());
+                    .unwrap_or("<outside the repo>".into());
                 if !ok(&target) {
                     out.push(format!(
-                        "{name} trên '{target}' (tìm rộng hơn danh sách được phép)"
+                        "{name} on '{target}' (searches wider than the allowed list)"
                     ));
                 }
             }
@@ -150,7 +150,7 @@ pub fn breaches(
                 let cmd = arg(input, "command").replace('\\', "/");
                 let d = detours(&cmd);
                 if !d.is_empty() {
-                    out.push(format!("{name}: đọc vòng qua {}", d.join(", ")));
+                    out.push(format!("{name}: reads around via {}", d.join(", ")));
                 }
                 let mut touched: Vec<&String> = files
                     .iter()
@@ -160,11 +160,11 @@ pub fn breaches(
                 touched.dedup();
                 if !touched.is_empty() {
                     let t: Vec<&str> = touched.iter().map(|s| s.as_str()).collect();
-                    out.push(format!("{name}: chạm {}", t.join(", ")));
+                    out.push(format!("{name}: touches {}", t.join(", ")));
                 }
             }
             "Edit" | "Write" | "NotebookEdit" | "MultiEdit" => {
-                out.push(format!("{name}: cold read chỉ được đọc"))
+                out.push(format!("{name}: a cold read may only read"))
             }
             _ => {}
         }
@@ -275,9 +275,9 @@ mod tests {
         assert!(b[0].contains("main.rs"));
         assert!(b[1].contains("'.'"));
         assert!(b[2].contains("log"));
-        assert!(b[3].contains("chạm checks/src/main.rs"));
+        assert!(b[3].contains("touches checks/src/main.rs"));
         assert!(b[4].contains("contents"));
-        assert!(b[5].contains("chỉ được đọc"));
+        assert!(b[5].contains("may only read"));
     }
 
     #[test]

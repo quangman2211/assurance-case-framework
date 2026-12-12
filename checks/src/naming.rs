@@ -131,7 +131,7 @@ pub fn sr14(files: &[(String, Option<String>)], tables: &[Table]) -> Vec<Finding
                     line,
                     level: Level::Red,
                     msg: format!(
-                        "tên công khai `{name}` không có trong Glossary (ubiquitous language)"
+                        "public name `{name}` is not in the Glossary (ubiquitous language)"
                     ),
                 });
             }

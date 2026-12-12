@@ -20,7 +20,7 @@ pub fn for_sr(d: &Dossier, sr: &str) -> Vec<String> {
         .filter(|(t, r)| t.cell(r, "CQ") == "CQ-5" && t.cell(r, "Input").contains(&mark))
         .map(|(t, r)| {
             format!(
-                "{} (căn cứ {}; {})",
+                "{} (grounds {}; {})",
                 t.cell(r, "Expected answer"),
                 t.cell(r, "Căn cứ"),
                 t.cell(r, "ID")
@@ -28,7 +28,7 @@ pub fn for_sr(d: &Dossier, sr: &str) -> Vec<String> {
         })
         .collect();
     if out.is_empty() {
-        out.push("Tự sửa nếu suy ra được từ R, BP, K hay C đã có (ghi mã làm căn cứ); hỏi nếu phải đổi một điều BP-1 liệt kê (C-45)".into());
+        out.push("Fix it yourself if it follows from existing R, BP, K or C rows (cite the code as grounds); ask if it changes anything BP-1 lists (C-45)".into());
     }
     out
 }
@@ -45,7 +45,7 @@ pub fn for_path(root: &Path, path: &str) -> String {
         .any(|l| !l.starts_with('#') && l == top)
     {
         return format!(
-            "Hỏi chủ dự án: `{top}` là tên mới ở gốc repo, chạm BP-1 (tên công khai) (TC-19, C-35)"
+            "Ask the owner: `{top}` is a new name at the repo root, touching BP-1 (public names) (TC-19, C-35)"
         );
     }
     let rules = codeowners::parse(
@@ -53,10 +53,10 @@ pub fn for_path(root: &Path, path: &str) -> String {
     );
     match codeowners::owners_of(&rules, &rel) {
         Some(r) if !r.owners.is_empty() => format!(
-            "Tệp khoá, do {} giữ: agent đề xuất, chủ dự án duyệt ở merge (SR-2). Đổi R, BP, Objective, prefLabel hay đặc tính kiến trúc thì hỏi trước (BP-1, C-45); đổi một lựa chọn thì cần dòng C (SR-4)",
+            "Locked file, held by {}: the agent proposes, the owner approves at merge (SR-2). Changing R, BP, Objective, prefLabel or architecture characteristics means asking first (BP-1, C-45); changing a choice needs a C row (SR-4)",
             r.owners.join(", ")
         ),
-        _ => "Agent tự quyết và tự sửa; ghi căn cứ (C-45, C-46)".into(),
+        _ => "The agent decides and fixes it; record the grounds (C-45, C-46)".into(),
     }
 }
 
@@ -70,14 +70,14 @@ mod tests {
             (".github/public-names.txt", "# x\nchoices.md\nsrc\n"),
             (".github/CODEOWNERS", "/choices.md @chu\n/src/x.rs\n"),
         ]);
-        assert!(for_path(&d, "choices.md").starts_with("Tệp khoá, do @chu"));
-        assert!(for_path(&d, "./src/a.rs").starts_with("Agent tự quyết"));
+        assert!(for_path(&d, "choices.md").starts_with("Locked file, held by @chu"));
+        assert!(for_path(&d, "./src/a.rs").starts_with("The agent decides"));
         assert!(
-            for_path(&d, "src\\x.rs").starts_with("Agent tự quyết"),
+            for_path(&d, "src\\x.rs").starts_with("The agent decides"),
             "luật không người giữ"
         );
         assert!(for_path(&d, "moi/a.md").contains("`moi`"));
-        assert!(for_path(&d, "# x").contains("tên mới"));
+        assert!(for_path(&d, "# x").contains("new name"));
     }
 
     #[test]
@@ -86,7 +86,7 @@ mod tests {
             "dk.md",
             "| ID | CQ | Input | Expected answer | Căn cứ |\n|---|---|---|---|---|\n| TC-18 | CQ-5 | Một tệp (SR-7 đỏ) | Tự sửa | C-6 |\n",
         )]);
-        assert!(for_sr(&d, "SR-7")[0].starts_with("Tự sửa (căn cứ C-6; TC-18)"));
+        assert!(for_sr(&d, "SR-7")[0].starts_with("Tự sửa (grounds C-6; TC-18)"));
         assert!(for_sr(&d, "SR-9")[0].contains("C-45"));
     }
 }

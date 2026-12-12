@@ -132,18 +132,18 @@ pub fn sr16(tables: &[Table], unknown: &BTreeSet<String>) -> Vec<Finding> {
             if r.cells.iter().any(|c| items(c).any(|x| is_tra(&x))) && !has_source(&line_text) {
                 out.push(f(
                     level,
-                    format!("`{key}` ghi \"tra\" mà không có địa chỉ nguồn kiểm được (BP-4)"),
+                    format!("`{key}` says \"looked up\" without a checkable source address (BP-4)"),
                 ));
             }
             if r.cells
                 .iter()
                 .any(|c| items(c).any(|x| x == "chưa tra" || x == "not looked up"))
             {
-                out.push(f(Level::Mark, format!("`{key}` chưa tra")));
+                out.push(f(Level::Mark, format!("`{key}` not looked up yet")));
                 if !in_unknowns {
                     out.push(f(
                         Level::Red,
-                        format!("`{key}` ghi \"chưa tra\" mà không có ở cột Codes của Unknowns"),
+                        format!("`{key}` says \"not looked up\" but is not in the Codes column of Unknowns"),
                     ));
                 }
             }

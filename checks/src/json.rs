@@ -35,7 +35,7 @@ pub fn parse(text: &str) -> Result<Value, String> {
     let v = p.value()?;
     p.ws();
     if p.i != p.s.len() {
-        return Err(format!("thừa ký tự ở vị trí {}", p.i));
+        return Err(format!("trailing characters at position {}", p.i));
     }
     Ok(v)
 }
@@ -57,14 +57,14 @@ impl Parser<'_> {
             self.i += lit.len();
             Ok(())
         } else {
-            Err(format!("cần `{lit}` ở vị trí {}", self.i))
+            Err(format!("expected `{lit}` at position {}", self.i))
         }
     }
 
     fn value(&mut self) -> Result<Value, String> {
         self.ws();
         match self.s.get(self.i) {
-            None => Err("hết dữ liệu".into()),
+            None => Err("unexpected end of data".into()),
             Some(b'n') => self.eat("null").map(|_| Value::Null),
             Some(b't') => self.eat("true").map(|_| Value::Bool(true)),
             Some(b'f') => self.eat("false").map(|_| Value::Bool(false)),
@@ -86,7 +86,7 @@ impl Parser<'_> {
                             self.i += 1;
                             return Ok(Value::Arr(v));
                         }
-                        _ => return Err(format!("mảng hỏng ở vị trí {}", self.i)),
+                        _ => return Err(format!("broken array at position {}", self.i)),
                     }
                 }
             }
@@ -111,7 +111,7 @@ impl Parser<'_> {
                             self.i += 1;
                             return Ok(Value::Obj(kv));
                         }
-                        _ => return Err(format!("đối tượng hỏng ở vị trí {}", self.i)),
+                        _ => return Err(format!("broken object at position {}", self.i)),
                     }
                 }
             }
@@ -133,11 +133,11 @@ impl Parser<'_> {
             .ok()
             .and_then(|t| t.parse().ok())
             .map(Value::Num)
-            .ok_or_else(|| format!("số hỏng ở vị trí {start}"))
+            .ok_or_else(|| format!("broken number at position {start}"))
     }
 
     fn hex4(&mut self) -> Result<u32, String> {
-        let h = self.s.get(self.i..self.i + 4).ok_or("thiếu \\u")?;
+        let h = self.s.get(self.i..self.i + 4).ok_or("missing \\u")?;
         self.i += 4;
         u32::from_str_radix(std::str::from_utf8(h).map_err(|e| e.to_string())?, 16)
             .map_err(|e| e.to_string())
@@ -147,12 +147,12 @@ impl Parser<'_> {
         self.eat("\"")?;
         let mut out: Vec<u8> = Vec::new();
         loop {
-            let c = *self.s.get(self.i).ok_or("chuỗi không đóng")?;
+            let c = *self.s.get(self.i).ok_or("unterminated string")?;
             self.i += 1;
             match c {
                 b'"' => return String::from_utf8(out).map_err(|e| e.to_string()),
                 b'\\' => {
-                    let e = *self.s.get(self.i).ok_or("chuỗi không đóng")?;
+                    let e = *self.s.get(self.i).ok_or("unterminated string")?;
                     self.i += 1;
                     let ch = match e {
                         b'"' => '"',
@@ -175,7 +175,7 @@ impl Parser<'_> {
                             }
                             char::from_u32(u).unwrap_or('\u{FFFD}')
                         }
-                        _ => return Err(format!("thoát chuỗi lạ ở vị trí {}", self.i)),
+                        _ => return Err(format!("unknown string escape at position {}", self.i)),
                     };
                     let mut buf = [0u8; 4];
                     out.extend_from_slice(ch.encode_utf8(&mut buf).as_bytes());
