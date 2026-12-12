@@ -28,6 +28,7 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 | SR-2 | Từ chối merge một thay đổi chạm mục được bảo vệ, nếu thay đổi đó chưa được duyệt từ danh tính của chủ dự án. Duyệt từ danh tính khác (kể cả danh tính agent) không được tính | PH-4, PH-5, PH-10 | R-2, R-3; C-7, C-8 | bước 7 |
 | SR-3 | Cảnh báo agent ngay khi nó ghi vào mục được bảo vệ, trước khi tệp đổi: nêu tệp đó cần chủ dự án duyệt ở merge. Không chặn | PH-3, PH-8 | R-2; C-7, C-29 | bước 7 |
 | SR-4 | Báo đỏ khi một thay đổi đổi một mục được bảo vệ (định nghĩa ở trên), trừ Assessment (C-42) và lớp giữ của `checks/` (C-41) là những mục agent đề xuất, chủ dự án chỉ duyệt ở merge, mà không trỏ về một dòng trong `choices.md` có `actionOption`, Tradeoffs, `Recommendation` (ghi "không khuyên" thì phải kèm lý do), `agent` là chủ dự án và `endTime` | PH-2, PH-4, PH-8 | R-3; BP-2; C-5, C-34 | bước 7 |
+| SR-28 | Báo đỏ khi một thay đổi đổi loại của một subdomain, thêm hay bỏ một lát, hay đổi thứ tự lát, mà không commit nào có dòng `Choice: C-n` trỏ về một dòng đầy đủ trong `choices.md`. Đổi tên, lý do hay trạng thái của lát không tính | PH-3, PH-8 | R-3; C-79 | bước 7 |
 | SR-5 | Với một vi phạm do check báo (mã SR, đường dẫn), trả lời tất định; với một điều cần quyết viết bằng câu tự do, trả lời qua adapter agent và chỉ báo (C-30). Trả lời được: ai được quyết, và agent tự sửa được hay phải hỏi chủ dự án; nếu phải hỏi thì nêu mục được bảo vệ bị chạm | PH-7, PH-8 | R-3; BP-3; CQ-1, CQ-5; C-33 | bước 7 |
 | SR-17 | Báo đỏ khi tập tên tệp và thư mục ở gốc repo sau thay đổi khác danh sách trong `.github/public-names.txt` (thêm, đổi tên hay xoá đều tính; sửa danh sách trong cùng thay đổi thì khớp) (tệp thuộc `.github/`, nên chỉ đổi được khi chủ dự án duyệt) | PH-3, PH-4, PH-8 | R-2; BP-1; C-33, C-35 | bước 7 |
 
@@ -84,7 +85,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | Requirement | System requirements | Domain knowledge | Tình trạng |
 |---|---|---|---|
 | R-2 | SR-1, SR-2, SR-17; SR-3 phụ | K-1 (agent có thể bỏ bước, nên cần cổng ở merge); K-7 (chặn lúc ghi bỏ qua được, nên SR-3 chỉ cảnh báo, C-29); K-2, K-8 (agent không có danh tính chủ dự án thì không tự duyệt được, cũng không vượt được cổng) | đạt: K-2 đúng; K-8 đúng cả phần đẩy thẳng lẫn phần duyệt CODEOWNERS (PR #8 bị từ chối, đo 11/12/2026); agent chạy bằng bot `quangman-agent` (C-21). Giới hạn KL-8, KL-9, KL-12, KL-18 |
-| R-3 | SR-2, SR-4, SR-5, SR-6, SR-19, SR-20, SR-21, SR-22, SR-23, SR-24 | K-4 (agent liệt kê được đánh đổi dù không chọn đúng được; SR-4 bắt cột Tradeoffs, C-34) | đạt, nếu K-6 coi là giới hạn (KL-5) |
+| R-3 | SR-2, SR-4, SR-5, SR-6, SR-19, SR-20, SR-21, SR-22, SR-23, SR-24, SR-28 | K-4 (agent liệt kê được đánh đổi dù không chọn đúng được; SR-4 bắt cột Tradeoffs, C-34) | đạt, nếu K-6 coi là giới hạn (KL-5) |
 | R-4 | SR-1, SR-7, SR-8, SR-18 | K-1 | đạt |
 | R-5 | SR-1, SR-12 | K-1 (agent có thể bỏ bước, nên fitness function phải chạy ở CI, không dựa vào agent) | đạt: đã chốt AC-1 tới AC-3 (C-26), SR-12 đòi mỗi đặc tính có fitness function |
 | R-6 | SR-1, SR-16, SR-19 | K-11 (có kho nguồn tra được nguyên văn) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho), KL-10 và KL-15 |
