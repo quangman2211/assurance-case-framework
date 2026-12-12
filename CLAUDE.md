@@ -87,8 +87,11 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
 
 Chủ dự án quyết:
 - Đưa Problem Frames và ADD vào mẫu: agent đã tra, kết quả ở nháp mục 5.
+- Đổi prefLabel "Business" thành "business domain" hay giữ (Unknowns).
 
 Agent làm (đã chốt, C-52, C-53, C-64 tới C-67):
 - ~~Đổi mẫu và thêm check theo nháp mục 7.5~~: xong 12/12/2026. Còn: `kiem_doan` chưa chạy được ở CI vì cần bộ não.
 - Project corpus (C-65): ~~lệnh tra, đọc dòng theo mã, kiểm câu trích; liên kết SR → hàm~~ xong (SR-22, `checks corpus`); ~~check CI kiểm câu dẫn lời chủ dự án~~ xong (SR-23).
 - ~~Chuyển phần nhiều người dùng sang tiếng Anh (C-67): README, `templates/`, `vocabulary.md`, `examples/`, hình, thông báo của check~~: xong 12/12/2026 (PR #36 tới #43). Check nhận dấu cả hai thứ tiếng (D-17); dấu đọc từ hồ sơ tiếng Việt ("Tình trạng", "chưa đạt"…) giữ nguyên.
+- Pipeline có cổng (C-68) và vertical slice (C-69), mỗi việc một PR: README mục Lifecycle viết lại theo ba cổng, kèm hình; mẫu (cột xác nhận ở cổng, mục Slices trong Specification, Decisions chạm đánh đổi có Trace C-n); `vocabulary.md` (gate, slice plan, story map, architecture quantum, có nguồn đã tra); check giữ thứ tự cổng, lát, và D chạm đánh đổi cần C-n; hồ sơ dogfood đi qua cổng 1 và 2.
+- CLI `acf` (C-70), mỗi bước một PR: `acf.toml` thay chỗ ghi cứng (chạm guard, chờ duyệt); nhúng mẫu, `acf init`; gộp lệnh kiểm thành `acf check`, thêm `status`, `gate`, `slice`, `new`; GitHub Action và bản phát hành; README mục cài đặt.
