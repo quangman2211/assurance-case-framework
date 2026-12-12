@@ -26,7 +26,8 @@ Codes (G, R, K…) stay the same in every language.
 | equivalent mutant | | none | mutant tương đương | A mutant that changes the code without changing behavior, so no test can kill it | `isbn-9780128151228` section 112; Aniche, `isbn-9781633439931` section 98 |
 | re-verification | | none | kiểm lại | Checking a K again when the world changes, so the assurance case stays valid | DEOS, `isbn-9781498736282` section 30; the name is coined |
 | testing in production | | none | kiểm khi chạy thật | Testing across three stages: deploy, release, post release | Sridharan, `isbn-9781492033431` section 12 |
-| vertical slice | | none | lát | A piece of work cut vertically from requirement to code, producing exactly one assurance case | *Being Agile*, `isbn-9780133375640` section 115; *Agile Guide to Business Analysis*, `isbn-9780134191164` section 96 |
+| vertical slice | SL | none | lát | A piece of work cut vertically from requirement to code, producing exactly one assurance case | *Being Agile*, `isbn-9780133375640` section 115; *Agile Guide to Business Analysis*, `isbn-9780134191164` section 96 |
+| story map | | none | bản đồ story | A chart that lays the R along the business flow and shows the order slices are built in; the agent proposes slices from it at gate 2 | Patton, via *The Agile Guide to Business Analysis and Planning*, `isbn-9780134191164` section 404 |
 | Proof 1 | | none | chứng minh 1 | Checks S, K ⊢ R: the promise at the door plus the laws of the environment are enough for R to hold | coined; the relation "Env, Spec ⊨ Req" after Jackson, `isbn-9780128019573` section 40 |
 | Proof 2 | | none | chứng minh 2 | Checks that the code satisfies S: the checks in `checks/` run green | coined |
 | check | | none | phép kiểm | A test the machine can run, giving pass or fail | coined; name of the `checks/` folder |
@@ -72,6 +73,7 @@ Codes (G, R, K…) stay the same in every language.
 | Specification | S | none | lời hứa ở cửa | What the software takes and gives; uses only phenomena the software sees | Zave and Jackson 1997 |
 | system requirement | SR | none | yêu cầu hệ thống | One row of the Specification | Sommerville, via Laplante `isbn-9781000593815` section 23 |
 | known limitation | KL | none | giới hạn đã biết | Something the solution does not promise, known in advance | coined |
+| architecture quantum | | none | lượng tử kiến trúc | "An architecture quantum establishes the scope for a set of architectural characteristics": an independently deployable part. Settled by the owner at gate 2 when it trades cost or operations | *Fundamentals of Software Architecture 2nd*, `isbn-9781098175504` section 55 |
 | Design | | none | thiết kế, bên trong máy | How it works inside the machine | Sommerville (design specification) |
 | architecture characteristic | AC | none | đặc tính kiến trúc | Something the software must have besides business function, with a threshold | *Fundamentals of Software Architecture 2nd*, `isbn-9781098175504` section 37, 43 |
 | fitness function | | none | phép đo đặc tính | A check that tells how close the design is to an architectural goal | `isbn-9781492097532` section 20; `isbn-9781098112226` section 26 |
@@ -125,6 +127,16 @@ Codes (G, R, K…) stay the same in every language.
 | 9 | Proof 2 | Phép kiểm chạy xanh |
 
 All step names are coined, except "Specification". "Cold read" and "Red checks" are not looked up yet.
+
+The steps run in two tiers with three gates (C-68): steps 1–3 once per product, steps 4–9 once per slice.
+
+| Gate | prefLabel | altLabel (vi) | Source |
+|---|---|---|---|
+| 1 | Gate 1: the problem | Cổng 1: chốt bài toán | coined |
+| 2 | Gate 2: the plan | Cổng 2: chốt kế hoạch | coined |
+| 3 | Gate 3: end of slice | Cổng 3: kết thúc lát | coined |
+
+"gated pipeline" (pipeline có cổng) is coined: the agent prepares, the owner settles everything waiting at a gate in one set of A/B questions.
 
 ## Draft terms
 

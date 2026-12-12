@@ -41,9 +41,22 @@ What this solution does not promise, known in advance. An R that cannot be prove
 |---|---|---|---|
 | KL-1 | | CQ-…, O-… | owner chose / later |
 
+## 3. Slices
+
+Which R ship in which vertical slice, and in what order. A slice is a promise visible at the door: it says which R are delivered this time, not how the inside works. The agent proposes slices from a story map; the owner settles them at **gate 2** (C-68, C-69). Method: README, Gates and slices.
+
+- The first slice is the thinnest one that runs end to end: one R and a few CQ.
+- A slice may hold only R confirmed at gate 1.
+- A slice must close its own argument: every K its R need exists (looked up or measured) in this slice or an earlier one.
+- Status: planned, open, closed. A slice closes only when Proof 1 and Proof 2 are green on its own R; then the owner decides at gate 3.
+
+| ID | Slice | Requirements | Competency questions | Order | Status | Trace |
+|---|---|---|---|---|---|---|
+| SL-1 | | R-… | CQ-… | 1 | planned | C-… |
+
 # Design: inside the machine
 
-## 3. Architecture characteristics
+## 4. Architecture characteristics
 
 Qualities to keep, each with a threshold and a measurement the machine can run. Characteristics the customer sees at the door (correctness, response time) are written as SRs in the Specification; here go the internal ones (easy to change, easy to replace, which machines it runs on). Terms: architecture characteristic; the measurement is a fitness function.
 
@@ -51,7 +64,7 @@ Qualities to keep, each with a threshold and a measurement the machine can run. 
 |---|---|---|---|---|
 | AC-1 | | | O-…, AS-… | `checks/…` |
 
-## 4. Bounded contexts
+## 5. Bounded contexts
 
 Model boundaries. Split off a new context when a term takes on a different meaning. Terms: DDD (solution space).
 
@@ -67,17 +80,19 @@ Terms follow SKOS. Unlike the Glossary in the problem space, this is the meaning
 |---|---|---|---|---|
 | | | | | |
 
-## 5. Decisions
+## 6. Decisions
 
 Architecture and technology decisions. Each decision records the options considered. Terms: ADR.
 
 These are public choices (quadrant ②, C-52): the agent decides on its own, but the options and their trade-offs must have a source in the reference corpus (C-54, C-66). The Sources for options column records passage addresses (`isbn-…` section N). If no source can be found, the choice is private: turn it into a ④ row under Unknowns and ask the owner.
 
+A decision that trades one architecture characteristic against another (for example the architecture quantum: how many independently deployable parts, trading cost and operations against independent scaling) is the owner's at gate 2. Its Trace must hold the C row that settled it, not only a source.
+
 | ID | Context | Options | Sources for options | Decision | Trace | Consequences |
 |---|---|---|---|---|---|---|
 | D-1 | | A; B | | | | |
 
-## 6. Design constraints
+## 7. Design constraints
 
 Places where the how must be stated. Each row needs a rationale. Terms: INCOSE (implementation requirement treated as constraint).
 
@@ -94,5 +109,7 @@ Places where the how must be stated. Each row needs a rationale. Terms: INCOSE (
 - SRs may only use PH of type "environment-controlled, shared" or "machine-controlled".
 - Every SR and AC must have a check that exists in `checks/`.
 - A row whose Trace is "agent chose" is red.
+- A slice may hold only R that have "Confirmed by"; its Trace must be a C row (gate 2).
+- A closed slice must be green on its own R in Proof 1 and Proof 2.
 - The Specification may not mention names from the Design (BC and D codes, technologies). The Design may point to the Specification.
 - When the Specification changes, the whole S, K ⊢ R table is rerun; when only the Design changes, only the checks in `checks/` are rerun.
