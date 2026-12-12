@@ -112,7 +112,7 @@ CQ-3 trả mọi mã problem space trong Rationale, và các dòng C mà nó đi
 
 ## 5. Subdomains
 
-Chưa làm. Làm sau khi R được xác nhận ở bước 3.
+Agent đã đề xuất loại subdomain, chờ chủ dự án chốt ở cổng 1 (`drafts/gates-dogfood.md`).
 
 ## 6. Unknowns
 
@@ -123,3 +123,4 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 |  | Sự thật riêng của chính dự án này (ô ③) chưa lộ ra: thời gian, ngân sách (phần đã biết ở K-13, K-14; C-63) | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án nhận xét vài module; agent tra |
 | Business | Đổi prefLabel "Business" thành "business domain" (tên chuẩn của DDD, đã tra: `vocabulary.md`) hay giữ | ④ | đổi prefLabel (BP-1) | chủ dự án |
+| R-7 | Phạm vi vòng đầu: C-70 đưa framework thành CLI cho người dùng, nhưng C-62 giữ R-7 (người lạ dùng) ngoài vòng đầu. Đưa một phần R-7 vào, giữ ngoài, hay hoãn CLI | ④ | chạm Scope (BP-1); hai dòng C vướng nhau | chủ dự án, ở cổng 1 (`drafts/gates-dogfood.md`) |
