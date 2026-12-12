@@ -231,6 +231,10 @@ pub fn sr6(d: &Dossier) -> Vec<Finding> {
 /// Một dòng Argument: bảng, dòng, các SR và các K nó dùng.
 type ArgumentRow<'a> = (&'a Table, &'a Row, BTreeSet<String>, BTreeSet<String>);
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "nợ có trước D-14 (KL-6: không hứa xoá nợ cũ)"
+)]
 pub fn sr9(d: &Dossier) -> Vec<Finding> {
     let unknown = d.unknown_codes();
     let defined = d.defined();
