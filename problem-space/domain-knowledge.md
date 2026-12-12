@@ -118,7 +118,7 @@ Agent đã đề xuất loại subdomain, chờ chủ dự án chốt ở cổng
 
 | Codes | Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |
 |---|---|---|---|---|
-| R-1, G-1, G-2, G-3, G-4, G-5 | Objective: đo G-1 tới G-5 bằng gì, mức nào, hạn nào | ④ | chạm Objective | chủ dự án chọn; agent đưa phương án kèm nguồn trước (C-61) |
+| R-1, G-1, G-2, G-3, G-4, G-5 | Objective: đo G-1 tới G-5 bằng gì, mức nào, hạn nào | ④ | chạm Objective | chủ dự án chọn; agent đã đưa phương án kèm nguồn ngày 12/12/2026 (`drafts/objectives.md`, C-61) |
 | R-8, SR-13 | R-8: tài liệu lỗi thời mà không qua link (câu chữ cũ, không trỏ tới gì máy kiểm được). Link gãy đã có luật (D-18); code, design, test debt đã có luật (D-12, D-14) | ② | luật nợ có nguồn trong ngành; chạm đánh đổi thì thành ④ | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
 |  | Sự thật riêng của chính dự án này (ô ③) chưa lộ ra: thời gian, ngân sách (phần đã biết ở K-13, K-14; C-63) | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án nhận xét vài module; agent tra |
