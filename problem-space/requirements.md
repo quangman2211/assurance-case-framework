@@ -76,7 +76,7 @@ Nhãn chính theo BP-5. "chưa tra" nghĩa là chưa tìm được bộ từ v�
 | Strategy (GSN) | lập luận; S, K ⊢ R | Cách suy ra một Goal từ các Goal con và bằng chứng | | GSN, như trên |
 | Solution (GSN) | bằng chứng; evidence | Bằng chứng, ví dụ kết quả kiểm | phép kiểm xanh | GSN, như trên |
 | domain knowledge | K; quy luật môi trường; Context, Assumption (GSN) | Điều luôn đúng về môi trường, kể cả hành vi người và agent | K-1 | Zave và Jackson 1997 (`isbn-9781000593815` mục 45) |
-| owner | chủ dự án | Người duy nhất được đổi những điều ở BP-1 | | chưa tra |
+| owner | chủ dự án | Người duy nhất được đổi những điều ở BP-1 | | coined; ≠ product owner (Scrum): product owner xếp ưu tiên backlog, không đặt mục tiêu (Robertson, *Mastering the Requirements Process 4th*, `isbn-9780137969647` mục 70, tra 12/12/2026) |
 | choice | lựa chọn; `schema:ChooseAction` | Một lần chủ dự án chọn giữa các phương án | C-1 | https://schema.org/ChooseAction: "The act of expressing a preference from a set of options or a large or unbounded set of choices/options."; tra 11/12/2026 |
 | recommendation | lời khuyên; `schema:Recommendation` | Đề xuất của agent về phương án nên chọn; không phải lựa chọn | | https://schema.org/Recommendation: "Recommendation is a type of Review that suggests or proposes something as the best option or best course of action."; tra 11/12/2026 |
 | design constraint | ràng buộc thiết kế | Ý giải pháp đưa vào như một yêu cầu; nên kèm lý do | C-7 | Wiegers, `oreilly-0735622671` mục 126; INCOSE `isbn-9781394152742` mục 104 |
