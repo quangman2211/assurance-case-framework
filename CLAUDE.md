@@ -88,6 +88,6 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
 Chủ dự án quyết:
 - Đưa Problem Frames và ADD vào mẫu: agent đã tra, kết quả ở nháp mục 5.
 
-Agent làm (đã chốt, C-52, C-53):
+Agent làm (đã chốt, C-52, C-53, C-64):
 - ~~Đổi mẫu và thêm check theo nháp mục 7.5~~: xong 12/12/2026. Còn: `kiem_doan` chưa chạy được ở CI vì cần bộ não.
-- Nạp hồ sơ bối cảnh vào bộ não thành kho riêng: làm ở repo bộ não.
+- Dựng bộ não hồ sơ tách khỏi bộ não sách (C-64), rồi nạp hồ sơ bối cảnh vào: làm ở repo bộ não.
