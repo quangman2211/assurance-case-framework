@@ -37,7 +37,7 @@ Tệp này không tả tình hình, vì câu tả tình hình cũ đi mà không
 | `vocabulary.md` | Thuật ngữ chuẩn: prefLabel tiếng Anh (ưu tiên schema.org), altLabel tiếng Việt, nguồn |
 | `templates/problem-space.md` | Template problem space: Ends, Business Policy, Influencer, Assessment, R, K, PH, Glossary (SKOS), Unknowns |
 | `templates/solution-space.md` | Specification (SR, Argument S, K ⊢ R, known limitations) và Design (architecture characteristics, bounded contexts, decisions, design constraints) |
-| `examples/bo-nao/` | Ví dụ áp dụng framework cho bộ não: problem space và solution space (viết ngược từ code đã có, 12/12/2026) |
+| `examples/bo-nao/` | Ví dụ áp dụng framework cho bộ não: problem space (viết lại từ lần thử 11/12/2026) và solution space (viết ngược từ code đã có, 12/12/2026) |
 | `figures/*.svg` | Hình |
 | `drafts/` | Phân tích chưa chốt. Phần nào chốt thì chuyển vào README hoặc mẫu, rồi xoá khỏi nháp |
 | `sources.md` | Bản gốc đã đọc và những chỗ đã sửa sau khi đọc |
@@ -84,8 +84,8 @@ Tệp này không tả tình hình, vì câu tả tình hình cũ đi mà không
   - Viết tệp SVG bằng Python, màu ghi rõ, nền trắng.
   - Render bằng Edge headless ra PNG trong scratchpad rồi xem lại trước khi báo xong.
   - Lệnh render: `msedge --headless=new --screenshot=<png> --window-size=W,H file:///<svg>`.
-- **Nguồn:** dẫn địa chỉ trong bộ não (`isbn-…` mục N). Điều gì viết từ trí nhớ, chưa tra, thì ghi rõ là chưa tra. Bản gốc nằm ở `../cbok/framework-templates/ban-goc/` và **không đưa vào repo** vì bản quyền.
-- **Xong một việc thì agent tự commit (bằng bot) và mở PR, không hỏi (C-46).** PR không chạm tệp khoá: agent tự merge khi ba check bắt buộc xanh. PR chạm tệp khoá (CODEOWNERS): chờ chủ dự án duyệt rồi mới merge. Tải tài liệu về phải xin phép trước.
+- **Nguồn:** dẫn địa chỉ trong bộ não (`isbn-…` mục N). Điều gì viết từ trí nhớ, chưa tra, thì ghi rõ là chưa tra. Bản gốc nằm ở `../cbok/framework-mau/ban-goc/` và **không đưa vào repo** vì bản quyền.
+- **Xong một việc thì agent tự commit (bằng bot) và mở PR, không hỏi (C-46).** PR không chạm tệp khoá: agent tự merge khi mọi check bắt buộc (`.github/branch-protection.json`) xanh. PR chạm tệp khoá (CODEOWNERS): chờ chủ dự án duyệt rồi mới merge. Tải tài liệu về phải xin phép trước.
 
 ## Việc còn mở
 
