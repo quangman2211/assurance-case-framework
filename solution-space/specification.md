@@ -63,6 +63,7 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 | SR-13 | Báo đỏ khi một thay đổi thêm vi phạm mới thuộc một trong bốn loại nợ: code debt, design debt (kể cả anti-pattern đã biết), test debt, documentation debt | PH-3, PH-8 | R-8; C-16 | bước 7 |
 | SR-14 | Báo đỏ khi tên công khai trong code (kiểu, module, hàm công khai; tên bên trong là việc agent, C-33) không có trong ubiquitous language (Glossary của `problem-space/requirements.md`, tệp khoá), hoặc khi comment nói code làm gì thay vì vì sao. Phần tên là tất định, chặn; phần comment qua adapter agent, chỉ báo (C-30) | PH-3, PH-8 | R-9; C-17, C-33 | bước 7 |
 | SR-15 | Cold read: cho một phiên agent mới (C-32) đọc mỗi module đã bỏ comment, đoán mục đích; báo đỏ khi lời đoán không khớp SR mà module truy về, hoặc khi phiên đó đọc ngoài danh sách được phép (C-27). Đỏ này chỉ báo, không chặn merge (C-30) | PH-8 | R-9; C-17, C-27, C-30, C-32 | bước 7 |
+| SR-33 | Cold read tài liệu: cho một phiên agent mới (C-32) đọc README.md và CLAUDE.md, đối chiếu mỗi câu khẳng định về repo (tệp, lệnh, check, mã, số đếm, cái đã có hay chưa có) với tệp thật, và báo đỏ mỗi câu đã sai. Lời giao và danh sách tệp cố định. Đỏ này chỉ báo, không chặn merge (C-30) | PH-8 | R-8; C-15, C-30, C-32, C-84 | bước 7 |
 
 ### Nguồn
 
@@ -99,7 +100,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | R-5 | SR-1, SR-12 | K-1 (agent có thể bỏ bước, nên fitness function phải chạy ở CI, không dựa vào agent) | đạt: đã chốt AC-1 tới AC-3 (C-26), SR-12 đòi mỗi đặc tính có fitness function |
 | R-6 | SR-1, SR-16, SR-19 | K-11 (có kho nguồn tra được nguyên văn) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho), KL-10 và KL-15 |
 | R-7 | SR-25, SR-26, SR-27; SR-29, SR-30, SR-31, SR-32 (SL-2) | K-15 (cài được thẳng từ repo bằng `cargo install --git`); K-16 (Action gọi được từ repo khác qua `action.yml`); K-17 (tệp chạy dựng sẵn cho Windows, macOS là cách phát hành thông thường); K-8 (cổng merge chỉ danh tính quản trị vượt được) | đạt trong vòng đầu, với giới hạn KL-1, KL-21, KL-22, KL-23. SL-2 đang mở: SR-29, SR-30, SR-31, SR-32 xanh thì gỡ KL-21, KL-23 và phần cổng merge của KL-22; Proof 2 trên repo người lạ vẫn là KL-22, cổng của người lạ có giới hạn KL-24, KL-25. Phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (C-73) |
-| R-8 | SR-1, SR-13 | K-10 (bốn loại nợ đã biết; sách không nói là đủ) | đạt với code mới, với giới hạn KL-6 và KL-11 |
+| R-8 | SR-1, SR-13, SR-33 | K-10 (bốn loại nợ đã biết; sách không nói là đủ) | đạt với code mới, với giới hạn KL-6, KL-11 và KL-26 |
 | R-9 | SR-1, SR-14, SR-15 | K-9 (agent mới không có comment đoán đúng mục đích thì chủ dự án đọc cũng hiểu) | **chưa đạt:** K-9 chưa kiểm |
 | R-1 | R-2 tới R-6, R-8, R-9 là claim con; cộng SR-1, SR-9, SR-10, SR-11, SR-18 | K-5 (chủ dự án không đọc lại, nên mọi tin cậy phải đến từ máy) | **chưa đạt:** phụ thuộc các R con; "tin" là hiện tượng hidden (KL-2) |
 
@@ -131,6 +132,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | KL-23 | `acf check` của SL-1 chưa chạy các luật cần cấu hình của repo: SR-7 (truy gốc theo tệp), SR-12 và SR-18 (bảng SR → check), SR-14 (tên trong code). Chúng cần `acf.toml` | R-4, R-5, R-9, R-7 | C-74 (SL-2) |
 | KL-24 | Cổng merge của người lạ chỉ giữ quyền chủ dự án khi agent chạy bằng danh tính riêng (K-2), người lạ đã tự chạy lệnh bật bảo vệ, và repo không phải repo private trên gói miễn phí (K-8, bị từ chối 403). Thiếu một trong ba thì R-2 với người lạ không đạt | R-2, R-7 | C-83; K-2; K-8 |
 | KL-25 | Việc lệnh bật bảo vệ nhánh thật sự bật được cổng, và job đỏ thật sự chặn merge, không kiểm được trong CI: cần quyền quản trị trên một repo GitHub (như KL-18). Check chỉ so chuỗi lệnh in ra với các trường của SR-30 | R-2, R-7 | KL-18; cold read SL-2 |
+| KL-26 | Tài liệu lỗi thời không qua link: phần chặn merge (D-23) chỉ bắt nhãn trạng thái ở tiêu đề hay nhãn in đậm. Câu sai viết kiểu khác chỉ SR-33 bắt; SR-33 không tất định, chỉ báo, và chỉ đọc README.md, CLAUDE.md | R-8 | C-84; C-15 |
 | KL-12 | SR-3 chỉ thấy lần ghi qua công cụ ghi tệp của agent; ghi qua lệnh shell (`sed`, `echo >`) thì không được cảnh báo. Cổng merge vẫn bắt | R-2 | K-7; cold read 2 (B6) |
 
 ## 3. Slices

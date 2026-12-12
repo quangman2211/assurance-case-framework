@@ -18,12 +18,16 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
 - **Lõi:** assurance case của mỗi lát, cùng quy tắc chỉ chủ dự án được đổi claim. Phần còn lại là khung, hoặc là phần thay được. Xem `drafts/positioning-and-core.md` mục 3.
 - **Lịch sử:** repo tách ra từ `../cong-thuc-phan-mem` (framework cũ). Bản nháp đầu tiên ở `../cbok/framework-mau`.
 
-## Trạng thái (11/12/2026)
+## Xem tình hình ở đâu
 
-- Repo private `quangman2211/assurance-case-framework`, commit đầu `64a4539` trên `master`. Worktree `dogfood` (nhánh `worktree-dogfood`) dùng framework để build chính nó.
-- Có mẫu cho problem space và solution space, và ví dụ problem space của bộ não.
-- Bộ kiểm `checks/` (Rust) chạy ở CI: Proof 1, giữ R-2, SR-4, SR-7, SR-12, SR-16, SR-18, SR-19, SR-20, SR-21, nợ code, mutation testing. Bảng SR → check ở `checks/sr-map.toml`.
-- `drafts/positioning-and-core.md` : định vị, lõi và ghép 4 ô đã chốt (C-50 tới C-54, đã chuyển vào README). Còn ở nháp: chín bước, cách thiết kế cắm vào, và kế hoạch đổi mẫu và check theo 4 ô (mục 7.5).
+Tệp này không tả tình hình, vì câu tả tình hình cũ đi mà không check nào đỏ (C-84, D-23). Xem ở chỗ máy giữ:
+
+- Repo `quangman2211/assurance-case-framework`, nhánh chính `master`. Worktree `dogfood` (nhánh `worktree-dogfood`) dùng framework để build chính nó.
+- SR nào đã có check: [checks/sr-map.toml](checks/sr-map.toml). SR có `checks = []` là chưa có.
+- Lát nào đang mở: bảng Slices trong [solution-space/specification.md](solution-space/specification.md).
+- Điều còn chờ trả lời: bảng Unknowns trong [problem-space/domain-knowledge.md](problem-space/domain-knowledge.md). Lựa chọn đã chốt: [choices.md](choices.md).
+- Phần chưa chốt: [drafts/](drafts/). Phần nào chốt thì chuyển đi rồi xoá khỏi nháp.
+- Câu trong tệp này hay README đã cũ: chạy `checks doc-read` rồi giao cho một phiên agent mới (SR-33).
 
 ## Cấu trúc
 
@@ -33,7 +37,7 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
 | `vocabulary.md` | Thuật ngữ chuẩn: prefLabel tiếng Anh (ưu tiên schema.org), altLabel tiếng Việt, nguồn |
 | `templates/problem-space.md` | Template problem space: Ends, Business Policy, Influencer, Assessment, R, K, PH, Glossary (SKOS), Unknowns |
 | `templates/solution-space.md` | Specification (SR, Argument S, K ⊢ R, known limitations) và Design (architecture characteristics, bounded contexts, decisions, design constraints) |
-| `examples/bo-nao/` | Ví dụ áp dụng framework cho bộ não: problem space và solution space (viết ngược từ code đã có, 12/12/2026) |
+| `examples/bo-nao/` | Ví dụ áp dụng framework cho bộ não: problem space (viết lại từ lần thử 11/12/2026) và solution space (viết ngược từ code đã có, 12/12/2026) |
 | `figures/*.svg` | Hình |
 | `drafts/` | Phân tích chưa chốt. Phần nào chốt thì chuyển vào README hoặc mẫu, rồi xoá khỏi nháp |
 | `sources.md` | Bản gốc đã đọc và những chỗ đã sửa sau khi đọc |
@@ -80,8 +84,8 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
   - Viết tệp SVG bằng Python, màu ghi rõ, nền trắng.
   - Render bằng Edge headless ra PNG trong scratchpad rồi xem lại trước khi báo xong.
   - Lệnh render: `msedge --headless=new --screenshot=<png> --window-size=W,H file:///<svg>`.
-- **Nguồn:** dẫn địa chỉ trong bộ não (`isbn-…` mục N). Điều gì viết từ trí nhớ, chưa tra, thì ghi rõ là chưa tra. Bản gốc nằm ở `../cbok/framework-templates/ban-goc/` và **không đưa vào repo** vì bản quyền.
-- **Xong một việc thì agent tự commit (bằng bot) và mở PR, không hỏi (C-46).** PR không chạm tệp khoá: agent tự merge khi ba check bắt buộc xanh. PR chạm tệp khoá (CODEOWNERS): chờ chủ dự án duyệt rồi mới merge. Tải tài liệu về phải xin phép trước.
+- **Nguồn:** dẫn địa chỉ trong bộ não (`isbn-…` mục N). Điều gì viết từ trí nhớ, chưa tra, thì ghi rõ là chưa tra. Bản gốc nằm ở `../cbok/framework-mau/ban-goc/` và **không đưa vào repo** vì bản quyền.
+- **Xong một việc thì agent tự commit (bằng bot) và mở PR, không hỏi (C-46).** PR không chạm tệp khoá: agent tự merge khi mọi check bắt buộc (`.github/branch-protection.json`) xanh. PR chạm tệp khoá (CODEOWNERS): chờ chủ dự án duyệt rồi mới merge. Tải tài liệu về phải xin phép trước.
 
 ## Việc còn mở
 

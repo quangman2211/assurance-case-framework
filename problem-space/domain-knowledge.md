@@ -134,7 +134,7 @@ Business domain: bảo đảm phần mềm do agent làm (software assurance): c
 
 | Codes | Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |
 |---|---|---|---|---|
-| R-8, SR-13 | R-8: tài liệu lỗi thời mà không qua link (câu chữ cũ, không trỏ tới gì máy kiểm được). Link gãy đã có luật (D-18); code, design, test debt đã có luật (D-12, D-14) | ② | luật nợ có nguồn trong ngành; chạm đánh đổi thì thành ④ | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
+| R-8, SR-13, SR-33 | R-8: tài liệu lỗi thời mà không qua link và không mang nhãn trạng thái. Link gãy (D-18) và nhãn trạng thái (D-23) đã có luật chặn; phần còn lại chỉ có cold read tài liệu (SR-33, C-84), không tất định, chỉ báo (KL-26) | ② | luật nợ có nguồn trong ngành; chạm đánh đổi thì thành ④ | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
 | R-1, O-1, O-2 | R-1 chưa đạt tới khi đo được O-1, O-2 (C-78): chủ dự án ghi số lần phải tự soát và số lỗi lọt qua check; chỗ ghi chưa chốt | ③ | chỉ chủ dự án quan sát được việc mình soát | chủ dự án, hạn 31/01/2027 |
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án, qua O-6 (C-78), hạn 31/01/2027 |
 | R-6, C-75 | Giá mỗi lượt của gói trả phí (C-75); chốt sau khi có người dùng thử (C-77) | ④ | giá là của chủ dự án | chủ dự án |

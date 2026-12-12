@@ -3,6 +3,7 @@
 
 mod coldread;
 mod corpus;
+mod docread;
 mod json;
 mod links;
 mod mutants;
@@ -10,6 +11,7 @@ mod naming;
 mod proof1;
 mod quadrant;
 mod slices;
+mod snapshots;
 mod sources;
 mod sr4;
 mod table;
@@ -22,7 +24,7 @@ use proof1::{Dossier, Level};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "Usage: checks proof1 [root] | checks cold-read <log.jsonl> [root] | checks who <SR-n|path> [root] | checks impact <R-n> [root] | checks sr4 <base branch> [root] | checks mutants-args [root] | checks mutants-report <missed.txt> [root] | checks corpus doc <code> [root] | checks corpus search '<words>' [root] | checks corpus verify <file#code> '<quote>' [root]";
+const USAGE: &str = "Usage: checks proof1 [root] | checks cold-read <log.jsonl> [root] | checks who <SR-n|path> [root] | checks impact <R-n> [root] | checks sr4 <base branch> [root] | checks mutants-args [root] | checks mutants-report <missed.txt> [root] | checks corpus doc <code> [root] | checks corpus search '<words>' [root] | checks corpus verify <file#code> '<quote>' [root] | checks doc-read [root] | checks doc-read-report <report.txt>";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -54,6 +56,29 @@ fn main() -> ExitCode {
             run_mutants_report(std::path::Path::new(&args[1]), &root)
         }
         Some("corpus") if args.len() >= 3 => run_corpus(&args[1..]),
+        Some("doc-read") => {
+            let root = PathBuf::from(args.get(1).map(String::as_str).unwrap_or("."));
+            let present: Vec<&str> = docread::DOCS
+                .iter()
+                .copied()
+                .filter(|d| root.join(d).is_file())
+                .collect();
+            print!("{}", docread::prompt(&present));
+            ExitCode::SUCCESS
+        }
+        Some("doc-read-report") if args.len() >= 2 => {
+            let Ok(report) = std::fs::read_to_string(&args[1]) else {
+                eprintln!("Cannot read {}", args[1]);
+                return ExitCode::from(2);
+            };
+            let n = docread::stale_count(&report);
+            println!("{} ({n} stale)", if n == 0 { "green" } else { "red" });
+            if n == 0 {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
         Some("cold-read") if args.len() >= 2 => {
             let root = PathBuf::from(args.get(2).map(String::as_str).unwrap_or("."));
             run_cold_read(std::path::Path::new(&args[1]), &root)
@@ -92,6 +117,7 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
             findings.extend(naming::sr14(&files, &dossier.tables));
             findings.extend(corpus::sr23(&dossier, &files));
             findings.extend(links::sr13_links(&files));
+            findings.extend(snapshots::sr13_snapshots(&files));
         }
         Err(e) => {
             eprintln!("SR-7: cannot get the file list from git: {e}");
