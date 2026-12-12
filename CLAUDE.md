@@ -90,5 +90,5 @@ Chủ dự án quyết:
 
 Agent làm (đã chốt, C-52, C-53, C-64 tới C-67):
 - ~~Đổi mẫu và thêm check theo nháp mục 7.5~~: xong 12/12/2026. Còn: `kiem_doan` chưa chạy được ở CI vì cần bộ não.
-- Viết project corpus trong CLI `checks` (C-65): lệnh tra, đọc dòng theo mã, kiểm câu trích; liên kết SR → hàm; check CI kiểm câu dẫn lời chủ dự án.
+- Project corpus (C-65): ~~lệnh tra, đọc dòng theo mã, kiểm câu trích; liên kết SR → hàm~~ xong (SR-22, `checks corpus`). Còn: check CI kiểm câu dẫn lời chủ dự án.
 - Chuyển phần nhiều người dùng sang tiếng Anh (C-67): README, `templates/`, `vocabulary.md`, `examples/`, hình, thông báo của check.

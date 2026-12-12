@@ -2,6 +2,7 @@
 //! chỉ gọi tệp chạy này, nên mọi luật nằm ở một chỗ và chạy được khi không có agent (AC-3).
 
 mod coldread;
+mod corpus;
 mod json;
 mod mutants;
 mod naming;
@@ -19,7 +20,7 @@ use proof1::{Dossier, Level};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "Cách dùng: checks proof1 [gốc repo] | checks cold-read <nhật ký .jsonl> [gốc repo] | checks who <SR-n|đường dẫn> [gốc repo] | checks impact <R-n> [gốc repo] | checks sr4 <nhánh gốc> [gốc repo] | checks mutants-args [gốc repo] | checks mutants-report <missed.txt> [gốc repo]";
+const USAGE: &str = "Cách dùng: checks proof1 [gốc repo] | checks cold-read <nhật ký .jsonl> [gốc repo] | checks who <SR-n|đường dẫn> [gốc repo] | checks impact <R-n> [gốc repo] | checks sr4 <nhánh gốc> [gốc repo] | checks mutants-args [gốc repo] | checks mutants-report <missed.txt> [gốc repo] | checks corpus doc <code> [root] | checks corpus search '<words>' [root] | checks corpus verify <file#code> '<quote>' [root]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -50,6 +51,7 @@ fn main() -> ExitCode {
             let root = PathBuf::from(args.get(2).map(String::as_str).unwrap_or("."));
             run_mutants_report(std::path::Path::new(&args[1]), &root)
         }
+        Some("corpus") if args.len() >= 3 => run_corpus(&args[1..]),
         Some("cold-read") if args.len() >= 2 => {
             let root = PathBuf::from(args.get(2).map(String::as_str).unwrap_or("."));
             run_cold_read(std::path::Path::new(&args[1]), &root)
@@ -244,5 +246,51 @@ fn run_mutants_report(missed: &std::path::Path, root: &std::path::Path) -> ExitC
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
+    }
+}
+
+/// SR-22: project corpus (C-65). `doc` and `search` print; `verify` exits 0 on a
+/// match, 1 on no match, 2 when the address does not exist.
+fn run_corpus(args: &[String]) -> ExitCode {
+    let (sub, arg) = (args[0].as_str(), args[1].as_str());
+    let quote = args.get(2).map(String::as_str);
+    let root_at = if sub == "verify" { 3 } else { 2 };
+    let root = PathBuf::from(args.get(root_at).map(String::as_str).unwrap_or("."));
+    let Ok(d) = Dossier::load(&root) else {
+        eprintln!("Cannot read the dossier at {}", root.display());
+        return ExitCode::from(2);
+    };
+    match (sub, quote) {
+        ("doc", _) => {
+            let map = std::fs::read_to_string(root.join("checks/sr-map.toml")).unwrap_or_default();
+            let out = corpus::doc(&d, &trace::parse_map(&map), arg);
+            out.iter().for_each(|l| println!("{l}"));
+            if out.is_empty() {
+                println!("{arg}: not in the project corpus");
+            }
+            ExitCode::SUCCESS
+        }
+        ("search", _) => {
+            corpus::search(&d, arg).iter().for_each(|l| println!("{l}"));
+            ExitCode::SUCCESS
+        }
+        ("verify", Some(q)) => match corpus::verify(&d, arg, q) {
+            corpus::Verdict::Match => {
+                println!("match");
+                ExitCode::SUCCESS
+            }
+            corpus::Verdict::NoMatch => {
+                println!("no match");
+                ExitCode::FAILURE
+            }
+            corpus::Verdict::NoAddress => {
+                println!("no such address: {arg}");
+                ExitCode::from(2)
+            }
+        },
+        _ => {
+            eprintln!("{USAGE}");
+            ExitCode::from(2)
+        }
     }
 }
