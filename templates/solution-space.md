@@ -71,9 +71,11 @@ Thuật ngữ ghi theo SKOS. Khác với Glossary ở problem space: đây là n
 
 Quyết định kiến trúc và công nghệ. Mỗi quyết định ghi các phương án đã cân nhắc. Thuật ngữ: ADR.
 
-| ID | Context | Options | Decision | Trace | Consequences |
-|---|---|---|---|---|---|
-| D-1 | | A; B | | | |
+Đây là lựa chọn công khai (ô ②, C-52): agent tự quyết, nhưng phương án và đánh đổi phải có nguồn trong bộ não (C-54). Cột Sources for options ghi địa chỉ đoạn (`isbn-…` mục N). Không tìm được nguồn thì lựa chọn đó là riêng: chuyển thành một dòng Unknowns ô ④ để hỏi chủ dự án.
+
+| ID | Context | Options | Sources for options | Decision | Trace | Consequences |
+|---|---|---|---|---|---|---|
+| D-1 | | A; B | | | | |
 
 ## 6. Design constraints
 
