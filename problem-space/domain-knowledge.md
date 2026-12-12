@@ -14,7 +14,7 @@ Phần agent thêm và sửa của problem space, kèm evidence. Phần của ch
 | IF-6 | Hôm nay chủ dự án kiểm việc của agent bằng cách chạy thử sản phẩm, hỏi lại agent, hoặc nhờ một agent khác soát | internal | Habit | chủ dự án, P |
 | IF-7 | Chủ dự án có một kho sách tra được nguyên văn (bộ não). Người dùng khác không có kho này | internal | Resource | CLAUDE.md; chủ dự án, P |
 | IF-8 | Sách có bản quyền: không đưa nguyên văn sách vào repo công khai | external | Regulation | CLAUDE.md |
-| IF-9 | Ngành phần mềm đang dịch chuyển dần sang Rust | external | Technology | chủ dự án, P (11/12/2026); **chưa tra** |
+| IF-9 | Ngành phần mềm đang dịch chuyển dần sang Rust | external | Technology | chủ dự án, P (11/12/2026); tra: *Rust for C++ Developers*, `isbn-9781836206514` mục 17 (Rust vào nhân Linux cuối 2022, nhân Windows 2023, sau Android), mục 19 (Microsoft, Google, Mozilla đầu tư vì khoảng 70% lỗi nặng do an toàn bộ nhớ); *Rust Web Programming 3rd*, `isbn-9781835887769` mục 9 (Nhà Trắng năm 2024 khuyên Rust thay C, C++), agent tra 12/12/2026. Nguồn cho thấy các hãng lớn đang đưa Rust vào, không có số đo tỉ lệ toàn ngành |
 
 ## 2. Domain knowledge
 
@@ -123,4 +123,3 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 |  | Sự thật riêng của chính dự án này (ô ③) chưa lộ ra: thời gian, ngân sách (phần đã biết ở K-13, K-14; C-63) | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án nhận xét vài module; agent tra |
 | owner, actor, user, as-is process, Business | Các thuật ngữ này có prefLabel trong bộ từ vựng chuẩn nào không (Glossary, `vocabulary.md`) | ① | bộ từ vựng chuẩn tra được | agent, tra |
-| IF-9 | IF-9: tra nguồn cho xu hướng dịch chuyển sang Rust | ① | bộ não có nguồn, chưa tra | agent, tra |
