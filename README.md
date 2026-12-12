@@ -113,7 +113,7 @@ Chủ dự án chốt ngày 12/12/2026 (C-52, C-54). Nguồn ý tưởng: tài l
 
 Trục sự thật và lựa chọn trùng câu indicative (K) và optative (R) của Zave và Jackson.
 
-**Công khai hay riêng (C-54, C-64).** Một điều chưa biết là công khai khi bộ não sách có đoạn nguồn cho nó. Không có thì coi là riêng và hỏi chủ dự án; nếu biết là kho thiếu sách thì ghi "kho thiếu".
+**Công khai hay riêng (C-54, C-64).** Một điều chưa biết là công khai khi reference corpus (bộ não sách) có đoạn nguồn cho nó. Không có thì coi là riêng và hỏi chủ dự án; nếu biết là kho thiếu sách thì ghi "kho thiếu".
 
 **Ranh giới ② và ④.** Lựa chọn công khai mà làm đổi Specification, hoặc chạm một dòng ở problem space (ngân sách, rủi ro, kế hoạch, gu), thì chuyển xuống ô ④.
 
@@ -121,7 +121,7 @@ Hai phép thử để đặt một luật:
 1. "Làm bằng sổ tay và bút bi thì luật còn đúng không?" Còn đúng thì thuộc problem space.
 2. "Khách có nhìn thấy nó không?" Thấy thì thuộc Specification, không thì thuộc Design.
 
-Hồ sơ bối cảnh (③, `problem-space/`, `choices.md`) nạp vào bộ não hồ sơ, một bộ não tách riêng khỏi bộ não sách (C-53, C-64). Agent tra hồ sơ và sách cùng một cách; tra ở bộ não nào thì biết ngay là riêng hay công khai.
+Hồ sơ bối cảnh (③, `problem-space/`, `choices.md`) là project corpus (bộ não dự án): CLI `checks` đọc thẳng hồ sơ của repo, tra và kiểm câu trích được ở CI, tách khỏi reference corpus (C-53, C-64, C-65, C-66). Agent tra hồ sơ và sách cùng một cách; tra ở corpus nào thì biết ngay là riêng hay công khai.
 
 ## Early solution ideas
 
@@ -224,9 +224,9 @@ Ba vòng quay lại, cả ba đều về problem space:
 
 Lựa chọn của chủ dự án có thể đến ở bất kỳ bước nào. Khi đó xử lý theo mục Early solution ideas.
 
-**Cổng 4 ô ở các bước 1, 2, 4, 6, 8 (C-52, C-54).** Gặp một điều chưa biết, agent hỏi bộ não sách trước:
-- bộ não sách có đoạn nguồn: điều đó là công khai. Sự thật thì agent tra rồi ghi thành K ô ① (SR-19); lựa chọn thì agent tự quyết, ghi vào Design (ô ②);
-- bộ não sách không có: điều đó là riêng. Agent ghi một dòng Unknowns có ô ③ hoặc ④ và lý do (SR-20), rồi hỏi chủ dự án. Ô ④ thì agent đưa phương án kèm được mất, lời khuyên ghi riêng (C-34);
+**Cổng 4 ô ở các bước 1, 2, 4, 6, 8 (C-52, C-54).** Gặp một điều chưa biết, agent tra project corpus trước (chủ dự án đã nói hay đã chốt thì dùng, không hỏi lại), rồi tới reference corpus:
+- reference corpus có đoạn nguồn: điều đó là công khai. Sự thật thì agent tra rồi ghi thành K ô ① (SR-19); lựa chọn thì agent tự quyết, ghi vào Design (ô ②);
+- reference corpus không có: điều đó là riêng. Agent ghi một dòng Unknowns có ô ③ hoặc ④ và lý do (SR-20), rồi hỏi chủ dự án. Ô ④ thì agent đưa phương án kèm được mất, lời khuyên ghi riêng (C-34);
 - lựa chọn công khai mà làm đổi Specification thì chuyển xuống ô ④ (SR-21 báo khi SR đổi mà không có dòng C).
 
 ![Vòng đời khi ghép mô hình 4 ô và bộ não](figures/lifecycle-four-quadrants.svg)

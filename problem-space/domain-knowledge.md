@@ -123,4 +123,3 @@ Chưa làm. Làm sau khi R được xác nhận ở bước 3.
 |  | Sự thật riêng của chính dự án này (ô ③) chưa lộ ra: thời gian, ngân sách (phần đã biết ở K-13, K-14; C-63) | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án nhận xét vài module; agent tra |
 | Business | Thuật ngữ này có prefLabel trong bộ từ vựng chuẩn nào không (Glossary, `vocabulary.md`) | ① | bộ từ vựng chuẩn tra được | agent, tra |
-| C-64 | Dạng địa chỉ nguồn của bộ não hồ sơ, để check phân biệt được nguồn sách (`isbn-…` mục N) với nguồn hồ sơ | ② | cách ghi địa chỉ có chuẩn trong ngành; không chạm đánh đổi của chủ dự án | agent, khi dựng bộ não hồ sơ |

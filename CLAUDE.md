@@ -73,7 +73,7 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
 
 - **Thuật ngữ:** tiêu đề mục, tên cột, tên tệp và từ khoá dùng prefLabel tiếng Anh trong `vocabulary.md` (ưu tiên schema.org, rồi chuẩn của ngành, cuối cùng mới đặt mới và khai "coined"). Câu chữ nội dung viết bằng tiếng của người dùng. Chủ dự án chốt ngày 11/12/2026.
 
-- **Ngôn ngữ:** tiếng Việt. Chủ dự án là "anh", agent xưng "em". Không đặt câu hỏi kiểm tra kiểu đố khi giải thích.
+- **Ngôn ngữ (C-67):** nói chuyện với chủ dự án bằng tiếng Việt; chủ dự án là "anh", agent xưng "em". Cái của chủ dự án (hồ sơ dogfood, `choices.md`, `drafts/`, tệp này) viết tiếng Việt. Cái nhiều người dùng (README, `templates/`, `vocabulary.md`, `examples/`, hình, thông báo của check) viết tiếng Anh, vì repo mã nguồn mở cho người nhiều nước. Không đặt câu hỏi kiểm tra kiểu đố khi giải thích.
 - **Tên và quyết định là của chủ dự án.** Agent chỉ đưa ra các lựa chọn, không tự chốt. Có lần agent tự đặt tên thư mục và bị nhắc "Anh chưa chốt tên mà".
 - **Không đổi R, BP, Objective hay prefLabel trong Glossary.** Gặp điều bất ngờ thì ghi vào "Unknowns", không tự sửa.
 - **Sơ đồ luôn là hình, không bao giờ vẽ bằng ký tự ASCII.**
@@ -88,6 +88,7 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
 Chủ dự án quyết:
 - Đưa Problem Frames và ADD vào mẫu: agent đã tra, kết quả ở nháp mục 5.
 
-Agent làm (đã chốt, C-52, C-53, C-64):
+Agent làm (đã chốt, C-52, C-53, C-64 tới C-67):
 - ~~Đổi mẫu và thêm check theo nháp mục 7.5~~: xong 12/12/2026. Còn: `kiem_doan` chưa chạy được ở CI vì cần bộ não.
-- Dựng bộ não hồ sơ tách khỏi bộ não sách (C-64), rồi nạp hồ sơ bối cảnh vào: làm ở repo bộ não.
+- Viết project corpus trong CLI `checks` (C-65): lệnh tra, đọc dòng theo mã, kiểm câu trích; liên kết SR → hàm; check CI kiểm câu dẫn lời chủ dự án.
+- Chuyển phần nhiều người dùng sang tiếng Anh (C-67): README, `templates/`, `vocabulary.md`, `examples/`, hình, thông báo của check.
