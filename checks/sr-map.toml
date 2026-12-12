@@ -41,7 +41,7 @@ checks = ["checks/src/mutants.rs#unexplained", ".github/workflows/checks.yml"]
 checks = ["checks/src/trace.rs#sr12"]
 
 [SR-13]
-checks = [".github/workflows/checks.yml", "checks/src/links.rs#sr13_links"]
+checks = [".github/workflows/checks.yml", "checks/src/links.rs#sr13_links", "checks/src/snapshots.rs#sr13_snapshots"]
 
 [SR-14]
 checks = ["checks/src/naming.rs#sr14"]
@@ -91,6 +91,9 @@ checks = ["checks/src/ownerguard.rs#run", "checks/src/ownerguard.rs#cited", "che
 
 [SR-32]
 checks = []
+
+[SR-33]
+checks = ["checks/src/docread.rs#prompt", "checks/src/docread.rs#stale_count"]
 
 # SL-1 (C-74).
 [SR-25]
