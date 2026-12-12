@@ -53,8 +53,8 @@ Tên mã (G, R, K…) giữ nguyên trong mọi ngôn ngữ.
 | designation | | ≈ `schema:description` | lời giải thích | Lời giải thích bằng chữ thường, gắn thuật ngữ vào thứ có thật | Zave và Jackson 1997 mục 2 |
 | motivating scenario | MS | không có | chuyện thật | Chuyện có thật khách gặp, kèm lời giải khách mong | Grüninger và Fox 1995 |
 | competency question | CQ | ≈ `schema:Question` | câu hỏi năng lực | Câu phần mềm phải trả lời được, rút ra từ scenario, có thể xếp tầng | Grüninger và Fox 1995 |
-| as-is process | | không có | quy trình hôm nay | Các bước, ai làm, dữ liệu gì đi qua, khi chưa có phần mềm | coined (tên thường dùng trong phân tích quy trình, chưa tra) |
-| actor | | `schema:Person`, `schema:Organization` | ai làm | Vai và số người trong quy trình | chưa tra |
+| as-is process | | không có | quy trình hôm nay | Các bước, ai làm, dữ liệu gì đi qua, khi chưa có phần mềm | Harmon, *Business Process Change 4th*, `isbn-9780128158487` mục 149 ("As-Is process diagram"), tra 12/12/2026 |
+| actor | | `schema:Person`, `schema:Organization` | ai làm | Vai và số người trong quy trình | Larman, *Applying UML and Patterns 3rd*, `oreilly-0131489062` mục 120; Wiegers, `oreilly-0735622671` mục 92, tra 12/12/2026. Ở sách, actor gồm cả tổ chức, phần mềm, máy; framework dùng hẹp hơn |
 | scope | | không có | phạm vi | In scope và out of scope | Grüninger và Fox; `oreilly-0642572308322` mục 58 |
 | glossary | | `schema:DefinedTermSet` | bảng thuật ngữ | Tập thuật ngữ của khách | schema.org |
 | term | | `schema:DefinedTerm` | thuật ngữ | Một mục trong glossary | schema.org; SKOS Concept |
@@ -100,9 +100,9 @@ Tên mã (G, R, K…) giữ nguyên trong mọi ngôn ngữ.
 
 | prefLabel | Mã | schema.org | altLabel (vi) | definition | Nguồn |
 |---|---|---|---|---|---|
-| owner | | `schema:Person`; vai chưa tra | chủ dự án | Người duy nhất được đổi Ends, R, BP, đặc tính kiến trúc và đánh đổi | chưa tra |
+| owner | | `schema:Person` | chủ dự án | Người duy nhất được đổi Ends, R, BP, đặc tính kiến trúc và đánh đổi | coined; ≠ product owner (Scrum): product owner xếp ưu tiên backlog, không đặt mục tiêu (Robertson, *Mastering the Requirements Process 4th*, `isbn-9780137969647` mục 70, tra 12/12/2026) |
 | agent | | `schema:agent` (thuộc tính); PROV-O `SoftwareAgent` | agent | Chương trình AI làm việc thay người | schema.org; PROV-O |
-| user | | không có | người dùng | Người tải framework về dùng cho dự án của mình | chưa tra |
+| user | | không có | người dùng | Người tải framework về dùng cho dự án của mình | Wiegers, *More About Software Requirements*, `oreilly-0735622671` mục 92 (user là stakeholder dùng hệ thống, trực tiếp hay gián tiếp), tra 12/12/2026 |
 | attributed to | | `schema:agent`; PROV-O `wasAttributedTo` | ai nói | Ai nói hay ai đặt một dòng | PROV-O |
 | date | | `schema:endTime`; PROV-O `generatedAtTime` | khi nào | Ngày một dòng được nói, chốt hay kiểm | schema.org; PROV-O |
 | verified by | | không có | đã kiểm là đúng bởi | Ai kiểm một K là đúng, bằng cách nào, khi nào | Zave và Jackson 1997 |
