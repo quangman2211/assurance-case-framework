@@ -1,86 +1,88 @@
-# Solution space: bộ não phần mềm
+# Solution space: bo-nao, a book corpus for agents
 
-Viết ngày 12/12/2026 theo `templates/solution-space.md`, từ tài liệu và code của repo bo-nao-phan-mem (bản máy chủ 0.6.1). Viết tắt: ADR-n = `docs/adr/`; QS-n = `docs/5-kich-ban-do-duoc.md`; L8 = `docs/lat/lat-8-khep-moc-2.md`; L9 = `docs/lat/lat-9-viec-treo.md`. Đường dẫn trong cột Check tính từ gốc repo đó.
+Written on 12/12/2026 per `templates/solution-space.md`, from the documents and code of the bo-nao-phan-mem repo (server version 0.6.1). Abbreviations: ADR-n = `docs/adr/`; QS-n = `docs/5-kich-ban-do-duoc.md` (measurable scenarios); L8 = `docs/lat/lat-8-khep-moc-2.md`; L9 = `docs/lat/lat-9-viec-treo.md` (slices 8 and 9). Paths in the Check column are relative to the root of that repo.
 
-Đây là ví dụ: bộ não đã có code trước khi có framework, nên phần này viết ngược từ cái đã làm (as-built). Dự án mới thì viết phần Specification trước code.
+This is an example: bo-nao had code before the framework existed, so this part is written backwards from what was built (as-built). For a new project, write the Specification before the code.
 
-# Specification: lời hứa ở cửa
+The ubiquitous-language prefLabels are the owner's own words and stay in Vietnamese; English names are in altLabel (C-67).
+
+# Specification: the promise at the door
 
 ## 1. System requirements
 
 | ID | System requirement | Phenomena | Trace | Check |
 |---|---|---|---|---|
-| SR-1 | Nhận một câu tìm, trả danh sách quyển trong kho xếp theo độ khớp, mỗi quyển kèm tối đa 3 mục khớp; không trả chữ sách | PH-2, PH-3 | R-4, CQ-1 | `tests/lat6/nam_cong_cu.test.ts` |
-| SR-2 | Nhận câu tìm và 1 tới 5 quyển, trả các đoạn khớp, mỗi đoạn kèm chỗ trích (quyển, mục, số đoạn) | PH-2, PH-3 | R-1, CQ-2, CQ-3 | `tests/lat6/nam_cong_cu.test.ts` |
-| SR-3 | Nhận một chỗ trích, trả đoạn nguyên văn ở đó; chữ lệch với bản đã lưu thì không trả | PH-3 | R-1, R-2 | `tests/lat2/tra.test.ts` (`test_gr1_ma_bam_khong_khop`) |
-| SR-4 | Nhận một câu và một chỗ trích, trả "khớp" khi câu nằm liền trọn trong đoạn (sau khi chuẩn hoá khoảng trắng và dấu nháy), "không khớp" khi không | PH-6, PH-3 | R-2, CQ-5 | `tests/lat2/doc_va_kiem.test.ts`, `tests/lat9/kiem_nhay.test.ts` |
-| SR-5 | Đoạn là bảng thì trả đủ hàng và cột; bảng dài cắt theo hàng, lặp lại tiêu đề; hình trả chú thích nguyên văn | PH-3 | R-3 | `tests/lat1/goi_nap.test.ts` (`test_br009_*`), `tests/lat1/nap_mot_quyen.test.ts` (`test_adr8_du_bang_hinh_ma`) |
-| SR-6 | Không tra được (kho tắt, máy hỏng) thì báo "không tra được", không bao giờ trả kết quả rỗng như thể kho không có | PH-3 | R-5 | `tests/lat6/nam_cong_cu.test.ts` (`test_gr5_tim_moi_postgres_tat`) |
-| SR-7 | Trên bộ 50 thắc mắc có khoá chấm, ít nhất 80% thắc mắc ra đúng đoạn | PH-2, PH-3 | R-4, O-1, CQ-2, CQ-3 | `tests/lat5/es1_ban_3.test.ts`; đã đo 84% ngày 09/12/2026 (L8) |
+| SR-1 | Take a query and return the books in the library ranked by match, each with at most 3 matching sections; return no book text | PH-2, PH-3 | R-4, CQ-1 | `tests/lat6/nam_cong_cu.test.ts` |
+| SR-2 | Take a query and 1 to 5 books, return the matching passages, each with a citation (book, section, paragraph number) | PH-2, PH-3 | R-1, CQ-2, CQ-3 | `tests/lat6/nam_cong_cu.test.ts` |
+| SR-3 | Take a citation and return the verbatim passage there; if the text differs from the stored version, return nothing | PH-3 | R-1, R-2 | `tests/lat2/tra.test.ts` (`test_gr1_ma_bam_khong_khop`) |
+| SR-4 | Take a sentence and a citation, return "match" when the sentence lies contiguously and wholly within the passage (after normalizing whitespace and quote marks), "no match" otherwise | PH-6, PH-3 | R-2, CQ-5 | `tests/lat2/doc_va_kiem.test.ts`, `tests/lat9/kiem_nhay.test.ts` |
+| SR-5 | When a passage is a table, return all rows and columns; split long tables by row, repeating the header; for figures return the verbatim caption | PH-3 | R-3 | `tests/lat1/goi_nap.test.ts` (`test_br009_*`), `tests/lat1/nap_mot_quyen.test.ts` (`test_adr8_du_bang_hinh_ma`) |
+| SR-6 | When a lookup cannot be done (library off, machine failure), report "cannot look up", never an empty result as if the library lacked it | PH-3 | R-5 | `tests/lat6/nam_cong_cu.test.ts` (`test_gr5_tim_moi_postgres_tat`) |
+| SR-7 | On the set of 50 questions with a judgment list, at least 80% of questions find the right passage | PH-2, PH-3 | R-4, O-1, CQ-2, CQ-3 | `tests/lat5/es1_ban_3.test.ts`; measured 84% on 09/12/2026 (L8) |
 
 ### Argument: S, K ⊢ R
 
 | Requirement | System requirements | Domain knowledge |
 |---|---|---|
-| R-1 | SR-2, SR-3 | K-2 (kho quá lớn để agent tự đọc, nên phải có chỗ tra) |
-| R-2 | SR-3, SR-4 | K-1 (chữ lưu là chữ gốc), K-4 (agent có lúc ghi sai, nên phải có phép kiểm) |
-| R-3 | SR-5 | K-3 (cách chuyển cũ làm rơi bảng, hình) |
-| R-4 | SR-1, SR-7 | K-2, K-5 (không có chỉ mục theo nội dung thì agent chọn sai quyển) |
-| R-5 | SR-6 | chỉ một nửa: máy không tự kết luận "không có"; xem KL-2 |
+| R-1 | SR-2, SR-3 | K-2 (the library is too large for the agent to read itself, so there must be a place to look up) |
+| R-2 | SR-3, SR-4 | K-1 (the stored text is the original text), K-4 (agents sometimes record wrongly, so there must be a check) |
+| R-3 | SR-5 | K-3 (the old conversion loses tables and figures) |
+| R-4 | SR-1, SR-7 | K-2, K-5 (without a content index the agent picks the wrong book) |
+| R-5 | SR-6 | only half: the machine does not conclude "not there" by itself; see KL-2 |
 
 ## 2. Known limitations
 
 | ID | Known limitation | Affects | Trace |
 |---|---|---|---|
-| KL-1 | Máy không ép agent gửi câu đi kiểm; câu không gửi kiểm nằm ngoài R-2 | O-2, CQ-5 | chủ dự án chọn thu hẹp R-2 thay vì thêm hook ép kiểm (12/12/2026) |
-| KL-2 | Kết quả rỗng chỉ nghĩa "không gì khớp các từ đó"; kết luận "kho không có" là việc của agent sau khi thử câu tìm khác (ADR-12 điểm 3) | R-5, CQ-4 | R-5 chưa có lời chủ dự án nói thẳng (problem space mục 6) |
-| KL-3 | Bảng là ảnh thì chữ trong bảng do máy đọc ảnh, mang nhãn riêng, không đảm bảo khớp từng chữ | R-2, R-3 | ADR-7 |
+| KL-1 | The machine does not force agents to send sentences for checking; sentences not sent for checking are outside R-2 | O-2, CQ-5 | owner chose to narrow R-2 instead of adding a hook that forces checking (12/12/2026) |
+| KL-2 | An empty result only means "nothing matches those words"; concluding "the library does not have it" is the agent's job after trying other queries (ADR-12 point 3) | R-5, CQ-4 | R-5 not yet stated directly by the owner (problem space section 6) |
+| KL-3 | When a table is an image, its text comes from image reading, carries its own label, and is not guaranteed to match word for word | R-2, R-3 | ADR-7 |
 
-# Design: bên trong máy
+# Design: inside the machine
 
 ## 3. Architecture characteristics
 
 | ID | Architecture characteristic | Threshold | Trace | Fitness function |
 |---|---|---|---|---|
-| AC-1 | Toàn vẹn chữ: không bao giờ trả chữ lệch mã băm đã lưu | 0 lần | AS-1, O-2 | `tests/lat2/tra.test.ts` (QS-3, QS-4) |
-| AC-2 | Dựng lại được: chuyển cùng một quyển hai lần ra cùng mã băm | 100% | AS-2 | `tests/lat1/nap_lai.test.ts` (`test_qs8_*`) |
-| AC-3 | Thời gian một lời gọi tìm trong quyển | dưới 30 giây (tối thiểu), dưới 5 giây (mong muốn); đo 09/12/2026: trung vị 2,69 giây, phân vị 95 là 4,98 giây | AS-3, O-1 | QS-6, đo trong L8 |
-| AC-4 | Cách ly kho: không đoạn chữ sách nào ra khỏi máy của chủ dự án ngoài lời gọi có khoá | 0 đoạn | AS-4 | `tests/lat3/may_chu_mcp.test.ts` (`test_gr4_khong_khoa`) |
+| AC-1 | Text integrity: never return text that differs from the stored hash | 0 times | AS-1, O-2 | `tests/lat2/tra.test.ts` (QS-3, QS-4) |
+| AC-2 | Reproducible: converting the same book twice gives the same hash | 100% | AS-2 | `tests/lat1/nap_lai.test.ts` (`test_qs8_*`) |
+| AC-3 | Time of one in-book search call | under 30 seconds (minimum), under 5 seconds (desired); measured 09/12/2026: median 2.69 seconds, 95th percentile 4.98 seconds | AS-3, O-1 | QS-6, measured in L8 |
+| AC-4 | Library isolation: no book passage leaves the owner's machine except through a keyed call | 0 passages | AS-4 | `tests/lat3/may_chu_mcp.test.ts` (`test_gr4_khong_khoa`) |
 
 ## 4. Bounded contexts
 
 | ID | Bounded context | Responsibility | Subdomain | Trace |
 |---|---|---|---|---|
-| BC-1 | Bộ não | Lập chỉ mục, tra đoạn có nguồn, kiểm chữ trích; không viết câu trả lời | SD-1 tới SD-5, SD-8 của bo-nao-phan-mem (chưa chép sang problem space, mục 10) | SR-1 tới SR-7 |
+| BC-1 | Brain | Index, look up sourced passages, check quotes; does not write answers | SD-1 to SD-5, SD-8 of the bo-nao-phan-mem repo (not yet copied into the problem space, section 10) | SR-1 to SR-7 |
 
 ### Ubiquitous language: BC-1
 
 | prefLabel | altLabel | definition | example | Glossary term |
 |---|---|---|---|---|
-| địa chỉ | chỗ trích | Bộ ba (mã tài liệu, mục, số đoạn) | `isbn-9780136885979` mục 266 đoạn 1 | chỗ trích |
-| đoạn | passage | Đơn vị chữ nhỏ nhất có địa chỉ và mã băm; có loại chữ, bảng, khối mã, chú thích hình | | đoạn nguyên văn |
-| đoạn trích ngắn | snippet | Tối đa 50 từ quanh chỗ khớp, chỉ để chọn; không phải nguyên văn | | (không có; nghĩa riêng của mô hình) |
+| địa chỉ | address; citation | The triple (document code, section, paragraph number) | `isbn-9780136885979` section 266 paragraph 1 | chỗ trích |
+| đoạn | passage | The smallest unit of text with an address and a hash; of type text, table, code block or figure caption | | đoạn nguyên văn |
+| đoạn trích ngắn | snippet | At most 50 words around a match, for choosing only; not verbatim | | (none; a meaning of the model only) |
 
 ## 5. Decisions
 
 | ID | Context | Options | Decision | Trace | Consequences |
 |---|---|---|---|---|---|
-| D-1 | Tìm theo nghĩa hay theo từ | A: vector, phễu hai tầng (ADR-5, ADR-6); B: BM25 cộng xếp lại 20 đoạn đầu | B (ADR-12) | SR-1, SR-2, SR-7 | Đơn giản hơn; đã đạt 84% trên ES-1; không có ngưỡng "không có" (KL-2) |
-| D-2 | Lưu chữ | A: sửa tại chỗ; B: lưu theo mã băm, chỉ thêm | B (ADR-3, ADR-4) | SR-3, AC-1 | Mọi lần trả chữ đều kiểm mã băm |
-| D-3 | Chuyển epub | A: qua công cụ chuyển sẵn có; B: tự đọc XHTML, lớp kiểm năm điều trước khi ghi | B (ADR-8, ADR-11) | SR-5, AC-2 | Giữ bảng, hình, khối mã |
-| D-4 | Chỗ chạy tra | A: VPS giữ kho (ADR-2); B: tra trên máy chủ dự án, VPS chỉ chuyển lời gọi | B (ADR-13) | AC-4 | Máy chủ dự án tắt thì tra không được (SR-6 báo đúng) |
-| D-5 | Xếp lại | A: API ngoài; B: mô hình chạy trên máy chủ dự án | B (L9) | AC-3, AC-4 | Xếp lại chiếm khoảng 85% thời gian lời gọi |
+| D-1 | Search by meaning or by words | A: vectors, two-stage funnel (ADR-5, ADR-6); B: BM25 plus reranking the top 20 passages | B (ADR-12) | SR-1, SR-2, SR-7 | Simpler; reached 84% on ES-1; no "not there" threshold (KL-2) |
+| D-2 | Storing text | A: edit in place; B: store by hash, append only | B (ADR-3, ADR-4) | SR-3, AC-1 | Every return of text checks the hash |
+| D-3 | Converting epubs | A: through an existing converter; B: read the XHTML directly, with a layer checking five things before writing | B (ADR-8, ADR-11) | SR-5, AC-2 | Keeps tables, figures, code blocks |
+| D-4 | Where lookups run | A: a VPS holding the library (ADR-2); B: look up on the owner's machine, the VPS only forwards calls | B (ADR-13) | AC-4 | When the owner's machine is off, lookups fail (SR-6 reports it correctly) |
+| D-5 | Reranking | A: external API; B: a model running on the owner's machine | B (L9) | AC-3, AC-4 | Reranking takes about 85% of call time |
 
 ## 6. Design constraints
 
 | ID | Design constraint | Rationale | Trace |
 |---|---|---|---|
-| CO-1 | Chữ sách chỉ nằm trên máy chủ dự án; không gửi ra API ngoài | Chủ dự án chưa trả lời AS-4 | BP-3 |
-| CO-2 | Mọi lời gọi cần khoá và ghi nhật ký | Sách chỉ dùng nội bộ | BP-2 |
-| CO-3 | Đúng chữ và độ trúng đo bằng máy (khoá chấm, `kiem_doan`), không người chấm tay | Chủ dự án không chấm tay | BP-1 |
-| CO-4 | Không hạ ngưỡng SR-7, AC-1 để kịp hạn | Không kịp thì lùi hạn | BP-4 |
+| CO-1 | Book text stays only on the owner's machine; never sent to an external API | The owner has not answered AS-4 | BP-3 |
+| CO-2 | Every call needs a key and is logged | Books are for internal use only | BP-2 |
+| CO-3 | Text correctness and hit rate are measured by machine (judgment list, `kiem_doan`), not graded by hand | The owner does not grade by hand | BP-1 |
+| CO-4 | Do not lower the SR-7 or AC-1 thresholds to meet a deadline | If time runs out, push the deadline back | BP-4 |
 
-## Chỗ ví dụ chưa khớp mẫu
+## Where the example does not yet match the template
 
-- Cột Check trỏ sang repo bo-nao-phan-mem, không phải `checks/` của repo này; bộ kiểm SR-7, SR-18 ở đây chưa chạy được trên nó.
-- ADR-7 vẫn nêu tên công cụ cũ (`xem_hinh`, `tim_doan`) đã bị ADR-12 thay; ADR-12 và ADR-13 còn ghi "đề xuất", chờ chủ dự án.
+- The Check column points to the bo-nao-phan-mem repo, not to this repo's `checks/`; the SR-7 and SR-18 checks here cannot run on it yet.
+- ADR-7 still names old tools (`xem_hinh`, `tim_doan`) that ADR-12 replaced; ADR-12 and ADR-13 are still marked "proposed", awaiting the owner.
