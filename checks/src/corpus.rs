@@ -3,7 +3,7 @@
 //! also runs in CI. A source is one table row whose first cell is a code; its
 //! address is `file#code` (for example `choices.md#C-59`).
 
-use crate::proof1::Dossier;
+use crate::proof1::{Dossier, Finding, Level};
 use crate::table::{Row, Table};
 use std::collections::BTreeMap;
 
@@ -127,6 +127,68 @@ pub fn verify(d: &Dossier, addr: &str, quote: &str) -> Verdict {
     }
 }
 
+/// Citations of the owner's words in one text: `"quote" (file.md#CODE)`, straight
+/// or curly quotes, one line each, outside inline code. Returns (line, quote, address).
+pub fn citations(text: &str) -> Vec<(usize, String, String)> {
+    let mut out = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        let mut from = 0;
+        // The nearest closing quote, straight or curly, followed by ` (`.
+        while let Some(k) = ["\" (", "\u{201d} ("]
+            .iter()
+            .filter_map(|m| line[from..].find(m))
+            .min()
+            .map(|k| k + from)
+        {
+            let curly = line[k..].starts_with('\u{201d}');
+            let open = if curly { '\u{201c}' } else { '"' };
+            let close_len = if curly { '\u{201d}'.len_utf8() } else { 1 };
+            let addr_start = k + close_len + 2;
+            from = addr_start;
+            let Some(end) = line[addr_start..].find(')') else {
+                break;
+            };
+            let addr = &line[addr_start..addr_start + end];
+            let Some(q) = line[..k].rfind(open) else {
+                continue;
+            };
+            // Inside inline code it is an example of the syntax, not a citation.
+            let in_code = line[..k].matches('`').count() % 2 == 1;
+            if !in_code && addr.contains(".md#") && !addr.contains(' ') {
+                let quote = &line[q + open.len_utf8()..k];
+                out.push((i + 1, quote.to_string(), addr.to_string()));
+            }
+        }
+    }
+    out
+}
+
+/// SR-23: every citation of the owner's words in a tracked `.md` file lies whole
+/// in a cell of the row it names. Runs in the proof1 job (D-16).
+pub fn sr23(d: &Dossier, files: &[(String, Option<String>)]) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for (path, text) in files {
+        let Some(text) = text.as_deref().filter(|_| path.ends_with(".md")) else {
+            continue;
+        };
+        for (line, quote, addr) in citations(text) {
+            let why = match verify(d, &addr, &quote) {
+                Verdict::Match => continue,
+                Verdict::NoMatch => format!("\"{quote}\" is not in {addr}"),
+                Verdict::NoAddress => format!("{addr} does not exist"),
+            };
+            out.push(Finding {
+                sr: "SR-23",
+                file: path.into(),
+                line,
+                level: Level::Red,
+                msg: why,
+            });
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,5 +294,49 @@ mod tests {
         );
         assert_eq!(verify(&d, "choices.md#C-9", "x"), Verdict::NoAddress);
         assert_eq!(verify(&d, "other.md#C-1", "Giữ"), Verdict::NoAddress);
+    }
+
+    #[test]
+    fn citations_found() {
+        let t = "a \"Giữ tên\" (choices.md#C-1) và \u{201c}thêm cột\u{201d} (choices.md#C-2).\nx \"y\" (tệp#mã)\n\"z\" (a.md#C-1 b)\n\"w\" (a.md#C-1";
+        assert_eq!(
+            citations(t),
+            [
+                (1, "Giữ tên".to_string(), "choices.md#C-1".to_string()),
+                (1, "thêm cột".to_string(), "choices.md#C-2".to_string()),
+            ]
+        );
+        assert!(citations("no (choices.md#C-1) quote\n").is_empty());
+        assert!(citations("viết `\"câu\" (tệp.md#mã)` như vậy").is_empty());
+        assert_eq!(citations("`a` \"b\" (x.md#C-1)").len(), 1);
+        assert_eq!(
+            citations("\u{201c}a\u{201d} (x.md#C-1), \"b\" (y.md#C-2)"),
+            [
+                (1, "a".to_string(), "x.md#C-1".to_string()),
+                (1, "b".to_string(), "y.md#C-2".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn sr23_reds() {
+        let d = d();
+        let files = vec![
+            ("a.md".to_string(), Some("\"Giữ tên\" (choices.md#C-1)\n\"Đổi tên\" (choices.md#C-1)\n\"x\" (choices.md#C-9)\n".to_string())),
+            ("b.rs".to_string(), Some("\"Đổi tên\" (choices.md#C-1)\n".to_string())),
+            ("c.md".to_string(), None),
+        ];
+        let f = sr23(&d, &files);
+        let got: Vec<(usize, &str)> = f.iter().map(|x| (x.line, x.msg.as_str())).collect();
+        assert_eq!(
+            got,
+            [
+                (2, "\"Đổi tên\" is not in choices.md#C-1"),
+                (3, "choices.md#C-9 does not exist"),
+            ]
+        );
+        assert!(f
+            .iter()
+            .all(|x| x.sr == "SR-23" && x.level == Level::Red && x.file.to_str() == Some("a.md")));
     }
 }

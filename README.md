@@ -121,7 +121,7 @@ Hai phép thử để đặt một luật:
 1. "Làm bằng sổ tay và bút bi thì luật còn đúng không?" Còn đúng thì thuộc problem space.
 2. "Khách có nhìn thấy nó không?" Thấy thì thuộc Specification, không thì thuộc Design.
 
-Hồ sơ bối cảnh (③, `problem-space/`, `choices.md`) là project corpus (bộ não dự án): CLI `checks` đọc thẳng hồ sơ của repo, tra và kiểm câu trích được ở CI, tách khỏi reference corpus (C-53, C-64, C-65, C-66). Agent tra hồ sơ và sách cùng một cách; tra ở corpus nào thì biết ngay là riêng hay công khai.
+Hồ sơ bối cảnh (③, `problem-space/`, `choices.md`) là project corpus (bộ não dự án): CLI `checks` đọc thẳng hồ sơ của repo, tra và kiểm câu trích được ở CI, tách khỏi reference corpus (C-53, C-64, C-65, C-66). Agent tra hồ sơ và sách cùng một cách; tra ở corpus nào thì biết ngay là riêng hay công khai. Lệnh: `checks corpus doc <mã>`, `checks corpus search "<từ>"`, `checks corpus verify <tệp#mã> "<câu>"` (SR-22). Dẫn lời chủ dự án thì viết câu trong ngoặc kép kèm địa chỉ, ví dụ "K ô ③ không có hạn" (choices.md#C-59); CI kiểm câu đó khớp từng chữ (SR-23).
 
 ## Early solution ideas
 
