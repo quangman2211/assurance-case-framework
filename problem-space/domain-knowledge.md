@@ -112,7 +112,17 @@ CQ-3 trả mọi mã problem space trong Rationale, và các dòng C mà nó đi
 
 ## 5. Subdomains
 
-Agent đã đề xuất loại subdomain, chờ chủ dự án chốt ở cổng 1 (`drafts/gates-dogfood.md`).
+Business domain: bảo đảm phần mềm do agent làm (software assurance): chủ dự án tin được phần mềm agent làm ra mà không phải soát (G-1). Chủ dự án chốt ở cổng 1 ngày 12/12/2026 (C-72). Cách chia: nhóm use case cùng người làm, đặt tên theo việc gì (Khononov, `isbn-9781098100124` mục 21, 194).
+
+| ID | Subdomain | Type (core, supporting, generic) | Rationale | Source |
+|---|---|---|---|---|
+| SD-1 | Xác lập ý chủ dự án: kể vấn đề, chốt yêu cầu, chọn giữa các phương án | core | chỉ chủ dự án quyết, agent chỉ đưa phương án; MS-1, MS-2; R-2, R-3 | C-72 |
+| SD-2 | Lập luận bảo đảm: mỗi yêu cầu đạt nhờ lời hứa nào, quy luật nào, có bằng chứng | core | tin mà không cần soát; MS-3; R-1 | C-72 |
+| SD-3 | Truy gốc: mỗi thứ có vì yêu cầu nào; mất gốc thì bỏ | supporting | cần cho SD-2; MS-4; R-4 | C-72 |
+| SD-4 | Tra và dẫn nguồn: kiến thức công khai có nguồn, câu trích khớp từng chữ | supporting | R-6 | C-72 |
+| SD-5 | Lập kế hoạch giao: chia lát, xếp thứ tự | supporting | C-69 | C-72 |
+| SD-6 | Đánh giá mã: tìm nợ, thử test bằng đột biến | generic | R-8 | C-72 |
+| SD-7 | Đưa tới người dùng: cài đặt, hướng dẫn | generic | G-2; R-7 | C-72 |
 
 ## 6. Unknowns
 
@@ -123,4 +133,3 @@ Agent đã đề xuất loại subdomain, chờ chủ dự án chốt ở cổng
 |  | Sự thật riêng của chính dự án này (ô ③) chưa lộ ra: thời gian, ngân sách (phần đã biết ở K-13, K-14; C-63) | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
 | K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án nhận xét vài module; agent tra |
 | Business | Đổi prefLabel "Business" thành "business domain" (tên chuẩn của DDD, đã tra: `vocabulary.md`) hay giữ | ④ | đổi prefLabel (BP-1) | chủ dự án |
-| R-7 | Phạm vi vòng đầu: C-70 đưa framework thành CLI cho người dùng, nhưng C-62 giữ R-7 (người lạ dùng) ngoài vòng đầu. Đưa một phần R-7 vào, giữ ngoài, hay hoãn CLI | ④ | chạm Scope (BP-1); hai dòng C vướng nhau | chủ dự án, ở cổng 1 (`drafts/gates-dogfood.md`) |

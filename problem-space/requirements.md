@@ -56,14 +56,15 @@ Nói bằng hiện tượng ở mục Phenomena (`domain-knowledge.md`). R-1 là
 | R-4 | Code, test, tài liệu không còn truy được về một R còn hiệu lực thì không nằm lại | chủ dự án, 11/12/2026 |
 | R-5 | Codebase tuân thủ các architecture characteristics đã chốt | chủ dự án, 11/12/2026 (tách từ R-5 cũ) |
 | R-6 | Mỗi điều agent coi là kiến thức công khai đều có nguồn, và câu dẫn khớp từng chữ với nguồn (PH-6) | chủ dự án, 11/12/2026 |
-| R-7 | Người lạ, với agent loại nào cũng được, áp dụng được cho dự án mới và dự án đã có code | chủ dự án, 11/12/2026; làm sau vòng đầu (xem Scope) |
+| R-7 | Người lạ, với agent loại nào cũng được, áp dụng được cho dự án mới và dự án đã có code | chủ dự án, 11/12/2026; một phần vào vòng đầu: người lạ, dự án mới, Claude Code (C-73) |
 | R-8 | Codebase không có nợ kỹ thuật và không có anti-pattern | chủ dự án, 11/12/2026 (tách từ R-5 cũ) |
 | R-9 | Đọc code vào hiểu được mục đích mà không cần comment (PH-9) | chủ dự án, 11/12/2026 (tách từ R-5 cũ) |
 
 ## 4. Scope
 
 - **In scope (vòng đầu):** chủ dự án dùng, với Claude Code, cho chính dự án này. Giữ quyền quyết của chủ dự án; chỉ ra R chưa có lập luận và thứ không có gốc; kiến thức công khai phải có nguồn.
-- **Out of scope (vòng đầu, làm sau):** người lạ dùng, các loại agent khác, dự án đã có code (R-7). Chủ dự án chốt ngày 11/12/2026; ngày 12/12/2026 chốt không thêm gì (C-62).
+- **In scope thêm (C-73, 12/12/2026):** người lạ dùng cho dự án mới, với Claude Code (một phần R-7).
+- **Out of scope (vòng đầu, làm sau):** các loại agent khác, dự án đã có code (phần còn lại của R-7). Chủ dự án chốt ngày 11/12/2026; ngày 12/12/2026 chốt không thêm gì (C-62).
 
 ## 5. Glossary
 

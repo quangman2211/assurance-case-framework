@@ -109,3 +109,15 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | KL-19 | SR-4 xét mục theo cột: một thay đổi ở altLabel, definition hay Source của Glossary, hay ở ngưỡng của một đặc tính kiến trúc, không bị coi là đổi mục được bảo vệ; SR-2 vẫn đòi chủ dự án duyệt ở merge vì tệp khoá | R-3 | D-9 |
 | KL-20 | SR-14 không xét tên lệnh của crate chỉ có tệp chạy, và không xét `pub use`; phần comment ("nói vì sao") chưa có adapter agent | R-9 | D-13 |
 | KL-12 | SR-3 chỉ thấy lần ghi qua công cụ ghi tệp của agent; ghi qua lệnh shell (`sed`, `echo >`) thì không được cảnh báo. Cổng merge vẫn bắt | R-2 | K-7; cold read 2 (B6) |
+
+## 3. Slices
+
+Chủ dự án chốt ở cổng 2 ngày 12/12/2026 (C-74). Lát chỉ đóng khi Proof 1 và Proof 2 xanh trên R của lát; SR của từng lát viết ở bước 4 khi lát mở.
+
+| ID | Slice | Requirements | Competency questions | Order | Status | Trace |
+|---|---|---|---|---|---|---|
+| SL-1 | MVP: người lạ `cargo install` được `acf`, `acf init` sinh hồ sơ thư mục từ mẫu nhúng, `acf check` chạy Proof 1 trên hồ sơ đó | R-7 | | 1 | planned | C-74; C-73 |
+| SL-2 | `acf.toml` thay chỗ ghi cứng; `acf guard install`; GitHub Action; bản build trên Releases | R-2, R-7 | | 2 | planned | C-74; C-70 |
+| SL-2b | Gói phương pháp: `acf init --method`, `acf method`; gói DDD đầu tiên (bước chia subdomain, cột, luật kiểm) | R-3, R-6 | | 3 | planned | C-74; C-71 |
+| SL-3 | `acf status`, `acf gate`, `acf slice`, `acf new` | R-3 | CQ-1, CQ-5 | 4 | planned | C-74; C-68 |
+| SL-4 | Dự án đã có code, agent khác | R-7 | | 5 | planned | C-74; C-73 (sau vòng đầu) |
