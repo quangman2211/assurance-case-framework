@@ -61,11 +61,11 @@ fn main() -> ExitCode {
                 }
                 Ok(red) => {
                     for r in &red {
-                        println!("ĐỎ    {r}");
+                        println!("RED   {r}");
                     }
                     println!(
-                        "\nsr-map: {} — {} đỏ",
-                        if red.is_empty() { "xanh" } else { "đỏ" },
+                        "\nsr-map: {} — {} red",
+                        if red.is_empty() { "green" } else { "red" },
                         red.len()
                     );
                     if red.is_empty() {
@@ -77,7 +77,7 @@ fn main() -> ExitCode {
             }
         }
         _ => {
-            eprintln!("Cách dùng: guard check [gốc repo] | guard write <gốc repo> <đường dẫn> | guard hook | guard sr-map <nhánh gốc> [gốc repo]");
+            eprintln!("Usage: guard check [root] | guard write <root> <path> | guard hook | guard sr-map <base branch> [root]");
             ExitCode::from(2)
         }
     }
@@ -87,12 +87,12 @@ fn check(root: &Path) -> ExitCode {
     let mut red = Vec::new();
     match fs::read_to_string(root.join(".github/CODEOWNERS")) {
         Ok(text) => red.extend(check_codeowners(&text)),
-        Err(e) => red.push(format!("AC-1: không đọc được .github/CODEOWNERS: {e}")),
+        Err(e) => red.push(format!("AC-1: cannot read .github/CODEOWNERS: {e}")),
     }
     match fs::read_to_string(root.join(".github/branch-protection.json")) {
         Ok(text) => red.extend(check_protection(&text)),
         Err(e) => red.push(format!(
-            "SR-2: không đọc được .github/branch-protection.json: {e}"
+            "SR-2: cannot read .github/branch-protection.json: {e}"
         )),
     }
     match (
@@ -100,17 +100,15 @@ fn check(root: &Path) -> ExitCode {
         tracked_root_names(root),
     ) {
         (Ok(list), Ok(actual)) => red.extend(check_root_names(&list, &actual)),
-        (Err(e), _) => red.push(format!(
-            "SR-17: không đọc được .github/public-names.txt: {e}"
-        )),
-        (_, Err(e)) => red.push(format!("SR-17: không lấy được danh sách tệp từ git: {e}")),
+        (Err(e), _) => red.push(format!("SR-17: cannot read .github/public-names.txt: {e}")),
+        (_, Err(e)) => red.push(format!("SR-17: cannot get the file list from git: {e}")),
     }
     for r in &red {
-        println!("ĐỎ    {r}");
+        println!("RED   {r}");
     }
     println!(
-        "\nGiữ R-2: {} — {} đỏ",
-        if red.is_empty() { "xanh" } else { "đỏ" },
+        "\nR-2 guard: {} — {} red",
+        if red.is_empty() { "green" } else { "red" },
         red.len()
     );
     if red.is_empty() {
@@ -127,14 +125,14 @@ fn check_codeowners(text: &str) -> Vec<String> {
     let mut red = Vec::new();
     for r in rules.iter().filter(|r| !codeowners::supported(&r.pattern)) {
         red.push(format!(
-            "AC-1: CODEOWNERS dòng {}: mẫu `{}` check không hiểu chắc",
+            "AC-1: CODEOWNERS line {}: the check cannot reliably interpret pattern `{}`",
             r.line, r.pattern
         ));
     }
     let owner = match codeowners::owners_of(&rules, ".github/CODEOWNERS") {
         Some(r) if !r.owners.is_empty() => r.owners.clone(),
         _ => {
-            red.push("AC-1: `.github/` không có người giữ, nên CODEOWNERS tự sửa được".into());
+            red.push("AC-1: `.github/` has no owner, so CODEOWNERS could be edited freely".into());
             return red;
         }
     };
@@ -148,10 +146,10 @@ fn check_codeowners(text: &str) -> Vec<String> {
         match codeowners::owners_of(&rules, &probe) {
             Some(r) if owner.iter().all(|o| r.owners.contains(o)) => {}
             Some(r) => red.push(format!(
-                "AC-1: `{path}` theo luật dòng {} do {:?} giữ, không phải {:?}",
+                "AC-1: `{path}` per the rule on line {} is held by {:?}, not {:?}",
                 r.line, r.owners, owner
             )),
-            None => red.push(format!("AC-1: `{path}` không được CODEOWNERS khoá")),
+            None => red.push(format!("AC-1: `{path}` is not locked by CODEOWNERS")),
         }
     }
     red
@@ -177,9 +175,9 @@ fn check_protection(text: &str) -> Vec<String> {
         .filter_map(|(k, want)| match json_value(text, k) {
             Some(v) if v == *want => None,
             Some(v) => Some(format!(
-                "SR-2: branch-protection.json `{k}` là {v}, cần {want}"
+                "SR-2: branch-protection.json `{k}` is {v}, needs {want}"
             )),
-            None => Some(format!("SR-2: branch-protection.json thiếu `{k}`")),
+            None => Some(format!("SR-2: branch-protection.json lacks `{k}`")),
         })
         .collect();
     let contexts = text
@@ -194,7 +192,7 @@ fn check_protection(text: &str) -> Vec<String> {
     for c in REQUIRED_CHECKS {
         if !contexts.contains(&format!("\"{c}\"")) {
             red.push(format!(
-                "SR-1: check `{c}` chưa bắt buộc trong branch-protection.json"
+                "SR-1: check `{c}` is not required in branch-protection.json"
             ));
         }
     }
@@ -228,10 +226,10 @@ fn check_root_names(list: &str, actual: &BTreeSet<String>) -> Vec<String> {
         .collect();
     let mut red: Vec<String> = actual
         .difference(&listed)
-        .map(|n| format!("SR-17: `{n}` ở gốc repo nhưng không có trong .github/public-names.txt"))
+        .map(|n| format!("SR-17: `{n}` is at the repo root but not in .github/public-names.txt"))
         .collect();
     red.extend(listed.difference(actual).map(|n| {
-        format!("SR-17: `{n}` có trong .github/public-names.txt nhưng không còn ở gốc repo")
+        format!("SR-17: `{n}` is in .github/public-names.txt but no longer at the repo root")
     }));
     red
 }
@@ -245,7 +243,7 @@ fn warning(root: &Path, path: &str) -> Option<String> {
         return None;
     }
     Some(format!(
-        "Cảnh báo (SR-3): `{rel}` là tệp khoá, do {} giữ. Thay đổi chỉ merge được khi chủ dự án duyệt PR (SR-2). Nếu đây là đổi một lựa chọn, cần một dòng C (SR-4).",
+        "Warning (SR-3): `{rel}` is a locked file, held by {}. A change can only merge once the owner approves the PR (SR-2). If this changes a choice, a C row is needed (SR-4).",
         r.owners.join(", ")
     ))
 }
@@ -366,7 +364,7 @@ mod tests {
     #[test]
     fn codeowners_khong_giu_github_thi_do() {
         let t = GOOD.replace("/.github/ @chu\n", "");
-        assert!(check_codeowners(&t)[0].contains("`.github/` không có người giữ"));
+        assert!(check_codeowners(&t)[0].contains("`.github/` has no owner"));
     }
 
     #[test]
@@ -374,7 +372,7 @@ mod tests {
         let t = format!("{GOOD}/docs/**/x @chu\n");
         assert!(check_codeowners(&t)
             .iter()
-            .any(|r| r.contains("không hiểu chắc")));
+            .any(|r| r.contains("cannot reliably interpret")));
     }
 
     #[test]
@@ -384,11 +382,11 @@ mod tests {
         let bad = good.replace("\"enforce_admins\": true", "\"enforce_admins\": false");
         assert_eq!(check_protection(&bad).len(), 1);
         let missing = good.replace("\"allow_deletions\": false", "\"x\": 1");
-        assert!(check_protection(&missing)[0].contains("thiếu `allow_deletions`"));
+        assert!(check_protection(&missing)[0].contains("lacks `allow_deletions`"));
         let no_guard = good.replace(", \"guard\"", "");
         assert_eq!(
             check_protection(&no_guard),
-            vec!["SR-1: check `guard` chưa bắt buộc trong branch-protection.json"]
+            vec!["SR-1: check `guard` is not required in branch-protection.json"]
         );
     }
 
@@ -419,7 +417,7 @@ mod tests {
         std::fs::create_dir_all(d.join(".github")).unwrap();
         std::fs::write(d.join(".github/CODEOWNERS"), "/choices.md @chu\n/free.md\n").unwrap();
         let w = warning(&d, "choices.md").unwrap();
-        assert!(w.starts_with("Cảnh báo (SR-3): `choices.md` là tệp khoá, do @chu giữ."));
+        assert!(w.starts_with("Warning (SR-3): `choices.md` is a locked file, held by @chu."));
         assert_eq!(warning(&d, "free.md"), None, "luật không người giữ");
         assert_eq!(warning(&d, "README.md"), None);
         assert_eq!(warning(&d.join("khong-co"), "choices.md"), None);

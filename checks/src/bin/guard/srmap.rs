@@ -34,10 +34,10 @@ pub fn removed(before: &str, after: &str) -> Vec<String> {
     let mut out = Vec::new();
     for (k, ts) in &a {
         match b.get(k) {
-            None => out.push(format!("bỏ mục [{k}]")),
+            None => out.push(format!("removed entry [{k}]")),
             Some(nt) => {
                 for t in ts.difference(nt) {
-                    out.push(format!("[{k}] bỏ đích `{t}`"));
+                    out.push(format!("[{k}] removed target `{t}`"));
                 }
             }
         }
@@ -93,7 +93,7 @@ pub fn sr_map(root: &Path, base: &str) -> Result<Vec<String>, String> {
     Ok(gone
         .into_iter()
         .map(|g| {
-            format!("{SR_MAP}: {g} mà không commit nào có `Choice: C-n` có trong choices.md (C-55)")
+            format!("{SR_MAP}: {g} but no commit has a `Choice: C-n` that is in choices.md (C-55)")
         })
         .collect())
 }
@@ -125,9 +125,9 @@ mod tests {
     #[test]
     fn bo_thi_do() {
         let b = A.replace(", \"b.rs\"", "");
-        assert_eq!(removed(A, &b), vec!["[SR-1] bỏ đích `b.rs`"]);
+        assert_eq!(removed(A, &b), vec!["[SR-1] removed target `b.rs`"]);
         let c = "[SR-1]\nchecks = [\"a.rs#f\", \"b.rs\"]\n";
-        assert_eq!(removed(A, c), vec!["bỏ mục [SR-2]"]);
+        assert_eq!(removed(A, c), vec!["removed entry [SR-2]"]);
     }
 
     #[test]
