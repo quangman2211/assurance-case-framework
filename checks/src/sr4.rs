@@ -151,6 +151,56 @@ fn git(root: &Path, args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// SR-28 (C-79): các tệp chứa bảng quyết định của chủ dự án mà không khoá.
+pub const DECISION_FILES: &[&str] = &["problem-space/domain-knowledge.md", SPEC];
+
+/// Mã dạng `SD-1`, `SL-2b`: chữ hoa, gạch, số, có thể kèm một chữ thường.
+fn is_id(s: &str) -> bool {
+    let Some((p, n)) = s.split_once('-') else {
+        return false;
+    };
+    let digits = n.trim_end_matches(|c: char| c.is_ascii_lowercase());
+    !p.is_empty()
+        && p.chars().all(|c| c.is_ascii_uppercase())
+        && !digits.is_empty()
+        && digits.chars().all(|c| c.is_ascii_digit())
+        && n.len() - digits.len() <= 1
+}
+
+/// SR-28: loại của mỗi subdomain và thứ tự của mỗi lát. Thêm hay bỏ một lát là đổi khoá.
+pub fn decision_items(path: &str, text: &str) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for t in table::parse(Path::new(path), text) {
+        let kind = if t.col("Type (core, supporting, generic)").is_some() {
+            ("subdomain", "Type (core, supporting, generic)")
+        } else if t.col("Slice").is_some() && t.col("Order").is_some() {
+            ("slice", "Order")
+        } else {
+            continue;
+        };
+        for r in &t.rows {
+            let id = t.cell(r, "ID").trim();
+            if is_id(id) {
+                out.insert(
+                    format!("{} {id}", kind.0),
+                    t.cell(r, kind.1).trim().to_string(),
+                );
+            }
+        }
+    }
+    out
+}
+
+/// SR-28: các mục quyết định đã đổi giữa hai bản của một tệp.
+pub fn decisions_changed(path: &str, before: &str, after: &str) -> Vec<String> {
+    let (a, b) = (decision_items(path, before), decision_items(path, after));
+    let keys: BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+    keys.into_iter()
+        .filter(|k| a.get(*k) != b.get(*k))
+        .map(|k| k.to_string())
+        .collect()
+}
+
 /// Chạy SR-4 cho các commit `base..HEAD`.
 pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
     let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
@@ -185,6 +235,19 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
     }
     for c in &cited {
         out.extend(choice_problems(&choices, c).into_iter().map(f));
+    }
+    for p in DECISION_FILES.iter().filter(|_| cited.is_empty()) {
+        let before = git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default();
+        let after = std::fs::read_to_string(root.join(p)).unwrap_or_default();
+        for k in decisions_changed(p, &before, &after) {
+            out.push(Finding {
+                sr: "SR-28",
+                file: PathBuf::from(p),
+                line: 1,
+                level: Level::Red,
+                msg: format!("{k} changed but no commit has a `Choice: C-n` line (C-79)"),
+            });
+        }
     }
     if cited.is_empty() {
         let before = git(root, &["show", &format!("{mb}:{SPEC}")]).unwrap_or_default();
@@ -302,6 +365,66 @@ mod tests {
         assert_eq!(spec_without_choice(SPEC_A, b), vec!["SR-2", "SR-3"]);
         let note = "| ID | x |\n|---|---|\n| SR-1 là ghi chú | y |\n";
         assert!(sr_rows(note).is_empty());
+    }
+
+    const SD: &str = "| ID | Subdomain | Type (core, supporting, generic) | Source |\n|---|---|---|---|\n| SD-1 | a | core | C-1 |\n| SD-2 | b | generic | C-1 |\n";
+    const SL: &str = "| ID | Slice | Requirements | Order | Status | Trace |\n|---|---|---|---|---|---|\n| SL-1 | x | R-1 | 1 | open | C-1 |\n| SL-2 | y | R-2 | 2 | planned | C-1 |\n| SL-1 (cũ) | z | | 9 | | |\n";
+
+    #[test]
+    fn muc_quyet_dinh() {
+        assert!(is_id("SD-1") && is_id("SL-2b") && is_id("SL-10"));
+        for x in ["SL-1 (cũ)", "SL-", "-1", "sl-1", "SL-x", "SL-2bc", "SL1"] {
+            assert!(!is_id(x), "{x}");
+        }
+        let d = decision_items("dk.md", SD);
+        assert_eq!(d.get("subdomain SD-1").map(String::as_str), Some("core"));
+        assert_eq!(d.len(), 2);
+        let s = decision_items("s.md", SL);
+        assert_eq!(s.get("slice SL-2").map(String::as_str), Some("2"));
+        assert_eq!(s.len(), 2, "dòng ghi chú không phải lát");
+        assert!(decision_items("x.md", "| ID | Slice |\n|---|---|\n| SL-1 | a |\n").is_empty());
+        assert!(decision_items("x.md", "| ID | Order |\n|---|---|\n| SL-1 | 1 |\n").is_empty());
+        // Đổi tên, lý do, trạng thái: không phải quyết định của chủ dự án.
+        assert!(decisions_changed("s.md", SL, &SL.replace("| open |", "| closed |")).is_empty());
+        assert!(decisions_changed("dk.md", SD, &SD.replace("| a |", "| a2 |")).is_empty());
+        assert_eq!(
+            decisions_changed("dk.md", SD, &SD.replace("| core |", "| supporting |")),
+            vec!["subdomain SD-1"]
+        );
+        assert_eq!(
+            decisions_changed("s.md", SL, &SL.replace("| 2 | planned", "| 3 | planned")),
+            vec!["slice SL-2"]
+        );
+        let them = SL.replace("| SL-2 | y", "| SL-3 | y");
+        assert_eq!(
+            decisions_changed("s.md", SL, &them),
+            vec!["slice SL-2", "slice SL-3"]
+        );
+    }
+
+    #[test]
+    fn sr28_tren_repo() {
+        let dk = DECISION_FILES[0];
+        let d = crate::testutil::repo(&[("choices.md", CH), (dk, SD), (SPEC, SL)]);
+        crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        crate::testutil::write(
+            &d,
+            &[
+                (dk, &SD.replace("| core |", "| generic |")),
+                (SPEC, &SL.replace("| open |", "| closed |")),
+            ],
+        );
+        crate::testutil::git(&d, &["commit", "-qam", "đổi"]);
+        let f = sr4(&d, "base").unwrap();
+        assert_eq!(f.len(), 1, "trạng thái lát đổi không tính");
+        assert_eq!((f[0].sr, f[0].level), ("SR-28", Level::Red));
+        assert_eq!(f[0].file, PathBuf::from(dk));
+        assert!(f[0].msg.starts_with("subdomain SD-1 changed"));
+        crate::testutil::git(
+            &d,
+            &["commit", "-q", "--allow-empty", "-m", "x\n\nChoice: C-1"],
+        );
+        assert!(sr4(&d, "base").unwrap().is_empty());
     }
 
     #[test]
