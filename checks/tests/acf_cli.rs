@@ -90,3 +90,14 @@ fn guard_install() {
     std::fs::write(d.join("acf.toml"), "bad\n").unwrap();
     assert_eq!(acf(&["guard", "install", "an"], &d).0, 2);
 }
+
+#[test]
+fn check_base_khong_phai_git() {
+    let d = tmp("b");
+    assert_eq!(acf(&["init"], &d).0, 0);
+    let (code, _, err) = acf(&["check", "--base", "main"], &d);
+    assert_eq!(code, 2);
+    assert!(err.starts_with("acf check --base main: "), "{err}");
+    assert_eq!(acf(&["check", "--base"], &d).0, 2);
+    assert_eq!(acf(&["check", "x"], &d).0, 2);
+}

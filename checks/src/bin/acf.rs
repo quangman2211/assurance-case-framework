@@ -14,6 +14,9 @@ mod install;
 #[path = "../links.rs"]
 mod links;
 #[allow(dead_code)]
+#[path = "../ownerguard.rs"]
+mod ownerguard;
+#[allow(dead_code)]
 #[path = "../proof1.rs"]
 mod proof1;
 #[allow(dead_code)]
@@ -28,6 +31,9 @@ mod slices;
 #[allow(dead_code)]
 #[path = "../sources.rs"]
 mod sources;
+#[allow(dead_code)]
+#[path = "../sr4.rs"]
+mod sr4;
 #[allow(dead_code)]
 #[path = "../table.rs"]
 mod table;
@@ -46,7 +52,7 @@ use std::process::ExitCode;
 const PROBLEM: &str = include_str!(concat!(env!("OUT_DIR"), "/problem-space.md"));
 const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md"));
 const USAGE: &str =
-    "usage: acf --version | acf init | acf check | acf guard install <owner account>";
+    "usage: acf --version | acf init | acf check [--base <branch>] | acf guard install <owner account>";
 
 /// SR-25: dòng phiên bản.
 fn version_line() -> String {
@@ -175,13 +181,15 @@ fn main() -> ExitCode {
                 Ok(cfg) => run_install(here, &args[2], &cfg),
             }
         }
-        Some("check") => match config::load(here) {
-            Err((line, msg)) => {
-                eprintln!("acf.toml:{line}: {msg}");
-                ExitCode::from(2)
+        Some("check") if args.len() == 1 || (args.len() == 3 && args[1] == "--base") => {
+            match config::load(here) {
+                Err((line, msg)) => {
+                    eprintln!("acf.toml:{line}: {msg}");
+                    ExitCode::from(2)
+                }
+                Ok(cfg) => run_check(here, &cfg, args.get(2).map(String::as_str)),
             }
-            Ok(cfg) => run_check(here, &cfg),
-        },
+        }
         _ => {
             eprintln!("{USAGE}");
             ExitCode::from(2)
@@ -214,9 +222,19 @@ fn run_install(here: &Path, account: &str, cfg: &config::Config) -> ExitCode {
     }
 }
 
-fn run_check(here: &Path, cfg: &config::Config) -> ExitCode {
+/// SR-27, SR-29; với `--base`, thêm SR-4 và SR-28 so với nhánh đó (SR-31).
+fn run_check(here: &Path, cfg: &config::Config, base: Option<&str>) -> ExitCode {
     match check(here, cfg) {
-        Ok((findings, reqs)) => {
+        Ok((mut findings, reqs)) => {
+            if let Some(b) = base {
+                match ownerguard::run(here, cfg, b) {
+                    Ok(f) => findings.extend(f),
+                    Err(e) => {
+                        eprintln!("acf check --base {b}: {e}");
+                        return ExitCode::from(2);
+                    }
+                }
+            }
             let (text, green) = report(&findings, reqs);
             print!("{text}");
             if green {

@@ -1,0 +1,193 @@
+//! `acf check --base <nhánh>` (SR-31; SR-4, SR-28 cho dự án dùng `acf`; R-2, R-7):
+//! tệp của chủ dự án hay bảng quyết định đổi thì phải có commit mang dòng `Choice: C-n`,
+//! và mỗi dòng C được dẫn phải đủ trường trong `choices.md`.
+
+use crate::config::Config;
+use crate::proof1::{codes, Finding, Level};
+use crate::sr4::{choice_problems, decisions_changed};
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+fn git(root: &Path, args: &[&str]) -> Result<String, String> {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(args)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+    }
+}
+
+/// Đường dẫn tương đối với gốc dự án của một tệp trong hồ sơ.
+fn in_dossier(cfg: &Config, rel: &str) -> String {
+    let d = cfg.dossier.trim_end_matches('/');
+    if d == "." || d.is_empty() {
+        rel.to_string()
+    } else {
+        format!("{d}/{rel}")
+    }
+}
+
+/// Các mã C trong những dòng `Choice:` của các thông điệp commit.
+pub fn cited(log: &str) -> BTreeSet<String> {
+    log.lines()
+        .filter_map(|l| l.trim().strip_prefix("Choice:"))
+        .flat_map(codes)
+        .filter(|c| c.starts_with("C-"))
+        .collect()
+}
+
+/// Chạy cho các commit từ điểm rẽ với `base` tới HEAD.
+pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String> {
+    let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
+    let before = |p: &str| git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default();
+    let after = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
+    let mut changes: Vec<(&'static str, String, String)> = Vec::new();
+    for f in &cfg.owner_files {
+        if before(f) != after(f) {
+            changes.push(("SR-4", f.clone(), format!("{f} changed")));
+        }
+    }
+    for rel in [
+        "problem-space/domain-knowledge.md",
+        "problem-space.md",
+        "solution-space/specification.md",
+        "solution-space.md",
+    ] {
+        let p = in_dossier(cfg, rel);
+        for k in decisions_changed(&p, &before(&p), &after(&p)) {
+            changes.push(("SR-28", p.clone(), format!("{k} changed")));
+        }
+    }
+    let cited = cited(&git(root, &["log", "--format=%B", &format!("{mb}..HEAD")])?);
+    let choices_path = in_dossier(cfg, "choices.md");
+    let f = |sr, file: &str, msg: String| Finding {
+        sr,
+        file: PathBuf::from(file),
+        line: 1,
+        level: Level::Red,
+        msg,
+    };
+    let mut out = Vec::new();
+    if cited.is_empty() {
+        for (sr, file, what) in &changes {
+            out.push(f(
+                sr,
+                file,
+                format!("{what} but no commit has a `Choice: C-n` line"),
+            ));
+        }
+    }
+    let choices = after(&choices_path);
+    for c in &cited {
+        for p in choice_problems(&choices, c) {
+            out.push(f("SR-4", &choices_path, p));
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testutil::{git as g, repo, write};
+
+    const CH: &str = "| ID | Choice | `actionOption` | Tradeoffs | `Recommendation` | `agent` | `endTime` |\n|---|---|---|---|---|---|---|\n| C-1 | x | a; b | t | a | owner | 13/12/2026 |\n";
+    const SD: &str = "| ID | Subdomain | Type (core, supporting, generic) |\n|---|---|---|\n| SD-1 | a | core |\n";
+
+    fn cfg() -> Config {
+        Config {
+            present: true,
+            dossier: "docs".into(),
+            owner_files: vec![
+                "docs/choices.md".into(),
+                "docs/problem-space/requirements.md".into(),
+            ],
+            ..Config::default()
+        }
+    }
+
+    fn pr(files: &[(&str, &str)], msg: &str) -> Vec<Finding> {
+        let d = repo(&[
+            ("docs/choices.md", CH),
+            ("docs/problem-space/requirements.md", "r\n"),
+            ("docs/problem-space/domain-knowledge.md", SD),
+        ]);
+        g(&d, &["checkout", "-q", "-b", "pr"]);
+        write(&d, files);
+        write(&d, &[("other.txt", msg)]);
+        g(&d, &["add", "-A"]);
+        g(&d, &["commit", "-q", "-m", msg]);
+        run(&d, &cfg(), "base").unwrap()
+    }
+
+    #[test]
+    fn tep_cua_chu_du_an() {
+        let f = pr(&[("docs/problem-space/requirements.md", "r2\n")], "đổi");
+        assert_eq!(f.len(), 1);
+        assert_eq!(
+            (f[0].sr, f[0].file.clone()),
+            ("SR-4", PathBuf::from("docs/problem-space/requirements.md"))
+        );
+        assert!(f[0].msg.contains("no commit has a `Choice: C-n` line"));
+        assert!(pr(
+            &[("docs/problem-space/requirements.md", "r2\n")],
+            "đổi\n\nChoice: C-1"
+        )
+        .is_empty());
+        assert!(pr(&[], "không đổi gì").is_empty());
+    }
+
+    #[test]
+    fn bang_quyet_dinh_va_dong_c() {
+        let f = pr(
+            &[(
+                "docs/problem-space/domain-knowledge.md",
+                &SD.replace("core", "generic"),
+            )],
+            "đổi",
+        );
+        assert_eq!(f.len(), 1);
+        assert_eq!(
+            (f[0].sr, f[0].file.clone()),
+            (
+                "SR-28",
+                PathBuf::from("docs/problem-space/domain-knowledge.md")
+            )
+        );
+        let f = pr(&[], "x\n\nChoice: C-9");
+        assert_eq!(f.len(), 1);
+        assert_eq!(
+            (f[0].sr, f[0].msg.as_str()),
+            ("SR-4", "C-9 is not in choices.md")
+        );
+        assert_eq!(f[0].file, PathBuf::from("docs/choices.md"));
+    }
+
+    #[test]
+    fn duong_dan_va_loi() {
+        assert_eq!(in_dossier(&Config::default(), "choices.md"), "choices.md");
+        assert_eq!(in_dossier(&cfg(), "choices.md"), "docs/choices.md");
+        assert_eq!(
+            in_dossier(
+                &Config {
+                    dossier: "d/".into(),
+                    ..Config::default()
+                },
+                "x"
+            ),
+            "d/x"
+        );
+        assert_eq!(
+            cited("a\n  Choice: C-1, C-2\nChoice: R-1\n"),
+            ["C-1", "C-2"].iter().map(|s| s.to_string()).collect()
+        );
+        let d = crate::testutil::dir(&[]);
+        assert!(run(&d, &cfg(), "base").is_err());
+    }
+}
