@@ -66,3 +66,27 @@ fn acf_toml_sai_thi_ma_2() {
     assert_eq!(code, 2);
     assert!(err.starts_with("acf.toml:2: unknown key `foo`"), "{err}");
 }
+
+#[test]
+fn guard_install() {
+    let d = tmp("g");
+    assert_eq!(acf(&["guard", "install", "an"], &d).0, 2);
+    std::fs::create_dir_all(d.join(".git")).unwrap();
+    std::fs::write(d.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+    let (code, out, _) = acf(&["guard", "install", "an"], &d);
+    assert_eq!(code, 0, "{out}");
+    assert!(
+        out.starts_with("created .github/CODEOWNERS\ncreated .github/workflows/acf.yml\n"),
+        "{out}"
+    );
+    assert!(out.contains("branches/main/protection"), "{out}");
+    let (code, _, err) = acf(&["guard", "install", "an"], &d);
+    assert_eq!(code, 1);
+    assert!(
+        err.contains(".github/CODEOWNERS, .github/workflows/acf.yml"),
+        "{err}"
+    );
+    assert_eq!(acf(&["guard", "install"], &d).0, 2);
+    std::fs::write(d.join("acf.toml"), "bad\n").unwrap();
+    assert_eq!(acf(&["guard", "install", "an"], &d).0, 2);
+}
