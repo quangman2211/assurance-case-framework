@@ -21,7 +21,7 @@ The field calls this software assurance: having enough grounds to trust that sof
 
 The owner touches only the claim. The machine checks the rest.
 
-**Status:** templates exist for both layers, with an example from the bo-nao project. The checks in `checks/` (Rust) run in CI and are used to build this framework itself.
+Templates for both layers are in [templates/](templates/), with an example from the bo-nao project in [examples/bo-nao/](examples/bo-nao/). Which requirements already have a check is in [checks/sr-map.toml](checks/sr-map.toml); which slices are open is in the Slices table of [solution-space/specification.md](solution-space/specification.md).
 
 Unsettled draft: [drafts/positioning-and-core.md](drafts/positioning-and-core.md). It covers what kind of framework this is, the core, which box each of the nine steps fills, and open work.
 
