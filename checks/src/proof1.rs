@@ -678,11 +678,16 @@ mod tests {
     }
     #[test]
     fn mau_tieng_anh_doc_duoc() {
-        // Hồ sơ dựng thẳng từ mẫu: bảng Argument và bảng SR phải được nhận ra.
-        let d = Dossier::from_texts(&[
-            ("p.md", include_str!("../../templates/problem-space.md")),
-            ("s.md", include_str!("../../templates/solution-space.md")),
-        ]);
+        // Hồ sơ dựng thẳng từ mẫu: bảng Argument và bảng SR phải được nhận ra. Đọc lúc chạy vì
+        // cargo mutants chỉ chép thư mục crate; không có mẫu thì bỏ qua (job unit-tests có mẫu).
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../templates");
+        let (Ok(p), Ok(s)) = (
+            fs::read_to_string(dir.join("problem-space.md")),
+            fs::read_to_string(dir.join("solution-space.md")),
+        ) else {
+            return;
+        };
+        let d = Dossier::from_texts(&[("p.md", &p), ("s.md", &s)]);
         let msgs: Vec<String> = sr9(&d).into_iter().map(|f| f.msg).collect();
         assert!(
             !msgs
