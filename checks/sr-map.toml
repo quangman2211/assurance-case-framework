@@ -70,6 +70,9 @@ checks = ["checks/src/sr4.rs#spec_without_choice", "checks/src/sr4.rs#sr4"]
 [SR-22]
 checks = ["checks/src/corpus.rs#doc", "checks/src/corpus.rs#search", "checks/src/corpus.rs#verify"]
 
+[SR-23]
+checks = ["checks/src/corpus.rs#citations", "checks/src/corpus.rs#sr23"]
+
 # Fitness function của các architecture characteristic (SR-12, C-15).
 
 [AC-1]

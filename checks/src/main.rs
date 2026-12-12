@@ -88,6 +88,7 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
         Ok(files) => {
             findings.extend(trace::sr7(&trace::Graph::new(&dossier), &files));
             findings.extend(naming::sr14(&files, &dossier.tables));
+            findings.extend(corpus::sr23(&dossier, &files));
         }
         Err(e) => {
             eprintln!("SR-7: không lấy được danh sách tệp từ git: {e}");
