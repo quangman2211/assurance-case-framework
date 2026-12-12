@@ -136,4 +136,4 @@ Core, Frame and Pluggable were settled on 2026-12-12 (C-51) and are used in the 
 | Frame | khung | What keeps the Core checkable: three columns, one-way trace, who edits what, lifecycle | coined |
 | Pluggable | phần thay được | What can be swapped while it stays this framework: DDD/ADD, SDD, BMM, SKOS, markdown, check tools | coined |
 | Plug-in point | ổ cắm | A place where a design method plugs into the framework | coined |
-| Business | nghiệp vụ | The customer-business row in the four-topics figure | not looked up |
+| Business | nghiệp vụ | The customer-business row in the four-topics figure | coined (short form); standard name is "business domain" (DDD): "All of a company’s subdomains form its business domain: the service it provides to its customers." Khononov, *Learning Domain-Driven Design*, `isbn-9781098100124` section 9, looked up 2026-12-12. Whether to rename is the owner's choice (Unknowns) |
