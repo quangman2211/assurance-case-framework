@@ -188,6 +188,24 @@ fn red_unless(unknown: &BTreeSet<String>, causes: &[&str]) -> Level {
     }
 }
 
+/// Bảng Argument: nhận ra theo ba cột chung của mẫu tiếng Anh và hồ sơ tiếng Việt. Cột trạng
+/// thái là "Tình trạng" (hồ sơ dogfood) hoặc "Status" (mẫu); thiếu cột thì coi như không ghi.
+const ARG_COLS: &[&str] = &["Requirement", "System requirements", "Domain knowledge"];
+
+/// Bảng SR: cột câu chữ là "Framework phải" (hồ sơ dogfood) hoặc "System requirement" (mẫu).
+fn is_sr_table(t: &Table) -> bool {
+    t.has_header(&["ID", "Trace"])
+        && (t.col("Framework phải").is_some() || t.col("System requirement").is_some())
+}
+
+fn argument_status(t: &Table, r: &Row) -> String {
+    let cell = match t.col("Tình trạng") {
+        Some(_) => t.cell(r, "Tình trạng"),
+        None => t.cell(r, "Status"),
+    };
+    cell.trim_start_matches('*').to_lowercase()
+}
+
 const CHOICE_COLS: &[&str] = &["ID", "Type", "Rationale", "Tradeoffs", "`Recommendation`"];
 
 /// SR-6, với C-14 và C-34: mỗi dòng `choices.md` có Type, Rationale, Tradeoffs,
@@ -259,14 +277,8 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
     let mut out = Vec::new();
 
     // Argument: R → (hàng, SR dùng, K dùng)
-    let arg_cols: &[&str] = &[
-        "Requirement",
-        "System requirements",
-        "Domain knowledge",
-        "Tình trạng",
-    ];
     let mut arg: BTreeMap<String, ArgumentRow> = BTreeMap::new();
-    for t in d.tables_with(arg_cols) {
+    for t in d.tables_with(ARG_COLS) {
         for r in &t.rows {
             let rid = t.cell(r, "Requirement").to_string();
             let srs = codes_with(t.cell(r, "System requirements"), "SR");
@@ -363,7 +375,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
     }
 
     // Cột Trace của SR khớp Argument: SR truy về R nào thì phải nằm trong dòng của R đó.
-    for t in d.tables_with(&["ID", "Framework phải", "Trace"]) {
+    for t in d.tables.iter().filter(|t| is_sr_table(t)) {
         for r in &t.rows {
             let sid = t.cell(r, "ID");
             for rid in codes_with(t.cell(r, "Trace"), "R") {
@@ -398,11 +410,8 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
 
     // Dòng Argument tự ghi là chưa đạt.
     for (rid, (at, ar, _, ks)) in &arg {
-        let status = at
-            .cell(ar, "Tình trạng")
-            .trim_start_matches('*')
-            .to_lowercase();
-        if status.starts_with("chưa đạt") {
+        let status = argument_status(at, ar);
+        if status.starts_with("chưa đạt") || status.starts_with("not met") {
             let mut causes: Vec<&str> = vec![rid.as_str()];
             causes.extend(ks.iter().map(String::as_str));
             let lv = red_unless(&unknown, &causes);
@@ -425,7 +434,7 @@ pub fn sr10(d: &Dossier) -> Vec<Finding> {
     let mut out = Vec::new();
     let users: BTreeMap<String, Vec<String>> = {
         let mut m: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for t in d.tables_with(&["Requirement", "Domain knowledge", "Tình trạng"]) {
+        for t in d.tables_with(ARG_COLS) {
             for r in &t.rows {
                 for k in codes_with(t.cell(r, "Domain knowledge"), "K") {
                     m.entry(k)
@@ -666,5 +675,40 @@ mod tests {
             Level::Red,
             "R-1 uses K-1, but K-1 failed re-verification".into()
         )));
+    }
+    #[test]
+    fn mau_tieng_anh_doc_duoc() {
+        // Hồ sơ dựng thẳng từ mẫu: bảng Argument và bảng SR phải được nhận ra.
+        let d = Dossier::from_texts(&[
+            ("p.md", include_str!("../../templates/problem-space.md")),
+            ("s.md", include_str!("../../templates/solution-space.md")),
+        ]);
+        let msgs: Vec<String> = sr9(&d).into_iter().map(|f| f.msg).collect();
+        assert!(
+            !msgs
+                .iter()
+                .any(|m| m.contains("has no row in the Argument table")),
+            "{msgs:?}"
+        );
+    }
+
+    #[test]
+    fn cot_tieng_anh() {
+        let d = Dossier::from_texts(&[(
+            "s.md",
+            "| ID | System requirement | Trace |\n|---|---|---|\n| SR-1 | a | R-2 |\n\n\
+             | Requirement | System requirements | Domain knowledge | Status |\n|---|---|---|---|\n\
+             | R-1 | SR-1 | | not met: x |\n| R-2 | | | met |\n",
+        )]);
+        let msgs: Vec<String> = sr9(&d).into_iter().map(|f| f.msg).collect();
+        assert!(
+            msgs.iter()
+                .any(|m| m == "SR-1 traces to R-2 but the Argument row of R-2 lacks SR-1"),
+            "{msgs:?}"
+        );
+        assert!(
+            msgs.iter().any(|m| m == "R-1 is marked not met"),
+            "{msgs:?}"
+        );
     }
 }

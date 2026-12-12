@@ -27,11 +27,11 @@ A specification in Zave and Jackson's sense uses only phenomena the software can
 
 ### Argument: S, K ⊢ R
 
-Each requirement must show which SRs, together with which facts K, make it hold.
+Each requirement must show which SRs, together with which facts K, make it hold. Status judges the argument only: do the SRs plus K imply the R? Write "met", or "not met: <why>" (Proof 1 reports a "not met" row as red).
 
-| Requirement | System requirements | Domain knowledge |
-|---|---|---|
-| R-1 | SR-… | K-… |
+| Requirement | System requirements | Domain knowledge | Status |
+|---|---|---|---|
+| R-1 | SR-… | K-… | |
 
 ## 2. Known limitations
 
