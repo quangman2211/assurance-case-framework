@@ -4,6 +4,8 @@ Describe the world only, not the software. Every sentence here is about the envi
 
 Each row records who said it and when (BMM advises keeping this trail for Ends, Influencers, Assessments).
 
+The owner settles this file at **gate 1** (README, Gates and slices; C-68): Goals, Objectives, R, CQ, subdomain types and the most important characteristics, in one set of A/B questions. The agent prepares every row first. A row the owner has not settled yet stays under Unknowns as quadrant ④.
+
 ## 1. Ends
 
 The world to reach, without the means of reaching it. Terms: OMG BMM 1.3, section 8.2.
@@ -90,6 +92,8 @@ Accounts, permissions, data sources and the owner's manual work are all phenomen
 
 The environment the customer wants once the software exists. State it in the phenomena of section 5, not in terms of how the software works. Terms: Zave and Jackson 1997, optative statements.
 
+Confirmed by, date: filled at gate 1. No slice may hold an R that is not yet confirmed.
+
 | ID | Requirement | Confirmed by, date |
 |---|---|---|
 | R-1 | | |
@@ -126,6 +130,8 @@ Every basic term needs a designation: a plain, clear explanation tied to somethi
 ## 10. Subdomains
 
 Split the problem domain into subdomains and classify them. This is still problem analysis, not the solution. Terms: DDD (problem space).
+
+The type is the owner's call at gate 1 (quadrant ④): where the competitive advantage lies, what to build and what to buy. Source holds the C row that settled it. Core subdomains point to where the first slices should go.
 
 | ID | Subdomain | Type (core, supporting, generic) | Rationale | Source |
 |---|---|---|---|---|
