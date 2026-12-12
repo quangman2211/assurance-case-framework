@@ -28,6 +28,8 @@ Phần agent thêm và sửa của problem space, kèm evidence. Phần của ch
 3. Chủ dự án kiểm bằng chạy thử, hỏi lại agent, hoặc nhờ agent khác soát (IF-6).
 4. Không có bước nào máy kiểm xem phần mềm có đúng ý chủ dự án không.
 
+**Thời gian và ngân sách** (ô ③; chủ dự án, 12/12/2026): chủ dự án dành trên 15 giờ mỗi tuần; ngân sách cho agent không giới hạn riêng (trong gói đang có).
+
 | ID | Domain knowledge | Quadrant | Evidence | Verified by, date | Used by R | Re-verification |
 |---|---|---|---|---|---|---|
 | K-1 | Agent không tất định: cùng một yêu cầu, có lần agent bỏ qua bước kiểm được dặn | ① | tra | *Building the Agentic Software Factory*, `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2, R-4, R-5 | kiểm lại khi đổi model hay phiên bản agent; theo dõi nhật ký phiên (số lần bỏ bước kiểm) |
@@ -38,7 +40,7 @@ Phần agent thêm và sửa của problem space, kèm evidence. Phần của ch
 | K-6 | Người được đưa một đề xuất trông hợp lý thường gật mà không kiểm (automation bias) | ① | 4Ô (hiện tượng 4); N mục 7.3; tra | *The Persuasive Agent*, `isbn-9798868833175` mục 144 (định nghĩa; đoạn 2 dẫn Klingbeil et al. 2024: người dùng dựa vào lời khuyên của AI cả khi nó hết đáng tin); *Human Factors in Cybersecurity*, `isbn-9781806118335` mục 69, agent tra 12/12/2026 | không có (căn cứ của KL-5) | theo dõi `choices.md`: tỉ lệ lựa chọn trùng `Recommendation` |
 | K-7 | Phép kiểm gắn vào git ở máy người làm thì bỏ qua được, và không chạy nếu chưa cài | ① | tra | `isbn-9781807782771` mục 64, agent tra 11/12/2026 | R-2 | kiểm lại khi đổi công cụ hook hay CI |
 | K-8 | Chỗ chung chỉ nhận thay đổi đi qua cổng merge; chỉ danh tính có quyền quản trị mới vượt được cổng | ① | lộ ra khi viết Argument cho R-2; đo; tra | agent đo 11/12/2026: nhánh `master` không được bảo vệ; repo private trên gói miễn phí không bật được branch protection hay ruleset (GitHub trả 403).. Repo đổi public ngày 11/12/2026 (C-23). Cùng ngày bật bảo vệ `master` theo `.github/branch-protection.json` (áp cả cho admin, cấm force push, tệp trong `.github/CODEOWNERS` cần chủ dự án duyệt); agent thử đẩy thẳng bằng danh tính admin thì bị từ chối (GH006). **Đúng, trừ check bắt buộc:** chưa có check nào được bắt buộc vì `checks/` chưa có mã Kể cả khi có cổng, danh tính có quyền vượt vẫn đi được "cửa hông" (*Cybersecurity & AI Auditing*, `isbn-9781807603717` mục 147) Ngày 11/12/2026, sau khi bật ba check bắt buộc (PR #7): PR #8 chạm `choices.md`, ba check xanh, không có duyệt của chủ dự án; bot `gh pr merge` bị từ chối ("base branch policy prohibits the merge"). **Đúng** | R-2 | kiểm lại khi đổi quyền hay cấu hình repo |
-| K-9 | Một agent mới, không có comment, đoán đúng mục đích của code thì chủ dự án đọc code đó cũng hiểu | ③ | lộ ra khi viết Argument cho R-9 | **chưa kiểm, chưa tra** | R-9 | so lời đoán của cold read với nhận xét của chủ dự án trên vài module |
+| K-9 | Một agent mới, không có comment, đoán đúng mục đích của code thì chủ dự án đọc code đó cũng hiểu | ③ | lộ ra khi viết Argument cho R-9 | **chưa kiểm**: kiểm bằng O-6 (C-78), hạn 31/01/2027 | R-9 | so lời đoán của cold read với nhận xét của chủ dự án trên vài module |
 | K-10 | Nợ kỹ thuật gồm các loại code debt, design debt, test debt, documentation debt | ① | tra | *Refactoring for Software Design Smells*, `isbn-9780128013977` mục 22, agent tra 11/12/2026. Sách gọi đây là các loại **đã biết**, không nói là đủ | R-8 | kiểm lại khi gặp một dạng nợ không thuộc bốn loại |
 | K-11 | Chủ dự án có kho nguồn tra được nguyên văn và kiểm được câu trích | ③ | chủ dự án, P (IF-7) | agent dùng trong phiên 11/12/2026 | R-6 | kiểm lại khi bộ não đổi phiên bản |
 | K-12 | Với code do AI viết, biên dịch sạch hoặc kiểm kiểu chặt là cổng rẻ mà cho tín hiệu cao nhất | ① | tra | *AI-Native Software Engineering*, `oreilly-0642572352530` mục 188, agent tra 11/12/2026. Sách nói chung cho ngôn ngữ có trình biên dịch hoặc kiểm kiểu chặt, không riêng Rust | không có (căn cứ của C-28) | kiểm lại khi đổi model hay đổi ngôn ngữ |
@@ -130,10 +132,7 @@ Business domain: bảo đảm phần mềm do agent làm (software assurance): c
 
 | Codes | Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |
 |---|---|---|---|---|
-| R-1, G-1, G-2, G-3, G-4, G-5 | Objective: đo G-1 tới G-5 bằng gì, mức nào, hạn nào | ④ | chạm Objective | chủ dự án chọn; agent đã đưa phương án kèm nguồn ngày 12/12/2026 (`drafts/objectives.md`, C-61) |
 | R-8, SR-13 | R-8: tài liệu lỗi thời mà không qua link (câu chữ cũ, không trỏ tới gì máy kiểm được). Link gãy đã có luật (D-18); code, design, test debt đã có luật (D-12, D-14) | ② | luật nợ có nguồn trong ngành; chạm đánh đổi thì thành ④ | agent đề xuất kèm nguồn; chủ dự án duyệt nếu chạm đánh đổi |
-|  | Sự thật riêng của chính dự án này (ô ③) chưa lộ ra: thời gian, ngân sách (phần đã biết ở K-13, K-14; C-63) | ③ | bộ não không có nguồn; chỉ chủ dự án biết | chủ dự án |
-| K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án nhận xét vài module; agent tra |
-| Business | Đổi prefLabel "Business" thành "business domain" (tên chuẩn của DDD, đã tra: `vocabulary.md`) hay giữ | ④ | đổi prefLabel (BP-1) | chủ dự án |
-| R-6, KL-1 | Người lạ (C-73) không có reference corpus, nên R-6 với người lạ chưa đạt (rủi ro AS-3). Chấp nhận là giới hạn của vòng đầu, hay đưa reference corpus dạng cắm vào lên sớm hơn | ④ | chấp nhận rủi ro và thứ tự lát là của chủ dự án | chủ dự án |
-| R-6, C-75 | Gói trả phí theo lượt (bộ K đã kiểm và kho nguồn mở, C-75): giá mỗi lượt, gói vào lát nào, có kèm gói kho cục bộ miễn phí không | ④ | giá, thứ tự lát và mô hình bán là của chủ dự án | chủ dự án |
+| R-1, O-1, O-2 | R-1 chưa đạt tới khi đo được O-1, O-2 (C-78): chủ dự án ghi số lần phải tự soát và số lỗi lọt qua check; chỗ ghi chưa chốt | ③ | chỉ chủ dự án quan sát được việc mình soát | chủ dự án, hạn 31/01/2027 |
+| K-9, R-9 | K-9: agent mới đoán đúng mục đích có nghĩa là chủ dự án hiểu không | ③ | sự hiểu của chủ dự án; bộ não không có | chủ dự án, qua O-6 (C-78), hạn 31/01/2027 |
+| R-6, C-75 | Giá mỗi lượt của gói trả phí (C-75); chốt sau khi có người dùng thử (C-77) | ④ | giá là của chủ dự án | chủ dự án |

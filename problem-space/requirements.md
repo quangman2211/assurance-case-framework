@@ -31,7 +31,16 @@ Problem space gồm hai tệp, tách theo người sửa (C-27):
 | G-4 | Dùng được với nhiều loại agent, không riêng một hãng | chủ dự án, P (C-3) |
 | G-5 | Chủ dự án hiểu Rust qua việc làm dự án này | chủ dự án, P (11/12/2026), lý do của C-28 |
 
-Chưa có Objective nào. Theo BMM, Objective phải có hạn và đo được. Đưa vào Unknowns (`domain-knowledge.md`).
+Theo BMM, Objective phải có hạn và đo được. Dựng theo GQM, ưu tiên thước đo chủ dự án quan sát được (C-78).
+
+| ID | Objective | Goal | Deadline | Measure | Target | Baseline |
+|---|---|---|---|---|---|---|
+| O-1 | Chủ dự án không còn phải tự soát | G-1 | 31/01/2027 | số lần trong tháng chủ dự án phải mở code hay hồ sơ để tự kiểm; chủ dự án tự ghi | 0 lần trong tháng 01/2027 | chưa đo |
+| O-2 | Lỗi lọt qua check ít | G-1 | 31/01/2027 | số lỗi chủ dự án thấy sau merge mà check không bắt | ≤1 mỗi tháng | chưa đo |
+| O-3 | Người lạ tự dùng được | G-2 | 31/03/2027 | số người lạ đi trọn `acf init` tới `acf check` xanh mà không hỏi chủ dự án | ≥1 người (≥3 ở vòng sau, hạn chưa đặt) | 0 |
+| O-4 | Áp được lên dự án đã có code | G-3 | 31/03/2027 | số repo có sẵn code đã có hồ sơ và Proof 1 chạy được | ≥1 (ứng viên: bộ não) | 0 |
+| O-5 | Chạy được với nhiều loại agent | G-4 | 31/03/2027 | số loại agent đã làm xong một lát mà check xanh | ≥2 | 1 (Claude Code) |
+| O-6 | Chủ dự án hiểu code Rust của dự án | G-5 | 31/01/2027 | số module chủ dự án tự giải thích được mục đích mà khớp lời đoán của cold read (cũng là phép kiểm K-9) | ≥3 | 0 |
 
 ## 2. Business Policies
 

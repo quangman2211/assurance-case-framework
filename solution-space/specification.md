@@ -97,8 +97,8 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 
 | ID | Known limitation | Affects | Trace |
 |---|---|---|---|
-| KL-1 | Vòng đầu chỉ hứa cho chủ dự án và người lạ làm dự án mới, với Claude Code (C-73). Agent khác, dự án đã có code để sau. Người lạ chưa có reference corpus (K-11 chỉ đúng với chủ dự án), nên R-6 với người lạ chưa đạt | R-6, R-7 | chủ dự án chọn ở bước 3 (Scope), thu hẹp ở C-73; phần R-6 chờ chủ dự án (Unknowns) |
-| KL-2 | "Chủ dự án tin được" là hiện tượng framework không thấy. Chỉ đo gián tiếp khi dùng thật, qua nhật ký phiên (C-19); chưa có Objective | R-1 | C-19; Unknowns (Objective) |
+| KL-1 | Vòng đầu chỉ hứa cho chủ dự án và người lạ làm dự án mới, với Claude Code (C-73). Agent khác, dự án đã có code để sau. Người lạ chưa có reference corpus (K-11 chỉ đúng với chủ dự án), nên R-6 với người lạ chưa đạt tới lát SL-2c (C-77) | R-6, R-7 | chủ dự án chọn ở bước 3 (Scope), thu hẹp ở C-73; phần R-6: C-77 |
+| KL-2 | "Chủ dự án tin được" là hiện tượng framework không thấy. Chỉ đo gián tiếp khi dùng thật, qua O-1 và O-2 (C-78), hạn 31/01/2027 | R-1 | C-19; C-78 |
 | KL-3 | Chỉ ba đặc tính được chốt cho vòng đầu (`architecture-characteristics.md`). Simplicity, Extensibility, Reliability không được kiểm | R-5 | C-26 |
 | KL-4 | Lúc ghi chỉ cảnh báo (SR-3, C-29); cảnh báo lại bỏ qua được ở máy người làm. Chỉ cổng merge (SR-1, SR-2) là chặn | R-2 | K-7; C-29 |
 | KL-5 | Framework không chống được việc chủ dự án gật theo lời khuyên mà không cân nhắc. Nó chỉ đo tỉ lệ lựa chọn trùng `Recommendation` | R-3 | K-6; AS-1 |
@@ -127,8 +127,9 @@ Chủ dự án chốt ở cổng 2 ngày 12/12/2026 (C-74). Lát chỉ đóng kh
 
 | ID | Slice | Requirements | Competency questions | Order | Status | Trace |
 |---|---|---|---|---|---|---|
-| SL-1 | MVP: người lạ `cargo install` được `acf`, `acf init` sinh hồ sơ thư mục từ mẫu nhúng, `acf check` chạy Proof 1 trên hồ sơ đó | R-7 | | 1 | open | C-74; C-73 |
+| SL-1 | MVP: người lạ `cargo install` được `acf`, `acf init` sinh hồ sơ thư mục từ mẫu nhúng, `acf check` chạy Proof 1 trên hồ sơ đó | R-7 | | 1 | closed | C-74; C-73; C-76 |
 | SL-2 | `acf.toml` thay chỗ ghi cứng; `acf guard install`; GitHub Action; bản build trên Releases | R-2, R-7 | | 2 | planned | C-74; C-70 |
 | SL-2b | Gói phương pháp: `acf init --method`, `acf method`; gói DDD đầu tiên (bước chia subdomain, cột, luật kiểm) | R-3, R-6 | | 3 | planned | C-74; C-71 |
-| SL-3 | `acf status`, `acf gate`, `acf slice`, `acf new` | R-3 | CQ-1, CQ-5 | 4 | planned | C-74; C-68 |
-| SL-4 | Dự án đã có code, agent khác | R-7 | | 5 | planned | C-74; C-73 (sau vòng đầu) |
+| SL-2c | Gói nguồn: giao kèo cắm nguồn (tra, đọc đoạn, kiểm câu) và gói kho cục bộ miễn phí; gói trả phí và bộ não cắm vào cùng giao kèo | R-6 | | 4 | planned | C-77; C-75 |
+| SL-3 | `acf status`, `acf gate`, `acf slice`, `acf new` | R-3 | CQ-1, CQ-5 | 5 | planned | C-74; C-68 |
+| SL-4 | Dự án đã có code, agent khác | R-7 | | 6 | planned | C-74; C-73 (sau vòng đầu) |
