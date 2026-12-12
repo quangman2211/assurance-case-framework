@@ -7,3 +7,9 @@ publish = false
 
 # Chỉ dùng thư viện chuẩn: không phải tải crate từ ngoài, build được khi không có mạng.
 [dependencies]
+
+# Nợ thiết kế (SR-13, D-14): hàm quá dài, quá rối là design smell (Long Method).
+# CI chạy clippy với -D warnings nên cảnh báo thành đỏ.
+[lints.clippy]
+too_many_lines = "warn"
+cognitive_complexity = "warn"
