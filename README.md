@@ -1,259 +1,259 @@
 # Assurance Case Framework
 
-Framework để agent làm phần mềm mà chủ dự án (owner) không cần soát. Mỗi vertical slice làm ra một assurance case gồm claim, argument và evidence, để máy kiểm thay cho người.
+A framework for agents to build software that the owner does not need to review. Each vertical slice produces one assurance case made of a claim, an argument and evidence, so that a machine checks it instead of a person.
 
-Đây không phải một cách thiết kế như DDD. Framework quy định thứ tự làm, quyết định ghi ở đâu và kiểm bằng gì. Cách mô hình hoá (DDD, ADD…) cắm vào bên trong. Xem [Positioning and core](#positioning-and-core).
+This is not a design method like DDD. The framework sets the order of work, where each decision is recorded and what checks it. Modeling methods (DDD, ADD…) plug in inside it. See [Positioning and core](#positioning-and-core).
 
-Thuật ngữ theo [vocabulary.md](vocabulary.md): ưu tiên schema.org, không có thì lấy chuẩn của ngành. Câu chữ nội dung viết bằng tiếng của người dùng.
+Terms follow [vocabulary.md](vocabulary.md): schema.org first, otherwise an industry standard. Material many people use (this README, templates, vocabulary, examples, check messages) is in English; an owner's own dossier may be written in the owner's language (C-67).
 
 ## Problem
 
-Agent viết phần mềm. Chủ dự án không đọc lại tài liệu hay code. Vậy dựa vào đâu để tin phần mềm làm đúng điều chủ dự án muốn?
+An agent writes the software. The owner does not reread the documents or the code. So on what grounds can anyone trust the software does what the owner wants?
 
-Ngành gọi bài toán này là software assurance: có đủ căn cứ để tin phần mềm làm đúng như dự định, mà không phải tin người làm. Cách làm quen thuộc là assurance case: một chuỗi lập luận nối claim với evidence (Knight, *Fundamentals of Dependable Computing for Software Engineers*, mục 12.4). Framework này dựng một assurance case cho mỗi vertical slice, và để máy kiểm chuỗi đó:
+The field calls this software assurance: having enough grounds to trust that software does what it is meant to, without having to trust the people who built it. The usual approach is an assurance case: a chain of argument linking a claim to evidence (Knight, *Fundamentals of Dependable Computing for Software Engineers*, section 12.4). This framework builds one assurance case per vertical slice and lets a machine check the chain:
 
-| Assurance case | Ở framework |
+| Assurance case | In the framework |
 |---|---|
-| claim | requirement (R), chủ dự án xác nhận |
-| context, assumption | domain knowledge (K), agent kiểm là đúng |
-| argument | bảng S, K ⊢ R (Proof 1) |
-| evidence | các check trong `checks/` chạy xanh (Proof 2) |
+| claim | requirement (R), confirmed by the owner |
+| context, assumption | domain knowledge (K), verified by the agent |
+| argument | the S, K ⊢ R table (Proof 1) |
+| evidence | the checks in `checks/` running green (Proof 2) |
 
-Chủ dự án chỉ chạm vào claim. Phần còn lại máy kiểm.
+The owner touches only the claim. The machine checks the rest.
 
-**Status:** đã có template cho hai tầng và ví dụ problem space của bộ não. Bộ check mới được mô tả, chưa có mã.
+**Status:** templates exist for both layers, with an example from the bo-nao project. The checks in `checks/` (Rust) run in CI and are used to build this framework itself.
 
-Bản nháp chưa chốt: [drafts/positioning-and-core.md](drafts/positioning-and-core.md). Nội dung: framework là loại gì, lõi, chín bước điền vào ô nào, việc còn mở.
+Unsettled draft: [drafts/positioning-and-core.md](drafts/positioning-and-core.md). It covers what kind of framework this is, the core, which box each of the nine steps fills, and open work.
 
 ## Overview
 
-Hai tầng mang tên chuẩn của DDD. Tài liệu viết như code: bắt đầu bằng một tệp, chỉ tách khi có lý do. Thuật ngữ lấy từ chuẩn có sẵn, không tự đặt.
+The two layers carry DDD's standard names. Documents are written like code: start with one file and split only with a reason. Terms come from existing standards rather than being invented.
 
-| Tầng | Là gì | Ai quyết | Nguồn thuật ngữ |
+| Layer | What it is | Who decides | Source of terms |
 |---|---|---|---|
-| Problem space | Thế giới, không nói tới phần mềm. Gồm: Ends, Influencers, Business Policies, domain knowledge, phenomena, requirements, motivating scenarios và competency questions, subdomains | Khách (chủ dự án) nói, agent ghi lại | Zave và Jackson; OMG BMM; Grüninger và Fox; SKOS, schema.org; DDD |
-| Solution space | Điều mình chọn để đạt problem space. Phần Specification là lời hứa ở cửa (system requirements, known limitations). Phần Design là bên trong máy (architecture characteristics, bounded contexts, decisions, design constraints) | Agent chọn. Chủ dự án chỉ trả lời câu A/B về ý định | Zave và Jackson; INCOSE; DDD; ADR |
-| Checks (`checks/`) | Ca thật, đặc tính, quy ước, viết thành phép kiểm máy chạy | Máy | |
+| Problem space | The world, without mentioning software. Contains: Ends, Influencers, Business Policies, domain knowledge, phenomena, requirements, motivating scenarios and competency questions, subdomains | The customer (owner) says it, the agent records it | Zave and Jackson; OMG BMM; Grüninger and Fox; SKOS, schema.org; DDD |
+| Solution space | What you choose to reach the problem space. The Specification is the promise at the door (system requirements, known limitations). The Design is the inside of the machine (architecture characteristics, bounded contexts, decisions, design constraints) | The agent chooses. The owner only answers A/B questions about intent | Zave and Jackson; INCOSE; DDD; ADR |
+| Checks (`checks/`) | Real cases, characteristics and conventions written as tests a machine runs | The machine | |
 
-Quan hệ giữa hai tầng (Zave và Jackson 1997) gồm hai phép chứng minh:
-- **Proof 1: S, K ⊢ R.** Lời hứa ở cửa (S, phần Specification của solution space) cộng quy luật môi trường (K) phải đủ để requirements (R) đạt. Proof 1 không cần biết bên trong máy.
-- **Proof 2: phần mềm thoả S.** Đây là các check trong `checks/`. Proof 2 không cần biết khách muốn gì.
+The relation between the two layers (Zave and Jackson 1997) consists of two proofs:
+- **Proof 1: S, K ⊢ R.** The promise at the door (S, the Specification part of the solution space) plus the laws of the environment (K) must be enough for the requirements (R) to hold. Proof 1 does not need to know the inside of the machine.
+- **Proof 2: the software satisfies S.** These are the checks in `checks/`. Proof 2 does not need to know what the customer wants.
 
-Lời hứa ở cửa là đường nối. Nó đứng yên thì thiết kế đổi thoải mái mà Proof 1 vẫn còn nguyên.
+The promise at the door is the seam. While it stays still, the design can change freely and Proof 1 stays intact.
 
 ## Positioning and core
 
-Chủ dự án chốt ngày 12/12/2026 (C-50, C-51).
+Settled by the owner on 12/12/2026 (C-50, C-51).
 
-**Positioning.** Assurance Case Framework là framework quy trình và bảo đảm, không phải một cách thiết kế.
-- Nó quy định thứ tự làm, quyết định ghi ở đâu và kiểm bằng gì.
-- Nó chứa SDD: Specification viết trước code (bước 4 đến 9).
-- Cách thiết kế (DDD, ADD…) cắm vào bên trong. Millett xếp "DDD is a framework" vào hiểu lầm phổ biến; DDD là development philosophy (`isbn-9781118714706` mục 35–37).
-- Phần SDD và DDD đều không có: problem space đứng trước Specification, và hai phép chứng minh thay cho người soát.
+**Positioning.** The Assurance Case Framework is a process and assurance framework, not a design method.
+- It sets the order of work, where each decision is recorded and what checks it.
+- It contains SDD: the Specification is written before the code (steps 4 to 9).
+- Design methods (DDD, ADD…) plug in inside it. Millett lists "DDD is a framework" among common misconceptions; DDD is a development philosophy (`isbn-9781118714706` section 35–37).
+- What neither SDD nor DDD has: the problem space comes before the Specification, and two proofs replace a human reviewer.
 
-![Framework nằm trên trục nào](figures/three-axes.svg)
+![Which axes the framework sits on](figures/three-axes.svg)
 
-**Core.** Phần bỏ đi thì không còn là framework này.
+**Core.** The part without which it is no longer this framework.
 
-![Lõi của Assurance Case Framework](figures/core-rings.svg)
+![Core of the Assurance Case Framework](figures/core-rings.svg)
 
-| Vòng | Gồm | Bỏ hoặc thay thì sao |
+| Ring | Contains | What happens if removed or replaced |
 |---|---|---|
-| Core (lõi) | Assurance case của mỗi lát, kèm quy tắc chỉ chủ dự án được đổi claim | Không còn là framework này |
-| Frame (khung) | Ba cột, trace một chiều, bảng ai sửa gì, vòng đời 9 bước | Lõi vẫn đúng về ý, nhưng máy không kiểm được: lại cần người soát |
-| Pluggable (phần thay được) | DDD/ADD, SDD, thuật ngữ BMM và SKOS, markdown, công cụ chạy kiểm | Thay bằng thứ cùng loại, vẫn là framework này |
+| Core | The assurance case of each slice, plus the rule that only the owner may change a claim | It is no longer this framework |
+| Frame | Three columns, one-way trace, the who-edits-what table, the nine-step lifecycle | The core still holds in spirit, but the machine cannot check it: a human reviewer is needed again |
+| Pluggable | DDD/ADD, SDD, BMM and SKOS terms, markdown, check tools | Replace with something of the same kind; it is still this framework |
 
 ## Definition of done
 
-Zave và Jackson (mục 6.3) nêu năm điều kiện để kỹ thuật yêu cầu được coi là xong: specification giao cho đội xây được mà không cần thêm thông tin nào. Áp vào framework:
+Zave and Jackson (section 6.3) give five conditions for requirements engineering to be complete: the specification can be handed to a build team with no further information. Applied to the framework:
 
-| Điều kiện của Zave và Jackson | Ở framework | Ai làm |
+| Zave and Jackson's condition | In the framework | Who does it |
 |---|---|---|
-| 1. Mọi R được khách xác nhận | Cột "Confirmed by" ở mục Requirements | chủ dự án, một lần |
-| 2. Mọi K được kiểm là đúng với môi trường | Cột "Verified by" ở mục Domain knowledge | agent tra hoặc đo |
-| 3. S chỉ dùng hiện tượng phần mềm thấy, không ép môi trường, không nói về tương lai | Cột "Phenomena" ở System requirements | máy |
-| 4. Chứng minh được S, K ⊢ R | Bảng S, K ⊢ R và các check trong `checks/` | máy |
-| 5. S và K không mâu thuẫn | Check chạy trên dữ liệu thật | máy |
+| 1. Every R is confirmed by the customer | "Confirmed by" column in Requirements | the owner, once |
+| 2. Every K is verified against the environment | "Verified by" column in Domain knowledge | the agent looks it up or measures it |
+| 3. S uses only phenomena the software sees, does not constrain the environment, does not speak about the future | "Phenomena" column in System requirements | the machine |
+| 4. S, K ⊢ R can be proven | The S, K ⊢ R table and the checks in `checks/` | the machine |
+| 5. S and K are consistent | Checks run on real data | the machine |
 
-Chỉ điều kiện 1 cần chủ dự án. Bốn điều kiện còn lại là việc của agent và máy. Bước Cold read là cách kiểm vế "không cần thêm thông tin".
+Only condition 1 needs the owner. The other four are work for the agent and the machine. The Cold read step is how the "no further information" part is checked.
 
 ## Who edits what
 
-Theo Dorst và Cross, làm lời giải sẽ lộ ra điều bất ngờ về bài toán. Bảng này quyết định điều bất ngờ đi đâu, để chủ dự án chỉ phải trả lời câu hỏi chứ không phải soát tài liệu.
+According to Dorst and Cross, building a solution reveals surprises about the problem. This table decides where each surprise goes, so the owner only answers questions instead of reviewing documents.
 
-| Phần | Ai được sửa | Sửa xong thì |
+| Part | Who may edit | After editing |
 |---|---|---|
-| Ends, Requirements, Business Policies, prefLabel trong Glossary | Chỉ chủ dự án | Chạy lại Proof 1 |
-| Assessment (`requirements.md`) | Agent đề xuất qua PR, chủ dự án duyệt (C-42) | Kiểm có AC hoặc KL |
-| Domain knowledge, Phenomena, Influencers | Agent thêm, kèm evidence và người kiểm | Chạy lại Proof 1 |
-| altLabel trong Glossary | Agent thêm, kèm nguồn | Không phải chạy gì |
-| Specification (lời hứa ở cửa) | Agent | Chạy lại Proof 1 và Proof 2 |
-| Design (bên trong máy) | Agent tự do | Chạy lại Proof 2 |
-| `choices.md` | Chỉ chủ dự án | Kiểm mọi design constraint có rationale |
+| Ends, Requirements, Business Policies, prefLabel in the Glossary | Only the owner | Rerun Proof 1 |
+| Assessment (`requirements.md`) | The agent proposes via a PR, the owner approves (C-42) | Check there is an AC or KL |
+| Domain knowledge, Phenomena, Influencers | The agent adds, with evidence and who verified it | Rerun Proof 1 |
+| altLabel in the Glossary | The agent adds, with a source | Nothing to rerun |
+| Specification (the promise at the door) | The agent | Rerun Proof 1 and Proof 2 |
+| Design (inside the machine) | The agent, freely | Rerun Proof 2 |
+| `choices.md` | Only the owner | Check every design constraint has a rationale |
 
-Khi agent gặp điều bất ngờ:
+When the agent meets a surprise:
 
-1. Hỏi: điều này thuộc vùng nào?
-2. **Nếu nó đổi điều chủ dự án muốn** (R, Ends, BP, rủi ro cần nhận, hoặc một K mà chuỗi chứng minh cần nhưng đang sai): agent không tự sửa. Agent ghi vào Unknowns, kèm câu hỏi A/B, rồi hỏi.
-3. **Nếu là sự thật về thế giới:** agent tự kiểm hoặc đo, thêm vào K hay PH kèm evidence, rồi chạy lại Proof 1.
-4. **Nếu chỉ là cách làm bên trong:** agent tự sửa phần Design, rồi chạy lại Proof 2.
+1. Ask: which area does this belong to?
+2. **If it changes what the owner wants** (R, Ends, BP, a risk to accept, or a K the argument needs but which is false): the agent does not fix it alone. The agent records it under Unknowns with an A/B question, then asks.
+3. **If it is a fact about the world:** the agent verifies or measures it, adds it to K or PH with evidence, then reruns Proof 1.
+4. **If it is only about how the inside works:** the agent edits the Design, then reruns Proof 2.
 
-Chủ dự án chỉ chạm ở bước 2.
+The owner is involved only in step 2.
 
 ## Choices: four quadrants
 
-Chủ dự án chốt ngày 12/12/2026 (C-52, C-54). Nguồn ý tưởng: tài liệu riêng của chủ dự án, *Mô hình 4 ô quyết định khi làm việc với agent*. Hai trục: công khai hay riêng, sự thật hay lựa chọn. Framework chứng minh claim được đáp ứng; bốn ô bảo vệ chính claim, để agent không lấy cách làm phổ biến (①) lấp vào lựa chọn riêng (④).
+Settled by the owner on 12/12/2026 (C-52, C-54). Source of the idea: the owner's own document on a four-quadrant model of decisions when working with agents. Two axes: public or private, fact or choice. The framework proves the claim is met; the four quadrants protect the claim itself, so the agent does not fill a private choice (④) with common practice (①).
 
-| Ô | Ghi vào | Nguồn | Ai sửa |
+| Quadrant | Recorded in | Source | Who edits |
 |---|---|---|---|
-| ① public fact | K | Địa chỉ đoạn trong bộ não, đã qua `kiem_doan` | Agent, kèm bằng chứng |
-| ② public choice | Design hoặc ADR | Đoạn nguồn trong bộ não | Agent |
-| ③ private fact | K hoặc PH | "Chủ dự án nói, ngày…" (hồ sơ bối cảnh) | Chủ dự án cung cấp |
-| ④ private choice | R, BP, Objective, Risk, `choices.md` | Dòng C | Chỉ chủ dự án; agent đưa phương án kèm được mất (C-34) |
+| ① public fact | K | A passage address in the reference corpus, verified with `kiem_doan` | The agent, with evidence |
+| ② public choice | Design or ADR | A source passage in the reference corpus | The agent |
+| ③ private fact | K or PH | "Owner said, date…" (the project dossier) | Given by the owner |
+| ④ private choice | R, BP, Objective, Risk, `choices.md` | A C row | Only the owner; the agent offers options with trade-offs (C-34) |
 
-Trục sự thật và lựa chọn trùng câu indicative (K) và optative (R) của Zave và Jackson.
+The fact/choice axis matches Zave and Jackson's indicative (K) and optative (R) statements.
 
-**Công khai hay riêng (C-54, C-64).** Một điều chưa biết là công khai khi reference corpus (bộ não sách) có đoạn nguồn cho nó. Không có thì coi là riêng và hỏi chủ dự án; nếu biết là kho thiếu sách thì ghi "kho thiếu".
+**Public or private (C-54, C-64).** An unknown is public when the reference corpus has a source passage for it. Otherwise it is treated as private and the owner is asked; if the corpus is known to be missing the book, record "corpus gap".
 
-**Ranh giới ② và ④.** Lựa chọn công khai mà làm đổi Specification, hoặc chạm một dòng ở problem space (ngân sách, rủi ro, kế hoạch, gu), thì chuyển xuống ô ④.
+**Boundary between ② and ④.** A public choice that changes the Specification, or touches a row in the problem space (budget, risk, plan, taste), moves to quadrant ④.
 
-Hai phép thử để đặt một luật:
-1. "Làm bằng sổ tay và bút bi thì luật còn đúng không?" Còn đúng thì thuộc problem space.
-2. "Khách có nhìn thấy nó không?" Thấy thì thuộc Specification, không thì thuộc Design.
+Two tests for placing a rule:
+1. "Would the rule still hold if the work were done with a notebook and a ballpoint pen?" If so, it belongs to the problem space.
+2. "Can the customer see it?" If so, it belongs to the Specification; if not, to the Design.
 
-Hồ sơ bối cảnh (③, `problem-space/`, `choices.md`) là project corpus (bộ não dự án): CLI `checks` đọc thẳng hồ sơ của repo, tra và kiểm câu trích được ở CI, tách khỏi reference corpus (C-53, C-64, C-65, C-66). Agent tra hồ sơ và sách cùng một cách; tra ở corpus nào thì biết ngay là riêng hay công khai. Lệnh: `checks corpus doc <mã>`, `checks corpus search "<từ>"`, `checks corpus verify <tệp#mã> "<câu>"` (SR-22). Dẫn lời chủ dự án thì viết câu trong ngoặc kép kèm địa chỉ, ví dụ "K ô ③ không có hạn" (choices.md#C-59); CI kiểm câu đó khớp từng chữ (SR-23).
+The project dossier (③, `problem-space/`, `choices.md`) is the project corpus: the `checks` CLI reads the repo's dossier directly, and lookups and quote checks run in CI, separate from the reference corpus (C-53, C-64, C-65, C-66). The agent looks things up in the dossier and in the books the same way; which corpus a hit comes from tells at once whether it is private or public. Commands: `checks corpus doc <code>`, `checks corpus search "<words>"`, `checks corpus verify <file#code> "<quote>"` (SR-22). To quote the owner, write the sentence in double quotes followed by its address, for example "K ô ③ không có hạn" (choices.md#C-59), which says a quadrant ③ K has no expiry; CI checks the quote matches word for word (SR-23).
 
 ## Early solution ideas
 
-Chủ dự án thường có sẵn ý giải pháp từ sớm, trước khi problem space xong (Wiegers, *More About Software Requirements*, `oreilly-0735622671` mục 126). Framework không gạt những ý đó đi:
+Owners often have solution ideas early, before the problem space is done (Wiegers, *More About Software Requirements*, `oreilly-0735622671` section 126). The framework does not push those ideas aside:
 
-1. `choices.md` nhận lựa chọn của chủ dự án ở bất kỳ bước nào. Mỗi dòng là một `schema:ChooseAction`.
-2. Mỗi lựa chọn có hai cột:
-   - **Type:** Goal, Business Policy, design constraint, hoặc suggestion.
-   - **Rationale:** dòng mà lựa chọn đó truy về.
-3. Nếu lựa chọn thuộc phía giải pháp, agent hỏi "vì sao" tới khi chạm một dòng ở problem space. Điều mới lộ ra trong lúc hỏi thì thêm vào problem space (INCOSE, `isbn-9781394152742` mục 104).
-4. Máy báo mọi design constraint không có rationale.
+1. `choices.md` takes the owner's choices at any step. Each row is a `schema:ChooseAction`.
+2. Each choice has two columns:
+   - **Type:** Goal, Business Policy, design constraint, or suggestion.
+   - **Rationale:** the row the choice traces back to.
+3. If a choice is on the solution side, the agent asks "why" until it reaches a row in the problem space. Anything new that comes out while asking is added to the problem space (INCOSE, `isbn-9781394152742` section 104).
+4. The machine flags every design constraint without a rationale.
 
 ## Four topics across three columns
 
-![Bốn chủ đề trên ba cột, kèm bước điền](figures/four-topics-three-columns.svg)
+![Four topics across three columns, with the step that fills each cell](figures/four-topics-three-columns.svg)
 
-Hình là bảng khi đã điền đủ, lấy bộ não làm ví dụ. Mỗi ô ghi bước nào của vòng đời điền nó:
-- hình này nói ngăn nào chứa gì;
-- hình ở mục Lifecycle nói thứ tự điền.
+The figure is the table once fully filled, using the bo-nao project as the example. Each cell records which lifecycle step fills it:
+- this figure says which compartment holds what;
+- the figure in the Lifecycle section says the order of filling.
 
-Hai hình chung ba cột, khác hàng, giống cặp sơ đồ class và sơ đồ sequence của cùng một hệ thống.
+The two figures share three columns with different rows, like a class diagram and a sequence diagram of the same system.
 
-Nghiệp vụ, yêu cầu, đặc tính kiến trúc và DDD không phải bốn bước. Ba trong bốn chủ đề có một nửa ở mỗi tầng.
+Business, requirements, architecture characteristics and DDD are not four steps. Three of the four topics have one half in each layer.
 
-| Chủ đề | Problem space | Specification | Design |
+| Topic | Problem space | Specification | Design |
 |---|---|---|---|
-| Nghiệp vụ khách hàng | Domain knowledge, Requirements | không có | không có |
-| Yêu cầu | Requirements, Competency questions | System requirements | code thực hiện |
-| Đặc tính kiến trúc | Objective, Assessment (rủi ro), Business Policy | Đặc tính khách thấy được, có ngưỡng | Architecture characteristics bên trong, Design constraints |
-| DDD | Subdomains | Thuật ngữ đi qua cửa | Bounded contexts, ubiquitous language |
+| Customer business | Domain knowledge, Requirements | none | none |
+| Requirements | Requirements, Competency questions | System requirements | code that implements them |
+| Architecture characteristics | Objective, Assessment (risk), Business Policy | Characteristics the customer sees, with thresholds | Internal architecture characteristics, Design constraints |
+| DDD | Subdomains | Terms that pass through the door | Bounded contexts, ubiquitous language |
 
-Sách DDD gộp Specification và Design thành một "solution space". Cách chia ba mức như trên đã có sẵn: Sommerville chia yêu cầu thành user requirements, system requirements và design specifications, ứng với kiểm thử chấp nhận, kiểm thử tích hợp và unit test (Laplante, *Requirements Engineering for Software and Systems*, chương 1).
+DDD books merge the Specification and the Design into one "solution space". The three-level split above already exists: Sommerville splits requirements into user requirements, system requirements and design specifications, matching acceptance testing, integration testing and unit tests (Laplante, *Requirements Engineering for Software and Systems*, chapter 1).
 
-Có hai loại thứ tự:
-- **Thời gian:** quay vòng. Làm lời giải có thể lộ ra sự thật mới của bài toán; khi đó sửa problem space là bình thường (Rozanski và Woods, mô hình Three Peaks).
-- **Trace (vì sao):** một chiều. Mỗi dòng ở solution space chỉ về một dòng ở problem space, không bao giờ ngược lại. Máy kiểm điều này.
+There are two kinds of order:
+- **Time:** it cycles. Building the solution can reveal new facts about the problem; editing the problem space then is normal (Rozanski and Woods, the Three Peaks model).
+- **Trace (why):** one way. Each row in the solution space points to a row in the problem space, never the reverse. The machine checks this.
 
-Cặp tên problem space và solution space có gốc từ nghiên cứu thiết kế: mô hình co-evolution của Maher và cộng sự (1996), được Dorst và Cross (2001) kiểm bằng quan sát chín nhà thiết kế. Hai không gian cùng tiến hoá và trao đổi thông tin qua lại; đích là một cặp bài toán và lời giải khớp nhau. Dorst và Cross coi điều bất ngờ là thứ đẩy việc đóng khung lại bài toán. DDD mượn cặp tên này sau.
+The pair of names problem space and solution space comes from design research: the co-evolution model of Maher et al. (1996), tested by Dorst and Cross (2001) by observing nine designers. The two spaces evolve together and exchange information back and forth; the goal is a matching problem–solution pair. Dorst and Cross treat surprises as what drives reframing the problem. DDD borrowed the pair of names later.
 
-Bảng bốn chủ đề và cách tách hai loại thứ tự là suy luận ghép từ các nguồn dưới. Chưa có sách nào nói đúng như vậy.
+The four-topic table and the separation of the two kinds of order are an inference combining the sources below. No book says exactly this.
 
 ## Project layout
 
 ```
-du-an/
-  problem-space.md     một tệp cho tới khi phải tách; tách thì thành thư mục:
-    requirements.md      phần chủ dự án đổi (Ends, BP, R, Scope, Glossary, Assessments)
-    domain-knowledge.md  phần agent thêm (K, PH, scenario, Unknowns)
-  solution-space.md    một tệp cho tới khi phải tách; tách thì thành thư mục:
+project/
+  problem-space.md     one file until it must be split; when split, a folder:
+    requirements.md      the part the owner changes (Ends, BP, R, Scope, Glossary, Assessments)
+    domain-knowledge.md  the part the agent adds (K, PH, scenarios, Unknowns)
+  solution-space.md    one file until it must be split; when split, a folder:
     specification.md
     design.md
-  choices.md           lựa chọn của chủ dự án; chỉ chủ dự án sửa
-  checks/              check: ca thật, đặc tính, quy ước
+  choices.md           the owner's choices; only the owner edits
+  checks/              checks: real cases, characteristics, conventions
   src/
 ```
 
-Lịch sử (ai hỏi gì, vòng nào, vì sao đổi) nằm ở git, không nằm trong tài liệu.
+History (who asked what, which round, why something changed) lives in git, not in the documents.
 
 ## Splitting files
 
-Giống tách module trong code.
+Like splitting modules in code.
 
-1. Một tệp cho tới khi có lý do tách.
-2. Ở solution space: tách khi một thuật ngữ mang hai nghĩa. Mỗi nghĩa là một bounded context, mỗi context một tệp có ubiquitous language riêng: `solution-space/<context>.md`.
-3. Ở cả hai tầng: tách khi một mục phức tạp tới mức có thuật ngữ con riêng. Tệp chính giữ một dòng tóm tắt và đường dẫn.
-4. Không tách theo loại tài liệu (thuật ngữ riêng, quyết định riêng, tính năng riêng), vì một khái niệm sẽ bị rải ra nhiều nơi.
-5. Tách khi hai phần của một tệp có người sửa khác nhau, hoặc được giao đọc riêng. CODEOWNERS khoá theo tệp, và agent đọc theo tệp: lời giao "chỉ đọc mục X" thì agent vẫn đọc được phần còn lại. Ranh giới tệp phải trùng ranh giới quyền sửa và ranh giới đọc.
+1. One file until there is a reason to split.
+2. In the solution space: split when a term carries two meanings. Each meaning is a bounded context, and each context gets one file with its own ubiquitous language: `solution-space/<context>.md`.
+3. In both layers: split when a section becomes complex enough to have its own sub-terms. The main file keeps a one-line summary and a link.
+4. Do not split by document type (terms in one place, decisions in another, features in a third), because one concept would be scattered across many places.
+5. Split when two parts of a file have different editors, or are handed out to be read separately. CODEOWNERS locks by file, and agents read by file: told "read only section X", an agent can still read the rest. File boundaries must match edit-permission boundaries and reading boundaries.
 
 ## Terminology rules
 
-1. Từ khoá, tiêu đề mục và tên cột dùng prefLabel trong [vocabulary.md](vocabulary.md). Thứ tự ưu tiên: schema.org → chuẩn của ngành (BMM, GSN, Zave và Jackson, INCOSE, DDD, IEEE 29148…) → đặt mới. Từ đặt mới phải khai "coined".
-2. Câu chữ nội dung viết bằng tiếng của người dùng. Tên theo tiếng đó ghi ở altLabel.
-3. Mỗi thuật ngữ ghi theo SKOS (prefLabel, altLabel, definition, example, nguồn), tương ứng `schema:DefinedTerm`.
-4. Glossary ở problem space là từ của khách. Ubiquitous language ở solution space là nghĩa trong mô hình: mỗi bounded context một bảng, mỗi thuật ngữ chỉ về từ gốc ở problem space.
+1. Keywords, section headings and column names use the prefLabel in [vocabulary.md](vocabulary.md). Order of preference: schema.org → industry standard (BMM, GSN, Zave and Jackson, INCOSE, DDD, IEEE 29148…) → coined. Coined terms must be marked "coined".
+2. Material many people use is written in English; an owner's dossier may be written in the owner's language, with names in that language recorded as altLabel (C-67).
+3. Each term is recorded per SKOS (prefLabel, altLabel, definition, example, source), corresponding to `schema:DefinedTerm`.
+4. The Glossary in the problem space is the customer's words. The ubiquitous language in the solution space is the meaning inside the model: one table per bounded context, each term pointing to its root word in the problem space.
 
 ## Lifecycle
 
-![Chín bước của vòng đời đặt lên hai phần](figures/lifecycle-two-spaces.svg)
+![The nine lifecycle steps placed on the two spaces](figures/lifecycle-two-spaces.svg)
 
-Hình đặt chín bước lên ba cột: problem space, Specification (lời hứa ở cửa) và Design (bên trong máy). Cột cho biết bước đó ghi vào đâu. Thứ tự từ trên xuống cho biết làm lúc nào.
+The figure places the nine steps on three columns: problem space, Specification (the promise at the door) and Design (inside the machine). The column says where a step writes. The top-to-bottom order says when it happens.
 
-| Bước | Ai | Làm gì | Ghi vào |
+| Step | Who | What | Writes to |
 |---|---|---|---|
-| 1. Tell | Chủ dự án | Kể vấn đề; trả lời một lần về nguồn dữ liệu, phạm vi và các hiện tượng cần quyền, tài khoản, việc tay | |
-| 2. Problem space | Agent | Viết theo `templates/problem-space.md`: scenario, competency questions, R, K, phenomena, thuật ngữ | `problem-space.md` |
-| 3. Confirm | Chủ dự án | Xác nhận R, chốt rủi ro, trả lời câu A/B trong Unknowns | `problem-space.md`, `choices.md` |
-| 4. Specification | Agent | Viết phần Specification của `templates/solution-space.md`: system requirements, bảng S, K ⊢ R, known limitations | `solution-space.md` phần Specification |
-| 5. Proof 1 | Máy | Kiểm mỗi R có đủ lời hứa cộng K không | |
-| 6. Cold read | Agent mới | Đọc hai tầng, chạm dữ liệu thật, rồi chỉ nêu điều làm đổi kết quả ở problem space. Quy ước không vào tài liệu mà thành check. **Xong khi** mỗi điểm có một trạng thái: đã sửa; đã ghi vào Unknowns (có mã và người giữ); hoặc đã ghi thành KL. Điểm làm sai một dòng "đạt" hay đổi điều chặn merge thì phải sửa. **Khi sửa:** sửa ít nhất, không thêm SR hay luật mới trừ khi chủ dự án vừa chọn; một phiên mới chỉ đọc lại phần vừa đổi (C-44) | `drafts/` |
-| 7. Red checks | Agent | Viết bộ kiểm Proof 1 trước (C-44). Rồi viết competency questions, lời hứa và đặc tính thành check trước khi có mã. Check đỏ thì dừng, không chỉnh đề. Check đỏ nằm trên nhánh và merge cùng code khi xanh (SR-1) | `checks/` |
-| 8. Design and code | Agent | Viết phần Design (architecture characteristics, bounded contexts, decisions, design constraints), rồi viết mã | `solution-space.md` phần Design, `src/` |
-| 9. Proof 2 | Máy | Các check trong `checks/` chạy xanh | |
+| 1. Tell | Owner | Tells the problem; answers once about data sources, scope and phenomena that need permissions, accounts or manual work | |
+| 2. Problem space | Agent | Writes per `templates/problem-space.md`: scenarios, competency questions, R, K, phenomena, terms | `problem-space.md` |
+| 3. Confirm | Owner | Confirms R, settles risks, answers the A/B questions in Unknowns | `problem-space.md`, `choices.md` |
+| 4. Specification | Agent | Writes the Specification part of `templates/solution-space.md`: system requirements, the S, K ⊢ R table, known limitations | Specification part of `solution-space.md` |
+| 5. Proof 1 | Machine | Checks that each R has enough promises plus K | |
+| 6. Cold read | New agent | Reads both layers, touches real data, then raises only what changes an outcome in the problem space. Conventions do not go into the documents; they become checks. **Done when** each point has a status: fixed; recorded under Unknowns (with a code and an owner); or recorded as a KL. A point that makes a "pass" row wrong or changes what blocks a merge must be fixed. **When fixing:** fix as little as possible, add no new SR or rule unless the owner has just chosen it; a new session rereads only what just changed (C-44) | `drafts/` |
+| 7. Red checks | Agent | Writes the Proof 1 checks first (C-44). Then writes competency questions, promises and characteristics as checks before any code exists. A red check means stop, not edit the test. Red checks live on the branch and merge together with the code once green (SR-1) | `checks/` |
+| 8. Design and code | Agent | Writes the Design (architecture characteristics, bounded contexts, decisions, design constraints), then the code | Design part of `solution-space.md`, `src/` |
+| 9. Proof 2 | Machine | The checks in `checks/` run green | |
 
-Ba vòng quay lại, cả ba đều về problem space:
-- **Từ bước 5, chuỗi đứt:** một R thiếu mắt xích, hoặc cần một K đang sai. Agent ghi vào Unknowns rồi hỏi chủ dự án (xem mục Who edits what).
-- **Từ bước 6, còn mơ hồ:** agent sửa problem space cho rõ.
+Three loops back, all to the problem space:
+- **From step 5, the chain breaks:** an R lacks a link, or needs a K that is false. The agent records it under Unknowns and asks the owner (see Who edits what).
+- **From step 6, still ambiguous:** the agent clarifies the problem space.
 
-**Khi nào hỏi chủ dự án (C-45, theo BP-3, BP-4):** trước khi hỏi, agent xét từng điểm. Phải đổi một điều BP-1 liệt kê thì luôn hỏi, dù suy ra được. Ghi lại đúng chữ một điều chủ dự án đã chọn (có dòng C) không tính là đổi. Ngoài hai trường hợp đó: suy ra được từ R, BP, K hay dòng C đã có thì agent tự sửa, ghi mã làm căn cứ; là cách làm bên trong (ô ②) thì agent tự quyết, ghi vào Design. Hai dòng đã có mâu thuẫn mà không suy ra được dòng nào thắng thì hỏi.
-- **Từ bước 8, bất ngờ về thế giới:** agent thêm K kèm evidence rồi chạy lại Proof 1. Nếu điều bất ngờ chỉ là cách làm bên trong thì sửa phần Design, không quay lại.
+**When to ask the owner (C-45, per BP-3, BP-4):** before asking, the agent examines each point. Changing anything BP-1 lists always means asking, even if it can be inferred. Recording verbatim something the owner already chose (with a C row) does not count as changing it. Outside those two cases: if it can be inferred from existing R, BP, K or C rows, the agent fixes it and cites the code as grounds; if it is about how the inside works (quadrant ②), the agent decides and records it in the Design. When two existing rows conflict and it cannot be inferred which wins, ask.
+- **From step 8, a surprise about the world:** the agent adds a K with evidence and reruns Proof 1. If the surprise is only about how the inside works, edit the Design without going back.
 
-Lựa chọn của chủ dự án có thể đến ở bất kỳ bước nào. Khi đó xử lý theo mục Early solution ideas.
+The owner's choices can arrive at any step. They are then handled as in Early solution ideas.
 
-**Cổng 4 ô ở các bước 1, 2, 4, 6, 8 (C-52, C-54).** Gặp một điều chưa biết, agent tra project corpus trước (chủ dự án đã nói hay đã chốt thì dùng, không hỏi lại), rồi tới reference corpus:
-- reference corpus có đoạn nguồn: điều đó là công khai. Sự thật thì agent tra rồi ghi thành K ô ① (SR-19); lựa chọn thì agent tự quyết, ghi vào Design (ô ②);
-- reference corpus không có: điều đó là riêng. Agent ghi một dòng Unknowns có ô ③ hoặc ④ và lý do (SR-20), rồi hỏi chủ dự án. Ô ④ thì agent đưa phương án kèm được mất, lời khuyên ghi riêng (C-34);
-- lựa chọn công khai mà làm đổi Specification thì chuyển xuống ô ④ (SR-21 báo khi SR đổi mà không có dòng C).
+**Four-quadrant gate at steps 1, 2, 4, 6, 8 (C-52, C-54).** On meeting an unknown, the agent looks it up in the project corpus first (if the owner has already said or settled it, use that and do not ask again), then in the reference corpus:
+- the reference corpus has a source passage: the thing is public. A fact is looked up and recorded as a quadrant ① K (SR-19); a choice is decided by the agent and recorded in the Design (quadrant ②);
+- the reference corpus has none: the thing is private. The agent records an Unknowns row with quadrant ③ or ④ and the reason (SR-20), then asks the owner. For ④ the agent offers options with trade-offs, with the recommendation recorded separately (C-34);
+- a public choice that changes the Specification moves to quadrant ④ (SR-21 flags an SR change without a C row).
 
-![Vòng đời khi ghép mô hình 4 ô và bộ não](figures/lifecycle-four-quadrants.svg)
+![The lifecycle combined with the four-quadrant model and the corpora](figures/lifecycle-four-quadrants.svg)
 
-Thời gian thì đi zíc zắc và quay vòng giữa hai phần, nhưng trace chỉ đi một chiều: mỗi dòng bên phải chỉ về một dòng bên trái. Nhờ vậy, khi problem space đổi, máy chỉ ra được các dòng solution space bị ảnh hưởng.
+Time zigzags and cycles between the two parts, but trace goes one way only: each row on the right points to a row on the left. So when the problem space changes, the machine can point out the affected rows of the solution space.
 
 ## Sources
 
-Các nguồn dưới đây đọc nguyên văn qua bộ não ngày 11/12/2026, từ sách trích lại:
+The sources below were read verbatim through the reference corpus on 11/12/2026, from books that quote them:
 
-| Khái niệm | Địa chỉ |
+| Concept | Address |
 |---|---|
-| Zave và Jackson, Four dark corners | `isbn-9781000593815` mục 45 |
-| OMG Business Motivation Model | `isbn-9781567262988` mục 59 |
-| Competency questions, scope (sách trích lại; bản gốc Grüninger và Fox: xem `sources.md`) | `oreilly-0642572308322` mục 57, 58 |
-| SKOS, tái dùng từ vựng | `isbn-9798868818233` mục 84 |
-| Problem space, solution space | `isbn-9781118714706` mục 27 |
-| Design input, design output, "the line" | `isbn-9781394152742` mục 104 |
-| Three Peaks | `isbn-9780132906135` mục 81 |
-| Problem–solution co-evolution trong thiết kế phần mềm | `isbn-9781466501096` mục 40, 42, 43 |
-| Ba mức yêu cầu của Sommerville | `isbn-9781000593815` mục 23 |
-| Assurance case: claim, argument, evidence | `isbn-9781439862551` mục 226, 229 |
-| Early solution ideas, rationale | `oreilly-0735622671` mục 126; `isbn-9781394152742` mục 104 |
-| schema.org (`ChooseAction`, `Recommendation`, `DefinedTerm`, `isBasedOn`) | https://schema.org/ChooseAction: "The act of expressing a preference from a set of options or a large or unbounded set of choices/options."; https://schema.org/Recommendation: "Recommendation is a type of Review that suggests or proposes something as the best option or best course of action."; https://schema.org/DefinedTerm: "A word, name, acronym, phrase, etc. with a formal definition."; https://schema.org/isBasedOn: "A resource from which this work is derived or from which it is a modification or adaptation."; tra ngày 11/12/2026 |
+| Zave and Jackson, Four dark corners | `isbn-9781000593815` section 45 |
+| OMG Business Motivation Model | `isbn-9781567262988` section 59 |
+| Competency questions, scope (quoted in a book; for Grüninger and Fox's original see `sources.md`) | `oreilly-0642572308322` section 57, 58 |
+| SKOS, vocabulary reuse | `isbn-9798868818233` section 84 |
+| Problem space, solution space | `isbn-9781118714706` section 27 |
+| Design input, design output, "the line" | `isbn-9781394152742` section 104 |
+| Three Peaks | `isbn-9780132906135` section 81 |
+| Problem–solution co-evolution in software design | `isbn-9781466501096` section 40, 42, 43 |
+| Sommerville's three levels of requirements | `isbn-9781000593815` section 23 |
+| Assurance case: claim, argument, evidence | `isbn-9781439862551` section 226, 229 |
+| Early solution ideas, rationale | `oreilly-0735622671` section 126; `isbn-9781394152742` section 104 |
+| schema.org (`ChooseAction`, `Recommendation`, `DefinedTerm`, `isBasedOn`) | https://schema.org/ChooseAction: "The act of expressing a preference from a set of options or a large or unbounded set of choices/options."; https://schema.org/Recommendation: "Recommendation is a type of Review that suggests or proposes something as the best option or best course of action."; https://schema.org/DefinedTerm: "A word, name, acronym, phrase, etc. with a formal definition."; https://schema.org/isBasedOn: "A resource from which this work is derived or from which it is a modification or adaptation."; looked up on 11/12/2026 |
 
-Bản gốc đã tải và đọc ngày 11/12/2026: xem `sources.md`.
+Originals downloaded and read on 11/12/2026: see `sources.md`.
 
 ## Examples
 
-`examples/bo-nao/problem-space.md` là problem space của bộ não phần mềm, viết lại từ lần thử ngày 11/12/2026 theo template. Bảng K của ví dụ này vẫn ghi lịch sử, chưa theo hướng dẫn mới của mục Domain knowledge.
+`examples/bo-nao/problem-space.md` is the problem space of bo-nao, the owner's book-corpus software, rewritten from the 11/12/2026 trial using the template. Its K table still records history and does not yet follow the newer guidance in the Domain knowledge section.
