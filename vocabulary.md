@@ -1,118 +1,118 @@
 # Vocabulary
 
-Bảng thuật ngữ của framework. Mọi tiêu đề mục, tên cột, tên tệp và từ khoá trong framework dùng **prefLabel** ở đây. Câu chữ nội dung viết bằng tiếng của người dùng; `altLabel` ghi tên theo tiếng đó. Dùng thuật ngữ chuẩn để người ngoài đọc hiểu được framework (G-2); quy tắc chọn tên theo C-12.
+The framework's terms. Every section heading, column name, file name and keyword in the framework uses the **prefLabel** given here. Material many people use (README, templates, this file, examples, check messages) is written in English; the owner's own dossier may be written in the owner's language, with `altLabel` giving the name in that language (C-67). Standard terms let outsiders understand the framework (G-2); naming rules follow C-12.
 
-## Quy tắc chọn thuật ngữ
+## Rules for choosing terms
 
-1. **schema.org trước.** Có kiểu (type) hay thuộc tính (property) đúng nghĩa thì dùng, ghi ở cột `schema.org`.
-2. **Không có thì lấy chuẩn của ngành**, theo thứ tự: OMG BMM, GSN và assurance case, Zave và Jackson, Grüninger và Fox, INCOSE, DDD, ADR, SKOS, PROV-O.
-3. **Không bộ nào có thì đặt mới.** Ghi "coined" ở cột Nguồn.
-4. schema.org có từ trùng chữ mà khác nghĩa thì ghi rõ "≠", không dùng. Ví dụ `schema:Claim` là một khẳng định sự thật đã được công bố, không phải điều cần chứng minh.
-5. Mỗi thuật ngữ có đủ các trường SKOS: `prefLabel`, `altLabel`, `definition`, nguồn. Ví dụ (`example`) ghi ở mẫu.
+1. **schema.org first.** If a type or property has exactly the right meaning, use it and record it in the `schema.org` column.
+2. **Otherwise take an industry standard**, in this order: OMG BMM, GSN and assurance cases, Zave and Jackson, Grüninger and Fox, INCOSE, DDD, ADR, SKOS, PROV-O.
+3. **If no standard has it, coin a term.** Write "coined" in the Source column.
+4. If schema.org has the same word with a different meaning, mark it "≠" and do not use it. For example `schema:Claim` is a published statement of fact, not something to be proven.
+5. Every term has all the SKOS fields: `prefLabel`, `altLabel`, `definition`, source. Examples (`example`) go in the templates.
 
-Tên mã (G, R, K…) giữ nguyên trong mọi ngôn ngữ.
+Codes (G, R, K…) stay the same in every language.
 
 ## Assurance case
 
-| prefLabel | Mã | schema.org | altLabel (vi) | definition | Nguồn |
+| prefLabel | Code | schema.org | altLabel (vi) | definition | Source |
 |---|---|---|---|---|---|
-| assurance case | | không có | hồ sơ đảm bảo | Chuỗi lập luận nối điều cần chứng minh với bằng chứng, đủ để tin hệ thống làm đúng dự định | Knight, `isbn-9781439862551` mục 226, 229 |
-| claim | | ≠ `schema:Claim` | điều cần chứng minh | Điều assurance case phải chứng minh. Ở framework: một R | Knight, như trên; GSN gọi là Goal |
-| argument | | không có | lập luận | Cách suy ra claim từ các claim con và bằng chứng. Ở framework: bảng S, K ⊢ R | Knight, như trên; GSN gọi là Strategy |
-| evidence | | không có | bằng chứng | Thứ chứng cho claim. Ở framework: phép kiểm chạy xanh | Knight, như trên; GSN gọi là Solution |
-| confidence argument | | không có | lập luận về độ tin | Nhánh lập luận riêng, chứng rằng evidence đủ để tin claim. Ở framework: mutation score, cold read | Hawkins 2011, qua `isbn-9780133416169` mục 27 |
-| assurance deficit | | không có | chỗ hở của bảo đảm | Chỗ không có evidence thuyết phục, khiến chưa tin trọn được lập luận | như trên |
-| mutation testing | | không có | kiểm bằng đột biến | Cố tình cài lỗi nhỏ vào code; test không đỏ thì test yếu. Mutation score là tỉ lệ lỗi cài vào bị bắt | Aniche, `isbn-9781633439931` mục 98 |
-| equivalent mutant | | không có | mutant tương đương | Mutant đổi code mà không đổi hành vi, nên không test nào giết được | `isbn-9780128151228` mục 112; Aniche, `isbn-9781633439931` mục 98 |
-| re-verification | | không có | kiểm lại | Kiểm lại một K khi thế giới đổi, để assurance case còn hiệu lực | DEOS, `isbn-9781498736282` mục 30; tên là coined |
-| testing in production | | không có | kiểm khi chạy thật | Kiểm qua ba giai đoạn deploy, release, post release | Sridharan, `isbn-9781492033431` mục 12 |
-| vertical slice | | không có | lát | Một phần việc cắt dọc từ yêu cầu tới code, làm ra đúng một assurance case | *Being Agile*, `isbn-9780133375640` mục 115; *Agile Guide to Business Analysis*, `isbn-9780134191164` mục 96 |
-| Proof 1 | | không có | chứng minh 1 | Kiểm S, K ⊢ R: lời hứa ở cửa cộng quy luật môi trường đủ để R đạt | coined; quan hệ "Env, Spec ⊨ Req" theo Jackson, `isbn-9780128019573` mục 40 |
-| Proof 2 | | không có | chứng minh 2 | Kiểm code thoả S: các phép kiểm trong `checks/` chạy xanh | coined |
-| check | | không có | phép kiểm | Một phép kiểm máy chạy được, cho kết quả đạt hay không | coined; tên thư mục `checks/` |
+| assurance case | | none | hồ sơ đảm bảo | A chain of argument linking what must be proven to evidence, enough to trust that the system does what it is meant to | Knight, `isbn-9781439862551` section 226, 229 |
+| claim | | ≠ `schema:Claim` | điều cần chứng minh | What an assurance case must prove. In the framework: an R | Knight, as above; GSN calls it Goal |
+| argument | | none | lập luận | How a claim follows from sub-claims and evidence. In the framework: the S, K ⊢ R table | Knight, as above; GSN calls it Strategy |
+| evidence | | none | bằng chứng | What supports a claim. In the framework: a check that runs green | Knight, as above; GSN calls it Solution |
+| confidence argument | | none | lập luận về độ tin | A separate branch of argument showing the evidence is enough to trust the claim. In the framework: mutation score, cold read | Hawkins 2011, via `isbn-9780133416169` section 27 |
+| assurance deficit | | none | chỗ hở của bảo đảm | A place without convincing evidence, so the argument cannot be fully trusted yet | as above |
+| mutation testing | | none | kiểm bằng đột biến | Deliberately plant small faults in the code; if the tests do not go red, they are weak. Mutation score is the share of planted faults caught | Aniche, `isbn-9781633439931` section 98 |
+| equivalent mutant | | none | mutant tương đương | A mutant that changes the code without changing behavior, so no test can kill it | `isbn-9780128151228` section 112; Aniche, `isbn-9781633439931` section 98 |
+| re-verification | | none | kiểm lại | Checking a K again when the world changes, so the assurance case stays valid | DEOS, `isbn-9781498736282` section 30; the name is coined |
+| testing in production | | none | kiểm khi chạy thật | Testing across three stages: deploy, release, post release | Sridharan, `isbn-9781492033431` section 12 |
+| vertical slice | | none | lát | A piece of work cut vertically from requirement to code, producing exactly one assurance case | *Being Agile*, `isbn-9780133375640` section 115; *Agile Guide to Business Analysis*, `isbn-9780134191164` section 96 |
+| Proof 1 | | none | chứng minh 1 | Checks S, K ⊢ R: the promise at the door plus the laws of the environment are enough for R to hold | coined; the relation "Env, Spec ⊨ Req" after Jackson, `isbn-9780128019573` section 40 |
+| Proof 2 | | none | chứng minh 2 | Checks that the code satisfies S: the checks in `checks/` run green | coined |
+| check | | none | phép kiểm | A test the machine can run, giving pass or fail | coined; name of the `checks/` folder |
 
 ## Problem space
 
-| prefLabel | Mã | schema.org | altLabel (vi) | definition | Nguồn |
+| prefLabel | Code | schema.org | altLabel (vi) | definition | Source |
 |---|---|---|---|---|---|
-| problem space | | không có | không gian bài toán | Thế giới cần gì, không nhắc tới phần mềm | Dorst và Cross 2001; Millett, `isbn-9781118714706` mục 27 |
-| Ends | | không có | điều muốn đạt | Thế giới muốn đạt tới, không kèm cách đạt | OMG BMM 1.3 mục 8.2 |
-| Vision | | không có | tầm nhìn | Hình ảnh dài hạn, có thể không đạt hẳn | BMM 8.2 |
-| Goal | G | không có | mục tiêu | Trạng thái cần đạt, nói định tính | BMM 8.2 |
-| Objective | O | không có | chỉ tiêu | Mục tiêu đo được, có hạn | BMM 8.2.5 |
-| Influencer | IF | không có | yếu tố ảnh hưởng | Điều có thật có thể làm thay đổi việc đạt Ends; trung lập, chưa phán tốt xấu | BMM 7.3.5, 8.5 |
-| Assessment | AS | không có | đánh giá | Phán đoán về tác động của một Influencer lên Ends | BMM 7.3.6 |
-| Potential Impact | | không có | tác động | Risk hoặc Potential Reward của một Assessment | BMM |
-| Business Policy | BP | không có | quy định | Quy định chủ dự án đặt; agent không được chọn khác | BMM (Directive) |
-| domain knowledge | K | không có | quy luật môi trường | Điều luôn đúng về môi trường, kể cả hành vi người và agent (câu indicative) | Zave và Jackson 1997, `isbn-9781000593815` mục 45 |
-| phenomenon | PH | không có | hiện tượng | Hành động hay trạng thái của môi trường, xếp theo ai điều khiển và phần mềm có thấy không | Zave và Jackson 1997 mục 4 |
-| environment-controlled, hidden | | không có | môi trường điều khiển, phần mềm không thấy | Loại phenomenon | Zave và Jackson 1997 mục 4 |
-| environment-controlled, shared | | không có | môi trường điều khiển, phần mềm thấy | Loại phenomenon | như trên |
-| machine-controlled | | không có | phần mềm điều khiển | Loại phenomenon | như trên |
-| requirement | R | không có | yêu cầu | Môi trường chủ dự án muốn khi đã có phần mềm (câu optative) | Zave và Jackson 1997 |
-| designation | | ≈ `schema:description` | lời giải thích | Lời giải thích bằng chữ thường, gắn thuật ngữ vào thứ có thật | Zave và Jackson 1997 mục 2 |
-| motivating scenario | MS | không có | chuyện thật | Chuyện có thật khách gặp, kèm lời giải khách mong | Grüninger và Fox 1995 |
-| competency question | CQ | ≈ `schema:Question` | câu hỏi năng lực | Câu phần mềm phải trả lời được, rút ra từ scenario, có thể xếp tầng | Grüninger và Fox 1995 |
-| as-is process | | không có | quy trình hôm nay | Các bước, ai làm, dữ liệu gì đi qua, khi chưa có phần mềm | Harmon, *Business Process Change 4th*, `isbn-9780128158487` mục 149 ("As-Is process diagram"), tra 12/12/2026 |
-| actor | | `schema:Person`, `schema:Organization` | ai làm | Vai và số người trong quy trình | Larman, *Applying UML and Patterns 3rd*, `oreilly-0131489062` mục 120; Wiegers, `oreilly-0735622671` mục 92, tra 12/12/2026. Ở sách, actor gồm cả tổ chức, phần mềm, máy; framework dùng hẹp hơn |
-| scope | | không có | phạm vi | In scope và out of scope | Grüninger và Fox; `oreilly-0642572308322` mục 58 |
-| glossary | | `schema:DefinedTermSet` | bảng thuật ngữ | Tập thuật ngữ của khách | schema.org |
-| term | | `schema:DefinedTerm` | thuật ngữ | Một mục trong glossary | schema.org; SKOS Concept |
-| prefLabel | | `schema:name` | nhãn chính | Tên chính, tối đa một mỗi ngôn ngữ | SKOS |
-| altLabel | | `schema:alternateName` | tên khác | Tên khác, từ đồng nghĩa | SKOS |
-| definition | | `schema:description` | định nghĩa | Ở glossary chính là designation | SKOS |
-| subdomain | SD | không có | miền con | Một phần của miền bài toán, xếp core, supporting hay generic | DDD |
-| Unknowns | | không có | chưa biết | Điều chưa có giá trị hay chưa trả lời, đánh dấu TBD (To Be Determined) hoặc TBR (To Be Resolved), ghi ai trả lời | INCOSE, `isbn-9781394152742` mục 104 đoạn 65, mục 209 |
+| problem space | | none | không gian bài toán | What the world needs, without mentioning the software | Dorst and Cross 2001; Millett, `isbn-9781118714706` section 27 |
+| Ends | | none | điều muốn đạt | The world to reach, without the means of reaching it | OMG BMM 1.3 section 8.2 |
+| Vision | | none | tầm nhìn | A long-term picture, possibly never fully reached | BMM 8.2 |
+| Goal | G | none | mục tiêu | A state to reach, stated qualitatively | BMM 8.2 |
+| Objective | O | none | chỉ tiêu | A measurable goal with a deadline | BMM 8.2.5 |
+| Influencer | IF | none | yếu tố ảnh hưởng | Something real that can change whether the Ends are reached; neutral, not yet judged good or bad | BMM 7.3.5, 8.5 |
+| Assessment | AS | none | đánh giá | A judgment about an Influencer's impact on the Ends | BMM 7.3.6 |
+| Potential Impact | | none | tác động | Risk or Potential Reward of an Assessment | BMM |
+| Business Policy | BP | none | quy định | A rule the owner sets; the agent may not choose otherwise | BMM (Directive) |
+| domain knowledge | K | none | quy luật môi trường | What always holds about the environment, including the behavior of people and agents (indicative statements) | Zave and Jackson 1997, `isbn-9781000593815` section 45 |
+| phenomenon | PH | none | hiện tượng | An action or state of the environment, sorted by who controls it and whether the software sees it | Zave and Jackson 1997 section 4 |
+| environment-controlled, hidden | | none | môi trường điều khiển, phần mềm không thấy | A kind of phenomenon | Zave and Jackson 1997 section 4 |
+| environment-controlled, shared | | none | môi trường điều khiển, phần mềm thấy | A kind of phenomenon | as above |
+| machine-controlled | | none | phần mềm điều khiển | A kind of phenomenon | as above |
+| requirement | R | none | yêu cầu | The environment the owner wants once the software exists (optative statements) | Zave and Jackson 1997 |
+| designation | | ≈ `schema:description` | lời giải thích | A plain-language explanation that ties a term to something real | Zave and Jackson 1997 section 2 |
+| motivating scenario | MS | none | chuyện thật | A real story the customer ran into, with the solution the customer hopes for | Grüninger and Fox 1995 |
+| competency question | CQ | ≈ `schema:Question` | câu hỏi năng lực | A question the software must answer, drawn from a scenario, possibly in tiers | Grüninger and Fox 1995 |
+| as-is process | | none | quy trình hôm nay | The steps, who does them and what data passes through, before the software exists | Harmon, *Business Process Change 4th*, `isbn-9780128158487` section 149 ("As-Is process diagram"), looked up 2026-12-12 |
+| actor | | `schema:Person`, `schema:Organization` | ai làm | Roles and number of people in the process | Larman, *Applying UML and Patterns 3rd*, `oreilly-0131489062` section 120; Wiegers, `oreilly-0735622671` section 92, looked up 2026-12-12. In the books, actors also include organizations, software and machines; the framework uses the term more narrowly |
+| scope | | none | phạm vi | In scope and out of scope | Grüninger and Fox; `oreilly-0642572308322` section 58 |
+| glossary | | `schema:DefinedTermSet` | bảng thuật ngữ | The customer's set of terms | schema.org |
+| term | | `schema:DefinedTerm` | thuật ngữ | One entry in a glossary | schema.org; SKOS Concept |
+| prefLabel | | `schema:name` | nhãn chính | The main name, at most one per language | SKOS |
+| altLabel | | `schema:alternateName` | tên khác | Another name, a synonym | SKOS |
+| definition | | `schema:description` | định nghĩa | In a glossary this is the designation | SKOS |
+| subdomain | SD | none | miền con | A part of the problem domain, classed as core, supporting or generic | DDD |
+| Unknowns | | none | chưa biết | Things without a value or answer yet, marked TBD (To Be Determined) or TBR (To Be Resolved), with who will answer | INCOSE, `isbn-9781394152742` section 104 paragraph 65, section 209 |
 
 ## Solution space
 
-| prefLabel | Mã | schema.org | altLabel (vi) | definition | Nguồn |
+| prefLabel | Code | schema.org | altLabel (vi) | definition | Source |
 |---|---|---|---|---|---|
-| solution space | | không có | không gian lời giải | Điều mình chọn để đạt problem space. Gồm Specification và Design | Millett, như trên |
-| Specification | S | không có | lời hứa ở cửa | Phần mềm nhận gì, trả gì; chỉ dùng hiện tượng phần mềm thấy | Zave và Jackson 1997 |
-| system requirement | SR | không có | yêu cầu hệ thống | Một dòng của Specification | Sommerville, qua Laplante `isbn-9781000593815` mục 23 |
-| known limitation | KL | không có | giới hạn đã biết | Điều lời giải không hứa, biết trước | coined |
-| Design | | không có | thiết kế, bên trong máy | Cách làm bên trong máy | Sommerville (design specification) |
-| architecture characteristic | AC | không có | đặc tính kiến trúc | Điều phần mềm phải có ngoài chức năng nghiệp vụ, có ngưỡng | *Fundamentals of Software Architecture 2nd*, `isbn-9781098175504` mục 37, 43 |
-| fitness function | | không có | phép đo đặc tính | Phép kiểm cho biết thiết kế gần mục tiêu kiến trúc tới đâu | `isbn-9781492097532` mục 20; `isbn-9781098112226` mục 26 |
-| bounded context | BC | không có | ngữ cảnh ràng buộc | Ranh giới trong đó một mô hình và ngôn ngữ chung có nghĩa nhất quán | DDD |
-| ubiquitous language | | `schema:DefinedTermSet` | ngôn ngữ chung | Thuật ngữ trong một bounded context | DDD |
-| decision | D | không có | quyết định | Một quyết định kiến trúc hay công nghệ, ghi các phương án | ADR |
-| design constraint | CO | không có | ràng buộc thiết kế | Chỗ bắt buộc phải nói cách làm; kèm rationale | INCOSE `isbn-9781394152742` mục 104; Wiegers `oreilly-0735622671` mục 126 |
-| rationale | | không có | vì sao, lý do | Câu nói vì sao một yêu cầu hay ràng buộc tồn tại | như trên |
-| trace | | `schema:isBasedOn` | gốc | Dòng ở solution space chỉ về một dòng ở problem space | schema.org (`isBasedOn`) |
+| solution space | | none | không gian lời giải | What you choose to reach the problem space. Made of the Specification and the Design | Millett, as above |
+| Specification | S | none | lời hứa ở cửa | What the software takes and gives; uses only phenomena the software sees | Zave and Jackson 1997 |
+| system requirement | SR | none | yêu cầu hệ thống | One row of the Specification | Sommerville, via Laplante `isbn-9781000593815` section 23 |
+| known limitation | KL | none | giới hạn đã biết | Something the solution does not promise, known in advance | coined |
+| Design | | none | thiết kế, bên trong máy | How it works inside the machine | Sommerville (design specification) |
+| architecture characteristic | AC | none | đặc tính kiến trúc | Something the software must have besides business function, with a threshold | *Fundamentals of Software Architecture 2nd*, `isbn-9781098175504` section 37, 43 |
+| fitness function | | none | phép đo đặc tính | A check that tells how close the design is to an architectural goal | `isbn-9781492097532` section 20; `isbn-9781098112226` section 26 |
+| bounded context | BC | none | ngữ cảnh ràng buộc | A boundary within which a model and its shared language have one consistent meaning | DDD |
+| ubiquitous language | | `schema:DefinedTermSet` | ngôn ngữ chung | The terms inside one bounded context | DDD |
+| decision | D | none | quyết định | An architecture or technology decision, with the options recorded | ADR |
+| design constraint | CO | none | ràng buộc thiết kế | A place where the how must be stated; comes with a rationale | INCOSE `isbn-9781394152742` section 104; Wiegers `oreilly-0735622671` section 126 |
+| rationale | | none | vì sao, lý do | A sentence saying why a requirement or constraint exists | as above |
+| trace | | `schema:isBasedOn` | gốc | A solution-space row pointing to a problem-space row | schema.org (`isBasedOn`) |
 
-## Choices (mô hình 4 ô)
+## Choices (four quadrants)
 
-| prefLabel | Mã | schema.org | altLabel (vi) | definition | Nguồn |
+| prefLabel | Code | schema.org | altLabel (vi) | definition | Source |
 |---|---|---|---|---|---|
-| choice | C | `schema:ChooseAction` | lựa chọn | Một lần chủ dự án chọn giữa các phương án | schema.org |
-| option | | `schema:actionOption` | phương án | Một phương án agent đưa ra | schema.org |
-| recommendation | | `schema:Recommendation` | lời khuyên | Đề xuất của agent về phương án nên chọn; không phải lựa chọn | schema.org |
-| choice type | | không có | loại | Goal, Business Policy, design constraint, hoặc suggestion | Wiegers, như trên |
-| suggestion | | không có | gợi ý | Ý chủ dự án đưa ra mà agent được làm khác nếu có lý do | Wiegers, như trên |
-| public fact | ① | không có | công khai, sự thật | Điều có nguồn kiểm được; agent tra rồi ghi thành K | coined, tài liệu "Mô hình 4 ô" của chủ dự án |
-| public choice | ② | không có | công khai, lựa chọn | Điều agent tự quyết khi có nguồn; ghi vào Design hoặc ADR | coined, như trên |
-| private fact | ③ | không có | riêng, sự thật | Điều chỉ chủ dự án biết; cung cấp một lần | coined, như trên; BMM gọi các loại nội bộ là internal Influencer |
-| private choice | ④ | `schema:ChooseAction` | riêng, lựa chọn | Điều chỉ chủ dự án quyết; agent đưa phương án | coined, như trên |
-| reference corpus | | không có | bộ não sách | Tập văn bản công khai (sách) agent tra nguyên văn để làm nguồn cho ô ① và ② | corpus: *Natural Language Annotation for Machine Learning*, `isbn-9781449332693` mục 12 ("a collection of machine-readable texts"), tra 12/12/2026; tên ghép coined (C-66) |
-| project corpus | | không có | bộ não dự án | Hồ sơ của chủ dự án trong repo (ô ③ và ④), tra và kiểm trích bằng CLI `checks` (C-65) | như trên; tên ghép coined (C-66) |
+| choice | C | `schema:ChooseAction` | lựa chọn | One time the owner chooses between options | schema.org |
+| option | | `schema:actionOption` | phương án | One option the agent puts forward | schema.org |
+| recommendation | | `schema:Recommendation` | lời khuyên | The agent's suggestion of which option to pick; not a choice | schema.org |
+| choice type | | none | loại | Goal, Business Policy, design constraint, or suggestion | Wiegers, as above |
+| suggestion | | none | gợi ý | An idea from the owner that the agent may depart from with a reason | Wiegers, as above |
+| public fact | ① | none | công khai, sự thật | Something with a checkable source; the agent looks it up and records it as a K | coined, from the owner's document on the four-quadrant model |
+| public choice | ② | none | công khai, lựa chọn | Something the agent decides when it has a source; recorded in the Design or an ADR | coined, as above |
+| private fact | ③ | none | riêng, sự thật | Something only the owner knows; given once | coined, as above; BMM calls the internal kinds internal Influencers |
+| private choice | ④ | `schema:ChooseAction` | riêng, lựa chọn | Something only the owner decides; the agent puts forward options | coined, as above |
+| reference corpus | | none | bộ não sách | The public texts (books) the agent looks up verbatim as sources for quadrants ① and ② | corpus: *Natural Language Annotation for Machine Learning*, `isbn-9781449332693` section 12 ("a collection of machine-readable texts"), looked up 2026-12-12; the compound name is coined (C-66) |
+| project corpus | | none | bộ não dự án | The owner's dossier in the repo (quadrants ③ and ④), looked up and quote-checked with the `checks` CLI (C-65) | as above; the compound name is coined (C-66) |
 
-## Người và thời điểm
+## People and time
 
-| prefLabel | Mã | schema.org | altLabel (vi) | definition | Nguồn |
+| prefLabel | Code | schema.org | altLabel (vi) | definition | Source |
 |---|---|---|---|---|---|
-| owner | | `schema:Person` | chủ dự án | Người duy nhất được đổi Ends, R, BP, đặc tính kiến trúc và đánh đổi | coined; ≠ product owner (Scrum): product owner xếp ưu tiên backlog, không đặt mục tiêu (Robertson, *Mastering the Requirements Process 4th*, `isbn-9780137969647` mục 70, tra 12/12/2026) |
-| agent | | `schema:agent` (thuộc tính); PROV-O `SoftwareAgent` | agent | Chương trình AI làm việc thay người | schema.org; PROV-O |
-| user | | không có | người dùng | Người tải framework về dùng cho dự án của mình | Wiegers, *More About Software Requirements*, `oreilly-0735622671` mục 92 (user là stakeholder dùng hệ thống, trực tiếp hay gián tiếp), tra 12/12/2026 |
-| attributed to | | `schema:agent`; PROV-O `wasAttributedTo` | ai nói | Ai nói hay ai đặt một dòng | PROV-O |
-| date | | `schema:endTime`; PROV-O `generatedAtTime` | khi nào | Ngày một dòng được nói, chốt hay kiểm | schema.org; PROV-O |
-| verified by | | không có | đã kiểm là đúng bởi | Ai kiểm một K là đúng, bằng cách nào, khi nào | Zave và Jackson 1997 |
-| confirmed by | | không có | khách đã xác nhận | Chủ dự án xác nhận một R, khi nào | coined |
+| owner | | `schema:Person` | chủ dự án | The only person who may change Ends, R, BP, architecture characteristics and trade-offs | coined; ≠ product owner (Scrum): a product owner prioritizes the backlog and does not set goals (Robertson, *Mastering the Requirements Process 4th*, `isbn-9780137969647` section 70, looked up 2026-12-12) |
+| agent | | `schema:agent` (property); PROV-O `SoftwareAgent` | agent | An AI program working on someone's behalf | schema.org; PROV-O |
+| user | | none | người dùng | A person who downloads the framework to use on their own project | Wiegers, *More About Software Requirements*, `oreilly-0735622671` section 92 (a user is a stakeholder who uses the system, directly or indirectly), looked up 2026-12-12 |
+| attributed to | | `schema:agent`; PROV-O `wasAttributedTo` | ai nói | Who said or set a row | PROV-O |
+| date | | `schema:endTime`; PROV-O `generatedAtTime` | khi nào | The day a row was said, settled or checked | schema.org; PROV-O |
+| verified by | | none | đã kiểm là đúng bởi | Who checked that a K is true, how and when | Zave and Jackson 1997 |
+| confirmed by | | none | khách đã xác nhận | The owner confirming an R, and when | coined |
 
-## Vòng đời
+## Lifecycle
 
-| Bước | prefLabel | altLabel (vi) |
+| Step | prefLabel | altLabel (vi) |
 |---|---|---|
 | 1 | Tell | Chủ dự án kể vấn đề |
 | 2 | Problem space | Agent viết problem space |
@@ -124,16 +124,16 @@ Tên mã (G, R, K…) giữ nguyên trong mọi ngôn ngữ.
 | 8 | Design and code | Thiết kế và code |
 | 9 | Proof 2 | Phép kiểm chạy xanh |
 
-Tên các bước đều là coined, trừ "Specification". "Cold read" và "Red checks" chưa tra.
+All step names are coined, except "Specification". "Cold read" and "Red checks" are not looked up yet.
 
 ## Draft terms
 
-Core, Frame, Pluggable chốt ngày 12/12/2026 (C-51), dùng trong README mục Positioning and core. Các dòng còn lại vẫn là thuật ngữ nháp.
+Core, Frame and Pluggable were settled on 2026-12-12 (C-51) and are used in the README section Positioning and core. The other rows are still draft terms.
 
-| prefLabel | altLabel (vi) | definition | Nguồn |
+| prefLabel | altLabel (vi) | definition | Source |
 |---|---|---|---|
-| Core | lõi | Assurance case của mỗi vertical slice, cùng quy tắc chỉ owner được đổi claim | coined |
-| Frame | khung | Phần giữ cho Core kiểm được: ba cột, trace một chiều, who edits what, lifecycle | coined |
-| Pluggable | phần thay được | Phần thay được mà vẫn là framework này: DDD/ADD, SDD, BMM, SKOS, markdown, công cụ kiểm | coined |
-| Plug-in point | ổ cắm | Chỗ cắm một cách thiết kế vào framework | coined |
-| Business | nghiệp vụ | Hàng nghiệp vụ khách hàng trong hình bốn chủ đề | chưa tra |
+| Core | lõi | The assurance case of each vertical slice, plus the rule that only the owner may change a claim | coined |
+| Frame | khung | What keeps the Core checkable: three columns, one-way trace, who edits what, lifecycle | coined |
+| Pluggable | phần thay được | What can be swapped while it stays this framework: DDD/ADD, SDD, BMM, SKOS, markdown, check tools | coined |
+| Plug-in point | ổ cắm | A place where a design method plugs into the framework | coined |
+| Business | nghiệp vụ | The customer-business row in the four-topics figure | not looked up |
