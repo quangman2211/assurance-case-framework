@@ -4,6 +4,7 @@
 mod coldread;
 mod corpus;
 mod json;
+mod links;
 mod mutants;
 mod naming;
 mod proof1;
@@ -89,6 +90,7 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
             findings.extend(trace::sr7(&trace::Graph::new(&dossier), &files));
             findings.extend(naming::sr14(&files, &dossier.tables));
             findings.extend(corpus::sr23(&dossier, &files));
+            findings.extend(links::sr13_links(&files));
         }
         Err(e) => {
             eprintln!("SR-7: cannot get the file list from git: {e}");
