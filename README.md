@@ -294,4 +294,4 @@ Originals downloaded and read on 11/12/2026: see `sources.md`.
 
 ## Examples
 
-`examples/bo-nao/problem-space.md` is the problem space of bo-nao, the owner's book-corpus software, rewritten from the 11/12/2026 trial using the template. Its K table still records history and does not yet follow the newer guidance in the Domain knowledge section.
+`examples/bo-nao/problem-space.md` is the problem space of bo-nao, the owner's book-corpus software, rewritten from the 11/12/2026 trial using the template. [examples/bo-nao/solution-space.md](examples/bo-nao/solution-space.md) is its solution space, written backwards from the existing code.
