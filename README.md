@@ -53,6 +53,19 @@ Settled by the owner on 12/12/2026 (C-50, C-51).
 
 ![Which axes the framework sits on](figures/three-axes.svg)
 
+**Where SDD sits.** Spec-driven development (SDD) is "a software engineering approach where a spec is the primary artifact from which the implementation flows" (Enterprise Agentic Engineering, `oreilly-0642572344306` section 17 paragraph 1). SDD answers one question: does the code do what the spec says? The framework keeps that answer and adds two questions SDD leaves open: is the spec enough to reach R (Proof 1), and who may change R (the owner only).
+
+| Part of the work | Does SDD cover it | What the framework adds |
+|---|---|---|
+| Problem space (steps 1–3) | No: SDD starts from the spec | The problem is written before any spec; the owner confirms R |
+| Cutting work into slices | Partly: BMAD's "create-epics-and-stories workflow applies vertical slicing" (`isbn-9781808086076` section 81 paragraph 1) | Each slice must close its own argument S, K ⊢ R |
+| Specification (step 4) | Yes, this is SDD's core | Each SR traces to an R; the Specification says nothing about the inside of the machine |
+| Is the spec right (steps 5–6) | No: SDD takes the spec as given | Proof 1 checks S, K ⊢ R; a cold read checks that a fresh agent reads the spec as meant. "Agents can help form and test models, but they cannot decide whether those are the right models." (`oreilly-0642572344306` section 16 paragraph 4) |
+| Code meets spec (steps 7–9) | Yes: "Creating tests before implementation is what ensures the code delivered by the agent matches what the customer expects" (`isbn-9781808086076` section 81 paragraph 2) | Tests are committed red before code; mutation testing checks the tests catch faults |
+| Who may change what | No | Locked files, the guard, quadrant ④ choices |
+
+So an SDD tool (BMAD or another) can stay in use for writing specs and code: the framework only needs to read the SRs and run the checks. SDD is pluggable, like the design methods.
+
 **Core.** The part without which it is no longer this framework.
 
 ![Core of the Assurance Case Framework](figures/core-rings.svg)
