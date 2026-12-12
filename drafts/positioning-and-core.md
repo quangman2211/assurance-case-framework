@@ -81,8 +81,7 @@ Liệt kê theo kiến thức sẵn có; riêng Problem Frames và ADD đã tra 
 
 **Vòng đời:**
 - ~~Thêm cổng 4 ô ở các bước 1, 2, 4, 6, 8~~: xong, README mục Lifecycle.
-- Thêm bước 2b: chủ dự án nghiên cứu bằng bộ não rồi viết "Lựa chọn của tôi". Bước này không chặn các lát khác.
-- Bước 3 đổi từ "duyệt R agent viết" sang "R lấy từ lựa chọn chủ dự án đã viết". Như vậy bỏ được điểm duyệt cuối cùng, cũng là chỗ dễ mắc automation bias nhất.
+- ~~Thêm bước 2b; đổi bước 3 thành "R lấy từ lựa chọn chủ dự án đã viết"~~: không làm. Chủ dự án giữ bước 3 duyệt R, không thêm 2b (C-60).
 
 **Mẫu tài liệu:**
 
@@ -95,7 +94,7 @@ Liệt kê theo kiến thức sẵn có; riêng Problem Frames và ADD đã tra 
 | `templates/solution-space.md`, ADR | Thêm cột nguồn |
 
 **Phép kiểm mới trong `checks/`:**
-- ~~K ô ① có nguồn; K ô ③ có người nói và ngày~~: xong, SR-19. Còn: `kiem_doan` không chạy được ở CI (cần bộ não); ô ③ quá hạn thì vàng chờ chủ dự án định hạn (Unknowns).
+- ~~K ô ① có nguồn; K ô ③ có người nói và ngày~~: xong, SR-19. Còn: `kiem_doan` không chạy được ở CI (cần bộ não); K ô ③ không có hạn (C-59), nên không có check quá hạn.
 - Mỗi R và BP có gốc trỏ vào "Lựa chọn của tôi".
 - ~~Bản đồ khoảng trống~~: xong, SR-20 (bảng Unknowns có ô, lý do, người trả lời đúng ô).
 - ~~SR đổi mà không có lựa chọn~~: xong, SR-21 (báo, không chặn).
