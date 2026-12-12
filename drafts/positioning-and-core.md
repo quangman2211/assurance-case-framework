@@ -66,7 +66,7 @@ Liệt kê theo kiến thức sẵn có; riêng Problem Frames và ADD đã tra 
 | Việc | Ai |
 |---|---|
 | Đổi mẫu và thêm check theo mục 7.5 | Agent |
-| Nạp hồ sơ bối cảnh vào bộ não (C-53) | Agent, ở repo bộ não |
+| Dựng bộ não hồ sơ và nạp hồ sơ bối cảnh (C-53, C-64) | Agent, ở repo bộ não |
 | Đưa Problem Frames, ADD vào mẫu (đã tra, mục 5) | Chủ dự án |
 | Chốt các điểm ở mục 7.7 (ô ④, hồ sơ bối cảnh, hook) | Chủ dự án |
 | Nếu chốt mục 7: thêm ba mẫu mới, cột Ô và Nguồn cho bảng K, các phép kiểm mới | Agent |
