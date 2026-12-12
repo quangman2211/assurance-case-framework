@@ -55,11 +55,11 @@ fn check_xanh_va_do() {
     let ok = repo("ok", OWNERS);
     let (code, out, _) = guard(&["check", ok.to_str().unwrap()], &ok, "");
     assert_eq!(code, 0, "{out}");
-    assert!(out.contains("Giữ R-2: xanh"));
+    assert!(out.contains("R-2 guard: green"));
     let bad = repo("bad", &OWNERS.replace("/choices.md @chu\n", ""));
     let (code, out, _) = guard(&["check", bad.to_str().unwrap()], &bad, "");
     assert_eq!(code, 1);
-    assert!(out.contains("ĐỎ    AC-1: `choices.md` không được CODEOWNERS khoá"));
+    assert!(out.contains("RED   AC-1: `choices.md` is not locked by CODEOWNERS"));
 }
 
 #[test]
@@ -72,7 +72,7 @@ fn hook_va_write() {
         &format!(r#"{{"tool_input": {{"file_path": "{path}"}}}}"#),
     );
     assert_eq!(code, 0);
-    assert!(out.starts_with(r#"{"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "Cảnh báo (SR-3)"#), "{out}");
+    assert!(out.starts_with(r#"{"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "Warning (SR-3)"#), "{out}");
     let (code, out, _) = guard(
         &["hook"],
         &d,
@@ -81,10 +81,10 @@ fn hook_va_write() {
     assert_eq!((code, out.as_str()), (0, ""));
     let (code, _, err) = guard(&["write", d.to_str().unwrap(), "choices.md"], &d, "");
     assert_eq!(code, 0);
-    assert!(err.contains("Cảnh báo (SR-3): `choices.md`"));
+    assert!(err.contains("Warning (SR-3): `choices.md`"));
     let (code, _, err) = guard(&["sai"], &d, "");
     assert_eq!(code, 2);
-    assert!(err.contains("Cách dùng"));
+    assert!(err.contains("Usage"));
 }
 
 #[test]
@@ -120,7 +120,7 @@ fn sr_map_them_va_bo() {
     let root = d.to_str().unwrap();
     let (code, out, _) = guard(&["sr-map", "base", root], &d, "");
     assert_eq!(code, 0, "{out}");
-    assert!(out.contains("sr-map: xanh"));
+    assert!(out.contains("sr-map: green"));
     std::fs::write(d.join("checks/sr-map.toml"), "[SR-1]\nchecks = []\n").unwrap();
     git(&[
         "-c",
@@ -133,11 +133,11 @@ fn sr_map_them_va_bo() {
     ]);
     let (code, out, _) = guard(&["sr-map", "base", root], &d, "");
     assert_eq!(code, 1, "{out}");
-    assert!(out.contains("ĐỎ") && out.contains("a.rs"));
+    assert!(out.contains("RED") && out.contains("a.rs"));
     let (code, _, err) = guard(&["sr-map", "khong-co", root], &d, "");
     assert_eq!(code, 2);
     assert!(err.contains("sr-map:"));
     let (code, _, err) = guard(&["sr-map"], &d, "");
     assert_eq!(code, 2);
-    assert!(err.contains("Cách dùng"));
+    assert!(err.contains("Usage"));
 }
