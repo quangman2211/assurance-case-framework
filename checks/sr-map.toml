@@ -104,6 +104,18 @@ checks = ["checks/src/method.rs#listing", "checks/tests/method_pack.rs#dia_chi_n
 [SR-37]
 checks = ["checks/src/subdomain.rs#sr37", "checks/tests/acf_cli.rs#sr37_khi_bat_ddd"]
 
+[SR-38]
+checks = []
+
+[SR-39]
+checks = []
+
+[SR-40]
+checks = []
+
+[SR-41]
+checks = []
+
 [SR-33]
 checks = ["checks/src/docread.rs#prompt", "checks/src/docread.rs#stale_count"]
 
