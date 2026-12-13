@@ -99,7 +99,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | R-4 | SR-1, SR-7, SR-8, SR-18 | K-1 | đạt |
 | R-5 | SR-1, SR-12 | K-1 (agent có thể bỏ bước, nên fitness function phải chạy ở CI, không dựa vào agent) | đạt: đã chốt AC-1 tới AC-3 (C-26), SR-12 đòi mỗi đặc tính có fitness function |
 | R-6 | SR-1, SR-16, SR-19 | K-11 (có kho nguồn tra được nguyên văn) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho), KL-10 và KL-15 |
-| R-7 | SR-25, SR-26, SR-27; SR-29, SR-30, SR-31, SR-32 (SL-2) | K-15 (cài được thẳng từ repo bằng `cargo install --git`); K-16 (Action gọi được từ repo khác qua `action.yml`); K-17 (tệp chạy dựng sẵn cho Windows, macOS là cách phát hành thông thường); K-8 (cổng merge chỉ danh tính quản trị vượt được) | đạt trong vòng đầu, với giới hạn KL-1, KL-21, KL-22, KL-23. SL-2 đang mở: SR-29, SR-30, SR-31, SR-32 xanh thì gỡ KL-21, KL-23 và phần cổng merge của KL-22; Proof 2 trên repo người lạ vẫn là KL-22, cổng của người lạ có giới hạn KL-24, KL-25. Phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (C-73) |
+| R-7 | SR-25, SR-26, SR-27; SR-29, SR-30, SR-31, SR-32 (SL-2) | K-15 (cài được thẳng từ repo bằng `cargo install --git`); K-16 (Action gọi được từ repo khác qua `action.yml`); K-17 (tệp chạy dựng sẵn cho Windows, macOS là cách phát hành thông thường); K-8 (cổng merge chỉ danh tính quản trị vượt được) | đạt trong vòng đầu, với giới hạn KL-1, KL-21, KL-22, KL-23, KL-24, KL-25, KL-27. SL-2 đóng (C-85): SR-29, SR-30, SR-31, SR-32 xanh, `v0.1.0` phát hành; KL-21, KL-22, KL-23 thu hẹp lại. Phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (C-73) |
 | R-8 | SR-1, SR-13, SR-33 | K-10 (bốn loại nợ đã biết; sách không nói là đủ) | đạt với code mới, với giới hạn KL-6, KL-11 và KL-26 |
 | R-9 | SR-1, SR-14, SR-15 | K-9 (agent mới không có comment đoán đúng mục đích thì chủ dự án đọc cũng hiểu) | **chưa đạt:** K-9 chưa kiểm |
 | R-1 | R-2 tới R-6, R-8, R-9 là claim con; cộng SR-1, SR-9, SR-10, SR-11, SR-18 | K-5 (chủ dự án không đọc lại, nên mọi tin cậy phải đến từ máy) | **chưa đạt:** phụ thuộc các R con; "tin" là hiện tượng hidden (KL-2) |
@@ -127,12 +127,13 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | KL-18 | Check giữ R-2 chỉ đọc `.github/branch-protection.json` (cấu hình mong muốn). Cấu hình thật trên GitHub chỉ đọc được bằng danh tính quản trị; bot `quangman-agent` nhận 404. Hai nơi lệch nhau thì check không thấy | R-2 | K-8; C-21 |
 | KL-19 | SR-4 xét mục theo cột: một thay đổi ở altLabel, definition hay Source của Glossary, hay ở ngưỡng của một đặc tính kiến trúc, không bị coi là đổi mục được bảo vệ; SR-2 vẫn đòi chủ dự án duyệt ở merge vì tệp khoá | R-3 | D-9 |
 | KL-20 | SR-14 không xét tên lệnh của crate chỉ có tệp chạy, và không xét `pub use`; phần comment ("nói vì sao") chưa có adapter agent | R-9 | D-13 |
-| KL-21 | SL-1 cài bằng `cargo install`, nên chỉ dùng được với người đã có công cụ Rust; bản build cho người không có Rust thuộc SL-2 | R-7 | C-74 (thứ tự lát) |
-| KL-22 | Sau SL-1, người lạ có cài, `init` và Proof 1, nhưng chưa có cổng merge giữ quyền chủ dự án (R-2) và Proof 2 trên repo của họ; những thứ đó tới ở SL-2, SL-2b, SL-3 | R-7, R-2 | C-74 (thứ tự lát) |
-| KL-23 | `acf check` của SL-1 chưa chạy các luật cần cấu hình của repo: SR-7 (truy gốc theo tệp), SR-12 và SR-18 (bảng SR → check), SR-14 (tên trong code). Chúng cần `acf.toml` | R-4, R-5, R-9, R-7 | C-74 (SL-2) |
+| KL-21 | Bản dựng sẵn chỉ có cho ba nền tảng của C-82; máy khác (macOS Intel, Linux ARM…) phải có công cụ Rust để `cargo install` | R-7 | C-82 |
+| KL-22 | Sau SL-2, người lạ có cài, `init`, Proof 1 và cổng merge (với giới hạn KL-24, KL-25), nhưng chưa có Proof 2 trên repo của họ: phép kiểm SR → code và mutation testing chỉ chạy trong repo này; tới ở SL-2b, SL-3 | R-7, R-2 | C-74 (thứ tự lát) |
+| KL-23 | `acf check` chưa chạy SR-14 (tên trong code): luật đó chỉ đọc Rust (KL-20) và chưa có khoá nào trong `acf.toml` để bật. SR-7, SR-12, SR-18 đã chạy khi có `acf.toml` (SR-29) | R-4, R-5, R-9, R-7 | C-74; SR-29 |
 | KL-24 | Cổng merge của người lạ chỉ giữ quyền chủ dự án khi agent chạy bằng danh tính riêng (K-2), người lạ đã tự chạy lệnh bật bảo vệ, và repo không phải repo private trên gói miễn phí (K-8, bị từ chối 403). Thiếu một trong ba thì R-2 với người lạ không đạt | R-2, R-7 | C-83; K-2; K-8 |
 | KL-25 | Việc lệnh bật bảo vệ nhánh thật sự bật được cổng, và job đỏ thật sự chặn merge, không kiểm được trong CI: cần quyền quản trị trên một repo GitHub (như KL-18). Check chỉ so chuỗi lệnh in ra với các trường của SR-30 | R-2, R-7 | KL-18; cold read SL-2 |
 | KL-26 | Tài liệu lỗi thời không qua link: phần chặn merge (D-23) chỉ bắt nhãn trạng thái ở tiêu đề hay nhãn in đậm. Câu sai viết kiểu khác chỉ SR-33 bắt; SR-33 không tất định, chỉ báo, và chỉ đọc README.md, CLAUDE.md | R-8 | C-84; C-15 |
+| KL-27 | Repo này còn private: người lạ chưa tải được bản phát hành, chưa gọi được Action, chưa `cargo install --git` được. Mở repo là quyết định của chủ dự án | R-7 | C-23; C-85 |
 | KL-12 | SR-3 chỉ thấy lần ghi qua công cụ ghi tệp của agent; ghi qua lệnh shell (`sed`, `echo >`) thì không được cảnh báo. Cổng merge vẫn bắt | R-2 | K-7; cold read 2 (B6) |
 
 ## 3. Slices
@@ -142,8 +143,8 @@ Chủ dự án chốt ở cổng 2 ngày 12/12/2026 (C-74). Lát chỉ đóng kh
 | ID | Slice | Requirements | Competency questions | Order | Status | Trace |
 |---|---|---|---|---|---|---|
 | SL-1 | MVP: người lạ `cargo install` được `acf`, `acf init` sinh hồ sơ thư mục từ mẫu nhúng, `acf check` chạy Proof 1 trên hồ sơ đó | R-7 | | 1 | closed | C-74; C-73; C-76 |
-| SL-2 | `acf.toml` thay chỗ ghi cứng; `acf guard install`; GitHub Action; bản build trên Releases | R-2, R-7 | | 2 | open | C-74; C-70 |
-| SL-2b | Gói phương pháp: `acf init --method`, `acf method`; gói DDD đầu tiên (bước chia subdomain, cột, luật kiểm) | R-3, R-6 | | 3 | planned | C-74; C-71 |
+| SL-2 | `acf.toml` thay chỗ ghi cứng; `acf guard install`; GitHub Action; bản build trên Releases | R-2, R-7 | | 2 | closed | C-74; C-70; C-85 |
+| SL-2b | Gói phương pháp: `acf init --method`, `acf method`; gói DDD đầu tiên (bước chia subdomain, cột, luật kiểm) | R-3, R-6 | | 3 | open | C-74; C-71 |
 | SL-2c | Gói nguồn: giao kèo cắm nguồn (tra, đọc đoạn, kiểm câu) và gói kho cục bộ miễn phí; gói trả phí và bộ não cắm vào cùng giao kèo | R-6 | | 4 | planned | C-77; C-75 |
 | SL-3 | `acf status`, `acf gate`, `acf slice`, `acf new` | R-3 | CQ-1, CQ-5 | 5 | planned | C-74; C-68 |
 | SL-4 | Dự án đã có code, agent khác | R-7 | | 6 | planned | C-74; C-73 (sau vòng đầu) |
