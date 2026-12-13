@@ -217,3 +217,84 @@ fn sr37_khi_bat_ddd() {
     );
     assert_eq!(code, 1, "{out}");
 }
+
+#[test]
+fn ref_kho_cuc_bo() {
+    let d = tmp("ref");
+    assert_eq!(acf(&["ref", "search", "x"], &d).0, 2, "no folder");
+    std::fs::create_dir_all(d.join("references")).unwrap();
+    std::fs::write(
+        d.join("references/ddd.md"),
+        "# One\n\nCore  subdomains are\noften complex.\n\nSecond.\n",
+    )
+    .unwrap();
+    std::fs::write(d.join("references/bad name.md"), "x").unwrap();
+    let (code, out, err) = acf(&["ref", "search", "CORE"], &d);
+    assert_eq!(
+        (code, out.as_str()),
+        (
+            0,
+            "ddd section 1 paragraph 1: Core subdomains are often complex.\n"
+        ),
+        "{err}"
+    );
+    assert!(err.contains("skipped bad name.md"), "{err}");
+    assert_eq!(acf(&["ref", "search", "zzz"], &d).0, 1);
+    let (code, out, _) = acf(&["ref", "read", "ddd", "1", "1"], &d);
+    assert_eq!(
+        (code, out.as_str()),
+        (0, "Core  subdomains are\noften complex.\n")
+    );
+    let (code, _, err) = acf(&["ref", "read", "ddd", "1", "3"], &d);
+    assert_eq!((code, err.ends_with("\nno address\n")), (1, true), "{err}");
+    let v = |q: &str, p: &str| acf(&["ref", "verify", "ddd", "1", p, q], &d);
+    let (code, out, _) = v("subdomains are often", "1");
+    assert_eq!((code, out.as_str()), (0, "match\n"));
+    assert_eq!(v("Subdomains", "1").1, "no match\n");
+    assert_eq!(v("Subdomains", "1").0, 1);
+    assert_eq!(v("x", "0").1, "no address\n");
+    for bad in [
+        &["ref"][..],
+        &["ref", "search"],
+        &["ref", "read", "ddd", "1"],
+        &["ref", "read", "ddd", "-1", "1"],
+        &["ref", "read", "ddd", "1", "x"],
+        &["ref", "verify", "ddd", "1", "1"],
+        &["ref", "verify", "ddd", "1", "1", "a", "b"],
+        &["ref", "x"],
+    ] {
+        assert_eq!(acf(bad, &d).0, 2, "{bad:?}");
+    }
+    std::fs::write(d.join("acf.toml"), "references = \"../x\"\n").unwrap();
+    assert_eq!(acf(&["ref", "search", "core"], &d).0, 2);
+}
+
+#[test]
+fn ref_chuong_trinh_ngoai() {
+    let d = tmp("refx");
+    let me = env!("CARGO_BIN_EXE_acf").replace('\\', "/");
+    std::fs::write(
+        d.join("acf.toml"),
+        format!("reference_command = [\"{me}\", \"--version\"]\n"),
+    )
+    .unwrap();
+    let (code, out, _) = acf(&["ref", "search", "x"], &d);
+    assert_eq!(code, 0);
+    assert!(out.starts_with("acf "), "{out}");
+    assert_eq!(
+        acf(&["ref", "read", "x"], &d).0,
+        2,
+        "usage checked before running"
+    );
+    std::fs::write(d.join("acf.toml"), "reference_command = [\"git\"]\n").unwrap();
+    let (code, _, err) = acf(&["ref", "search", "x"], &d);
+    assert_eq!(code, 1, "exit code passes through: {err}");
+    std::fs::write(
+        d.join("acf.toml"),
+        "reference_command = [\"no-such-program-acf\"]\n",
+    )
+    .unwrap();
+    let (code, _, err) = acf(&["ref", "search", "x"], &d);
+    assert_eq!(code, 2);
+    assert!(err.contains("cannot run"), "{err}");
+}

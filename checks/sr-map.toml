@@ -105,13 +105,13 @@ checks = ["checks/src/method.rs#listing", "checks/tests/method_pack.rs#dia_chi_n
 checks = ["checks/src/subdomain.rs#sr37", "checks/tests/acf_cli.rs#sr37_khi_bat_ddd"]
 
 [SR-38]
-checks = []
+checks = ["checks/src/reference.rs#search", "checks/tests/acf_cli.rs#ref_kho_cuc_bo"]
 
 [SR-39]
-checks = []
+checks = ["checks/src/reference.rs#load", "checks/src/reference.rs#parse"]
 
 [SR-40]
-checks = []
+checks = ["checks/tests/acf_cli.rs#ref_chuong_trinh_ngoai"]
 
 [SR-41]
 checks = []

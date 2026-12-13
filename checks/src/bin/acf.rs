@@ -26,6 +26,9 @@ mod proof1;
 #[path = "../quadrant.rs"]
 mod quadrant;
 #[allow(dead_code)]
+#[path = "../reference.rs"]
+mod reference;
+#[allow(dead_code)]
 #[path = "../scaffold.rs"]
 mod scaffold;
 #[allow(dead_code)]
@@ -58,7 +61,7 @@ use std::process::ExitCode;
 const PROBLEM: &str = include_str!(concat!(env!("OUT_DIR"), "/problem-space.md"));
 const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md"));
 const USAGE: &str =
-    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] | acf guard install <owner account> | acf method [add <pack>]";
+    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] | acf guard install <owner account> | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote>";
 
 /// SR-25: dòng phiên bản.
 fn version_line() -> String {
@@ -180,6 +183,7 @@ fn main() -> ExitCode {
         Some("init") if args.len() == 1 => run_init(here, None),
         Some("init") if args.len() == 3 && args[1] == "--method" => run_init(here, Some(&args[2])),
         Some("method") if args.len() == 3 && args[1] == "add" => run_method_add(here, &args[2]),
+        Some("ref") => run_ref(here, &args[1..]),
         Some("guard") if args.get(1).map(String::as_str) == Some("install") && args.len() == 3 => {
             match config::load(here) {
                 Err((line, msg)) => {
@@ -262,6 +266,109 @@ fn run_init(here: &Path, pack: Option<&str>) -> ExitCode {
         println!("created acf.toml");
     }
     ExitCode::SUCCESS
+}
+
+/// Số mục, đoạn: chỉ chữ số thập phân.
+fn number(s: &str) -> Option<usize> {
+    if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    s.parse().ok()
+}
+
+/// Một yêu cầu `acf ref` hợp lệ (SR-38).
+enum RefCall<'a> {
+    Search(&'a [String]),
+    Read(&'a str, usize, usize),
+    Verify(&'a str, usize, usize, &'a str),
+}
+
+fn ref_call(args: &[String]) -> Option<RefCall<'_>> {
+    let addr = |i: usize| {
+        Some((
+            args[i].as_str(),
+            number(&args[i + 1])?,
+            number(&args[i + 2])?,
+        ))
+    };
+    match args.first().map(String::as_str)? {
+        "search" if args.len() >= 2 => Some(RefCall::Search(&args[1..])),
+        "read" if args.len() == 4 => addr(1).map(|(d, s, p)| RefCall::Read(d, s, p)),
+        "verify" if args.len() == 5 => addr(1).map(|(d, s, p)| RefCall::Verify(d, s, p, &args[4])),
+        _ => None,
+    }
+}
+
+/// SR-38, SR-39, SR-40: `acf ref …`.
+fn run_ref(here: &Path, args: &[String]) -> ExitCode {
+    let Some(call) = ref_call(args) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let cfg = match config::load(here) {
+        Ok(c) => c,
+        Err((line, msg)) => {
+            eprintln!("acf.toml:{line}: {msg}");
+            return ExitCode::from(2);
+        }
+    };
+    if let Some(cmd) = &cfg.reference_command {
+        // SR-40: chạy thẳng, không qua shell; stdout, stderr và mã thoát chuyển nguyên.
+        return match std::process::Command::new(&cmd[0])
+            .args(&cmd[1..])
+            .args(args)
+            .status()
+        {
+            Ok(st) => st
+                .code()
+                .map_or(ExitCode::from(2), |c| ExitCode::from(c as u8)),
+            Err(e) => {
+                eprintln!("acf ref: cannot run `{}`: {e}", cmd[0]);
+                ExitCode::from(2)
+            }
+        };
+    }
+    let store = match reference::load(&here.join(&cfg.references)) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("acf ref: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    store
+        .skipped
+        .iter()
+        .for_each(|s| eprintln!("acf ref: skipped {s}"));
+    match call {
+        RefCall::Search(words) => {
+            let hits = store.search(words);
+            hits.iter().for_each(|h| println!("{h}"));
+            if hits.is_empty() {
+                ExitCode::from(1)
+            } else {
+                ExitCode::SUCCESS
+            }
+        }
+        RefCall::Read(d, s, p) => match store.paragraph(d, s, p) {
+            Some(lines) => {
+                lines.iter().for_each(|l| println!("{l}"));
+                ExitCode::SUCCESS
+            }
+            None => {
+                eprintln!("no address");
+                ExitCode::from(1)
+            }
+        },
+        RefCall::Verify(d, s, p, q) => {
+            let v = store.verify(d, s, p, q);
+            println!("{}", v.word());
+            if v == reference::Verdict::Match {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            }
+        }
+    }
 }
 
 /// SR-35: bật thêm một gói cho hồ sơ đã có.
