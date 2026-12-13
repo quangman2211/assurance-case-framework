@@ -56,6 +56,8 @@ Codes (G, R, K…) stay the same in every language.
 | competency question | CQ | ≈ `schema:Question` | câu hỏi năng lực | A question the software must answer, drawn from a scenario, possibly in tiers | Grüninger and Fox 1995 |
 | as-is process | | none | quy trình hôm nay | The steps, who does them and what data passes through, before the software exists | Harmon, *Business Process Change 4th*, `isbn-9780128158487` section 149 ("As-Is process diagram"), looked up 2026-12-12 |
 | actor | | `schema:Person`, `schema:Organization` | ai làm | Roles and number of people in the process | Larman, *Applying UML and Patterns 3rd*, `oreilly-0131489062` section 120; Wiegers, `oreilly-0735622671` section 92, looked up 2026-12-12. In the books, actors also include organizations, software and machines; the framework uses the term more narrowly |
+| use case | | none | việc dùng | A collection of related scenarios in which actors use a system to reach a goal; a column of the Subdomains table in the DDD method pack (C-89) | Larman, *Applying UML and Patterns*, `oreilly-0131489062` section 76 paragraph 1, looked up 2026-12-13; Khononov, *Learning Domain-Driven Design*, `isbn-9781098100124` section 21 paragraph 1 |
+| entity | | none | thực thể | A business thing that the use cases of one subdomain act on, such as an order or a ticket; a column of the Subdomains table in the DDD method pack (C-89) | Khononov, *Learning Domain-Driven Design*, `isbn-9781098100124` section 21 paragraph 1 ("business entities"), looked up 2026-12-13 |
 | scope | | none | phạm vi | In scope and out of scope | Grüninger and Fox; `oreilly-0642572308322` section 58 |
 | glossary | | `schema:DefinedTermSet` | bảng thuật ngữ | The customer's set of terms | schema.org |
 | term | | `schema:DefinedTerm` | thuật ngữ | One entry in a glossary | schema.org; SKOS Concept |
@@ -148,4 +150,5 @@ Core, Frame and Pluggable were settled on 2026-12-12 (C-51) and are used in the 
 | Frame | khung | What keeps the Core checkable: three columns, one-way trace, who edits what, lifecycle | coined |
 | Pluggable | phần thay được | What can be swapped while it stays this framework: DDD/ADD, SDD, BMM, SKOS, markdown, check tools | coined |
 | Plug-in point | ổ cắm | A place where a design method plugs into the framework | coined |
+| method pack | gói phương pháp | A design method plugged into `acf`: steps with source addresses, extra template columns, and rules `acf check` can test; enabled by the `methods` key (C-71, C-89) | coined |
 | business domain | nghiệp vụ | The customer-business row in the four-topics figure: all of a company's subdomains, the service it provides to its customers | DDD: "All of a company’s subdomains form its business domain: the service it provides to its customers." Khononov, *Learning Domain-Driven Design*, `isbn-9781098100124` section 9, looked up 2026-12-12. Renamed from "Business" by the owner (C-80) |
