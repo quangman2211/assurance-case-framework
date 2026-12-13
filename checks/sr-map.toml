@@ -92,6 +92,18 @@ checks = ["checks/src/ownerguard.rs#run", "checks/src/ownerguard.rs#cited", "che
 [SR-32]
 checks = ["checks/tests/release_files.rs#phat_hanh_ba_nen_tang"]
 
+[SR-34]
+checks = []
+
+[SR-35]
+checks = []
+
+[SR-36]
+checks = []
+
+[SR-37]
+checks = []
+
 [SR-33]
 checks = ["checks/src/docread.rs#prompt", "checks/src/docread.rs#stale_count"]
 
