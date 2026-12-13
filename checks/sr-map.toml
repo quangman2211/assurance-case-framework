@@ -116,6 +116,9 @@ checks = []
 [SR-41]
 checks = []
 
+[SR-42]
+checks = []
+
 [SR-33]
 checks = ["checks/src/docread.rs#prompt", "checks/src/docread.rs#stale_count"]
 
