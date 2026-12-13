@@ -82,6 +82,7 @@ Codes (G, R, K…) stay the same in every language.
 | bounded context | BC | none | ngữ cảnh ràng buộc | A boundary within which a model and its shared language have one consistent meaning | DDD |
 | ubiquitous language | | `schema:DefinedTermSet` | ngôn ngữ chung | The terms inside one bounded context | DDD |
 | decision | D | none | quyết định | An architecture or technology decision, with the options recorded | ADR |
+| parallel change | PC | none | thay song song | Replacing a component by building the new one beside the old, moving every caller over, then deleting the old; also one row of the Parallel changes table in the Design | *Continuous Deployment*, `isbn-9781098146719` section 37 ("Expand and contract (or parallel change)"); C-110 |
 | design constraint | CO | none | ràng buộc thiết kế | A place where the how must be stated; comes with a rationale | INCOSE `isbn-9781394152742` section 104; Wiegers `oreilly-0735622671` section 126 |
 | rationale | | none | vì sao, lý do | A sentence saying why a requirement or constraint exists | as above |
 | trace | | `schema:isBasedOn` | gốc | A solution-space row pointing to a problem-space row | schema.org (`isBasedOn`) |
@@ -109,6 +110,8 @@ Codes (G, R, K…) stay the same in every language.
 | owner | | `schema:Person` | chủ dự án | The only person who may change Ends, R, BP, architecture characteristics and trade-offs | coined; ≠ product owner (Scrum): a product owner prioritizes the backlog and does not set goals (Robertson, *Mastering the Requirements Process 4th*, `isbn-9780137969647` section 70, looked up 2026-12-12) |
 | agent | | `schema:agent` (property); PROV-O `SoftwareAgent` | agent | An AI program working on someone's behalf | schema.org; PROV-O |
 | user | | none | người dùng | A person who downloads the framework to use on their own project | Wiegers, *More About Software Requirements*, `oreilly-0735622671` section 92 (a user is a stakeholder who uses the system, directly or indirectly), looked up 2026-12-12 |
+| customer | | none | khách hàng | The person or organization that asks for the software or receives it; their words are the source of the requirements. May be the owner, or someone the owner works for | INCOSE, `isbn-9781394152742` section 29 ("requesting or procuring a work product and/or will be the recipient of the work product when delivered"), looked up 2026-12-14; C-120 |
+| stakeholder | | none | bên liên quan | "An individual or group who is actively involved in the project, who is affected by the project, or who can influence its outcome"; includes the customer and the users | Wiegers, *More About Software Requirements*, `oreilly-0735622671` section 21, looked up 2026-12-14; C-120 |
 | attributed to | | `schema:agent`; PROV-O `wasAttributedTo` | ai nói | Who said or set a row | PROV-O |
 | date | | `schema:endTime`; PROV-O `generatedAtTime` | khi nào | The day a row was said, settled or checked | schema.org; PROV-O |
 | verified by | | none | đã kiểm là đúng bởi | Who checked that a K is true, how and when | Zave and Jackson 1997 |
