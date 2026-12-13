@@ -117,7 +117,7 @@ checks = ["checks/tests/acf_cli.rs#ref_chuong_trinh_ngoai"]
 checks = ["checks/src/refcheck.rs#sr41", "checks/src/refcheck.rs#citations", "checks/tests/acf_cli.rs#sr41_kiem_cau_trich"]
 
 [SR-42]
-checks = []
+checks = ["checks/src/refcheck.rs#sr42", "checks/src/install.rs#codeowners", "checks/src/ownerguard.rs#run", "checks/tests/acf_cli.rs#sr42_kho_mo_khoa_co_han"]
 
 [SR-33]
 checks = ["checks/src/docread.rs#prompt", "checks/src/docread.rs#stale_count"]

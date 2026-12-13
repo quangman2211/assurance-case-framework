@@ -410,3 +410,41 @@ fn sr41_base_chi_chay_lenh_cua_nhanh_dich() {
     assert_eq!(code, 0, "{out}{err}");
     assert!(out.contains("no reference source"), "{out}");
 }
+
+#[test]
+fn sr42_kho_mo_khoa_co_han() {
+    let d = tmp("s42");
+    std::fs::create_dir_all(d.join("problem-space")).unwrap();
+    std::fs::create_dir_all(d.join("solution-space")).unwrap();
+    std::fs::create_dir_all(d.join("references")).unwrap();
+    std::fs::write(
+        d.join("choices.md"),
+        "| ID | Choice | Decided by, date |\n|---|---|---|\n",
+    )
+    .unwrap();
+    std::fs::write(d.join("CODEOWNERS"), "/acf.toml @an\n").unwrap();
+    let (code, out, _) = acf(&["check"], &d);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("RED   SR-42 CODEOWNERS:1"), "{out}");
+    std::fs::write(
+        d.join("acf.toml"),
+        "references_unlocked_until = \"2999-01-01\"\n",
+    )
+    .unwrap();
+    let (code, out, _) = acf(&["check"], &d);
+    assert_eq!(code, 0, "{out}");
+    assert!(
+        out.contains("references unlocked until 2999-01-01"),
+        "{out}"
+    );
+    std::fs::write(
+        d.join("acf.toml"),
+        "references_unlocked_until = \"2000-01-01\"\n",
+    )
+    .unwrap();
+    assert_eq!(acf(&["check"], &d).0, 1);
+    std::fs::write(d.join("CODEOWNERS"), "/acf.toml @an\n/references/ @an\n").unwrap();
+    let (code, out, _) = acf(&["check"], &d);
+    assert_eq!(code, 0, "{out}");
+    assert!(!out.contains("SR-42"), "{out}");
+}
