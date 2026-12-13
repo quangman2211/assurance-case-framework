@@ -88,6 +88,15 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 | SR-31 | Một GitHub Action, gọi được từ workflow của người dùng bằng `uses: <repo>@<tag phát hành>`, chạy `acf check` (SR-29) trên PR, và phép giữ mục của chủ dự án (SR-4, SR-28) so với nhánh đích, với mục được bảo vệ là các tệp trong `owner_files`. Job thất bại khi có đỏ chặn theo SR-1. Tag phát hành trùng số `acf --version` in ra | PH-4, PH-8, PH-10 | R-2, R-7; C-70 | bước 7 |
 | SR-32 | Mỗi tag phát hành có sẵn tệp chạy `acf` cho Windows x86_64, macOS Apple silicon và Linux x86_64 liên kết tĩnh trên GitHub Releases (C-82); tải về rồi chạy `acf --version` được mà không cần công cụ Rust, và in đúng số của tag | PH-12, PH-8 | R-7; C-70, C-82 | bước 7 |
 
+### Gói phương pháp (SL-2b)
+
+| ID | Framework phải | Phenomena | Trace | Check |
+|---|---|---|---|---|
+| SR-34 | `acf init --method ddd` làm như SR-26, thêm: `acf.toml` có `methods = ["ddd"]`; bảng Subdomains trong `problem-space/domain-knowledge.md` có thêm ba cột Actor, Use cases, Entities ngay sau cột Subdomain; trên bảng có lời dặn agent: trước khi điền thì chạy `acf method` và đọc nguồn của từng bước. Gói không có thì báo tên các gói có sẵn, thoát mã 2, không ghi gì | PH-7, PH-6 | R-3, R-6; C-71 | bước 7 |
+| SR-35 | `acf method add <gói>` trên hồ sơ đã có: thêm gói vào `methods` của `acf.toml` (chưa có tệp thì tạo), thêm vào bảng Subdomains các cột còn thiếu (giữ nguyên dữ liệu, ô mới để trống) và lời dặn. Gói đã bật thì thoát mã 1, không ghi gì; gói không có thì mã 2. `acf method` không tham số in các bước của mọi gói đã bật, mỗi bước kèm địa chỉ nguồn (mã tài liệu, mục, đoạn); chưa bật gói nào thì in danh sách gói có sẵn | PH-7, PH-6 | R-3, R-6; C-71 | bước 7 |
+| SR-36 | Gói DDD có các bước chia subdomain, mỗi bước một câu viết lại kèm địa chỉ nguồn trong reference corpus, không chép nguyên văn (C-71): bắt đầu từ phòng ban, đơn vị; đi xuống tới tập use case cùng actor, cùng thực thể nghiệp vụ, cùng dữ liệu (K-18); core thì chia tới cùng, supporting và generic dừng khi phần con cùng loại; xếp loại theo lợi thế cạnh tranh; core là việc của nghiệp vụ, không phải phần mềm đang làm cho việc đó (K-18); việc không dính tới phần mềm thì ghi nhận rồi bỏ qua; ranh giới cần dùng được, không cần hoàn hảo. Mỗi địa chỉ đã được `kiem_doan` khớp lúc viết gói | PH-6 | R-6; C-71 | bước 7 |
+| SR-37 | Có `ddd` trong `methods` thì `acf check` thêm luật cho bảng Subdomains: mỗi dòng đủ ô Subdomain, Type, Actor, Use cases, Entities, và Type là core, supporting hay generic; tên subdomain không chứa mã trong dấu `` ` `` và không chứa, như một từ trọn, tên một tệp hay thư mục ở gốc dự án (không phân biệt hoa thường), vì subdomain đặt tên theo việc của nghiệp vụ, không theo lời giải (K-18); mỗi subdomain truy về một R, Goal hay MS qua các mã trong dòng của nó. Đỏ chặn theo SR-1 | PH-7, PH-8 | R-3, R-4; C-71 | bước 7 |
+
 ### Argument: S, K ⊢ R
 
 Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy ra được R không. SR đã có check chạy được chưa là việc của Proof 2 (bước 7 và 9).
@@ -95,10 +104,10 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | Requirement | System requirements | Domain knowledge | Tình trạng |
 |---|---|---|---|
 | R-2 | SR-1, SR-2, SR-17; SR-3 phụ; với người lạ: SR-30, SR-31 (SL-2) | K-1 (agent có thể bỏ bước, nên cần cổng ở merge); K-7 (chặn lúc ghi bỏ qua được, nên SR-3 chỉ cảnh báo, C-29); K-2, K-8 (agent không có danh tính chủ dự án thì không tự duyệt được, cũng không vượt được cổng) | đạt: K-2 đúng; K-8 đúng cả phần đẩy thẳng lẫn phần duyệt CODEOWNERS (PR #8 bị từ chối, đo 11/12/2026); agent chạy bằng bot `quangman-agent` (C-21). Giới hạn KL-8, KL-9, KL-12, KL-18 |
-| R-3 | SR-2, SR-4, SR-5, SR-6, SR-19, SR-20, SR-21, SR-22, SR-23, SR-24, SR-28 | K-4 (agent liệt kê được đánh đổi dù không chọn đúng được; SR-4 bắt cột Tradeoffs, C-34) | đạt, nếu K-6 coi là giới hạn (KL-5) |
-| R-4 | SR-1, SR-7, SR-8, SR-18 | K-1 | đạt |
+| R-3 | SR-2, SR-4, SR-5, SR-6, SR-19, SR-20, SR-21, SR-22, SR-23, SR-24, SR-28; SR-34, SR-35, SR-37 (SL-2b) | K-4 (agent liệt kê được đánh đổi dù không chọn đúng được; SR-4 bắt cột Tradeoffs, C-34); K-18 (subdomain là việc của nghiệp vụ, nên SR-37 bắt tên mượn từ lời giải trước khi chủ dự án xếp loại ở cổng 1) | đạt, nếu K-6 coi là giới hạn (KL-5) |
+| R-4 | SR-1, SR-7, SR-8, SR-18; SR-37 (SL-2b) | K-1 | đạt |
 | R-5 | SR-1, SR-12 | K-1 (agent có thể bỏ bước, nên fitness function phải chạy ở CI, không dựa vào agent) | đạt: đã chốt AC-1 tới AC-3 (C-26), SR-12 đòi mỗi đặc tính có fitness function |
-| R-6 | SR-1, SR-16, SR-19 | K-11 (có kho nguồn tra được nguyên văn) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho), KL-10 và KL-15 |
+| R-6 | SR-1, SR-16, SR-19; SR-34, SR-35, SR-36 (SL-2b) | K-11 (có kho nguồn tra được nguyên văn); K-18 (các bước của gói DDD có nguồn) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho), KL-10 và KL-15 |
 | R-7 | SR-25, SR-26, SR-27; SR-29, SR-30, SR-31, SR-32 (SL-2) | K-15 (cài được thẳng từ repo bằng `cargo install --git`); K-16 (Action gọi được từ repo khác qua `action.yml`); K-17 (tệp chạy dựng sẵn cho Windows, macOS là cách phát hành thông thường); K-8 (cổng merge chỉ danh tính quản trị vượt được) | đạt trong vòng đầu, với giới hạn KL-1, KL-21, KL-22, KL-23, KL-24, KL-25, KL-27. SL-2 đóng (C-85): SR-29, SR-30, SR-31, SR-32 xanh, `v0.1.0` phát hành; KL-21, KL-22, KL-23 thu hẹp lại. Phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (C-73) |
 | R-8 | SR-1, SR-13, SR-33 | K-10 (bốn loại nợ đã biết; sách không nói là đủ) | đạt với code mới, với giới hạn KL-6, KL-11 và KL-26 |
 | R-9 | SR-1, SR-14, SR-15 | K-9 (agent mới không có comment đoán đúng mục đích thì chủ dự án đọc cũng hiểu) | **chưa đạt:** K-9 chưa kiểm |
@@ -134,6 +143,8 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | KL-25 | Việc lệnh bật bảo vệ nhánh thật sự bật được cổng, và job đỏ thật sự chặn merge, không kiểm được trong CI: cần quyền quản trị trên một repo GitHub (như KL-18). Check chỉ so chuỗi lệnh in ra với các trường của SR-30 | R-2, R-7 | KL-18; cold read SL-2 |
 | KL-26 | Tài liệu lỗi thời không qua link: phần chặn merge (D-23) chỉ bắt nhãn trạng thái ở tiêu đề hay nhãn in đậm. Câu sai viết kiểu khác chỉ SR-33 bắt; SR-33 không tất định, chỉ báo, và chỉ đọc README.md, CLAUDE.md | R-8 | C-84; C-15 |
 | KL-27 | Repo này còn private: người lạ chưa tải được bản phát hành, chưa gọi được Action, chưa `cargo install --git` được. Mở repo là quyết định của chủ dự án | R-7 | C-23; C-85 |
+| KL-28 | Gói phương pháp chỉ cho máy kiểm hình thức: đủ cột, đúng loại, tên không trùng tên tệp, có trace. Chia có hợp lý không, câu viết lại của một bước có đúng nghĩa nguồn không, thì dựa vào cold read (SR-15) và chủ dự án ở cổng 1 (C-71) | R-3, R-6 | C-71 |
+| KL-29 | Địa chỉ nguồn trong gói chỉ được `kiem_doan` khớp lúc viết gói; CI không có kho nên không kiểm lại khi nguồn hay địa chỉ đổi | R-6 | C-71; KL-1 |
 | KL-12 | SR-3 chỉ thấy lần ghi qua công cụ ghi tệp của agent; ghi qua lệnh shell (`sed`, `echo >`) thì không được cảnh báo. Cổng merge vẫn bắt | R-2 | K-7; cold read 2 (B6) |
 
 ## 3. Slices
