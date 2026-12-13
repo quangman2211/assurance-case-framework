@@ -176,6 +176,47 @@ The pair of names problem space and solution space comes from design research: t
 
 The four-topic table and the separation of the two kinds of order are an inference combining the sources below. No book says exactly this.
 
+## Installation
+
+The `acf` command does the framework's checks in your own project (R-7; SR-25 to SR-32).
+
+Prebuilt file, no Rust needed: download the archive for your platform from GitHub Releases (`acf-x86_64-pc-windows-msvc.tar.gz`, `acf-aarch64-apple-darwin.tar.gz`, or `acf-x86_64-unknown-linux-musl.tar.gz`), extract `acf`, and put it on your `PATH` (SR-32).
+
+Other platforms, with Rust:
+
+```
+cargo install --git https://github.com/quangman2211/assurance-case-framework --tag v0.1.0 checks --bin acf
+```
+
+Then, in your project:
+
+| Command | What it does |
+|---|---|
+| `acf init` | Writes an empty dossier from the templates: `choices.md`, `problem-space/`, `solution-space/` (SR-26) |
+| `acf check` | Runs Proof 1 and the dossier rules; exit code 1 when something blocks (SR-27, SR-29) |
+| `acf check --base main` | Also checks that owner files changed only with a `Choice: C-n` line in some commit (SR-31) |
+| `acf guard install <owner account>` | Writes `.github/CODEOWNERS` and a CI workflow, and prints the branch protection command for the owner to run (SR-30) |
+
+Optional `acf.toml` at the project root (SR-29):
+
+```
+dossier = "."
+sr_map = "checks/sr-map.toml"
+public_names = "public-names.txt"
+owner_files = ["choices.md", "problem-space/requirements.md"]
+```
+
+In CI, as a GitHub Action (SR-31):
+
+```
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- uses: quangman2211/assurance-case-framework@v0.1.0
+```
+
+The merge gate keeps the owner's rights only if the agent works under its own account, not the owner's (KL-24).
+
 ## Project layout
 
 ```
