@@ -185,6 +185,6 @@ Chủ dự án chốt ở cổng 2 ngày 12/12/2026 (C-74). Lát chỉ đóng kh
 | SL-1 | MVP: người lạ `cargo install` được `acf`, `acf init` sinh hồ sơ thư mục từ mẫu nhúng, `acf check` chạy Proof 1 trên hồ sơ đó | R-7 | | 1 | closed | C-74; C-73; C-76 |
 | SL-2 | `acf.toml` thay chỗ ghi cứng; `acf guard install`; GitHub Action; bản build trên Releases | R-2, R-7 | | 2 | closed | C-74; C-70; C-85 |
 | SL-2b | Gói phương pháp: `acf init --method`, `acf method`; gói DDD đầu tiên (bước chia subdomain, cột, luật kiểm) | R-3, R-6 | | 3 | closed | C-74; C-71; C-90 |
-| SL-2c | Gói nguồn: giao kèo cắm nguồn (tra, đọc đoạn, kiểm câu) và gói kho cục bộ miễn phí; gói trả phí và bộ não cắm vào cùng giao kèo | R-6 | | 4 | open | C-77; C-75; C-90 |
-| SL-3 | `acf status`, `acf gate`, `acf slice`, `acf new` | R-3 | CQ-1, CQ-5 | 5 | planned | C-74; C-68 |
+| SL-2c | Gói nguồn: giao kèo cắm nguồn (tra, đọc đoạn, kiểm câu) và gói kho cục bộ miễn phí; gói trả phí và bộ não cắm vào cùng giao kèo | R-6 | | 4 | closed | C-77; C-75; C-90; C-97 |
+| SL-3 | `acf status`, `acf gate`, `acf slice`, `acf new` | R-3 | CQ-1, CQ-5 | 5 | open | C-74; C-68; C-97 |
 | SL-4 | Dự án đã có code, agent khác | R-7 | | 6 | planned | C-74; C-73 (sau vòng đầu) |
