@@ -65,10 +65,16 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
         }
     }
     // C-88: bật hay bỏ một gói phương pháp là lựa chọn của chủ dự án.
-    let methods_before = crate::config::parse(&before("acf.toml"))
-        .map(|c| c.methods)
-        .unwrap_or_default();
-    if methods_before != cfg.methods {
+    let toml_before = crate::config::parse(&before("acf.toml")).unwrap_or_default();
+    // C-93: mở khoá kho, hay đổi hạn mở, là lựa chọn của chủ dự án.
+    if toml_before.references_unlocked_until != cfg.references_unlocked_until {
+        changes.push((
+            "SR-42",
+            "acf.toml".to_string(),
+            "`references_unlocked_until` changed".to_string(),
+        ));
+    }
+    if toml_before.methods != cfg.methods {
         changes.push((
             "SR-35",
             "acf.toml".to_string(),
@@ -227,5 +233,30 @@ mod tests {
         assert!(run(&d, &c, "base").unwrap().is_empty());
         // Không đổi methods: không báo.
         assert!(run(&d, &c, "pr").unwrap().is_empty());
+    }
+
+    #[test]
+    fn doi_han_mo_khoa_can_choice() {
+        let mut c = cfg();
+        c.references_unlocked_until = Some("2026-12-20".into());
+        let d = repo(&[
+            ("docs/choices.md", CH),
+            ("docs/problem-space/requirements.md", "r\n"),
+        ]);
+        g(&d, &["checkout", "-q", "-b", "pr"]);
+        write(
+            &d,
+            &[("acf.toml", "references_unlocked_until = \"2026-12-20\"\n")],
+        );
+        g(&d, &["add", "-A"]);
+        g(&d, &["commit", "-q", "-m", "mở khoá"]);
+        let f = run(&d, &c, "base").unwrap();
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert_eq!(f[0].sr, "SR-42");
+        g(
+            &d,
+            &["commit", "-q", "--allow-empty", "-m", "x\n\nChoice: C-1"],
+        );
+        assert!(run(&d, &c, "base").unwrap().is_empty());
     }
 }

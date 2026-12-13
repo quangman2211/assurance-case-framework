@@ -17,15 +17,17 @@ pub fn handle(account: &str) -> String {
     format!("@{}", account.trim_start_matches('@'))
 }
 
-/// CODEOWNERS khoá `acf.toml`, `.github/` và các tệp của chủ dự án.
+/// CODEOWNERS khoá `acf.toml`, `.github/`, các tệp của chủ dự án và thư mục kho (SR-42).
 pub fn codeowners(account: &str, cfg: &Config) -> String {
     let h = handle(account);
     let mut s = String::from(
         "# Owner files (acf guard install, SR-30): changes need the owner's approval.\n",
     );
+    let refs = format!("{}/", cfg.references.trim_end_matches('/'));
     for p in ["acf.toml", ".github/"]
         .into_iter()
         .chain(cfg.owner_files.iter().map(String::as_str))
+        .chain([refs.trim_start_matches("./")])
     {
         s += &format!("/{} {h}\n", p.trim_start_matches('/'));
     }
@@ -130,9 +132,15 @@ mod tests {
                 "/acf.toml @an",
                 "/.github/ @an",
                 "/choices.md @an",
-                "/problem-space/requirements.md @an"
+                "/problem-space/requirements.md @an",
+                "/references/ @an"
             ]
         );
+        let cfg = Config {
+            references: "./docs/refs/".into(),
+            ..Config::default()
+        };
+        assert!(codeowners("an", &cfg).ends_with("\n/docs/refs/ @an\n"));
         assert!(s.starts_with('#'));
     }
 

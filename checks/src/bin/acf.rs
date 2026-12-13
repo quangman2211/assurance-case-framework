@@ -168,6 +168,17 @@ fn check(
         all.extend(config::sr17(p, &list, &config::root_names(root)));
     }
     all.extend(sr41(root, cfg, base, &d, &files, store.as_ref())?);
+    if root.join(&refdir).is_dir() {
+        let owners = install::OWNERS_PLACES
+            .into_iter()
+            .find_map(|p| std::fs::read_to_string(root.join(p)).ok().map(|t| (p, t)));
+        all.extend(refcheck::sr42(
+            &refdir,
+            owners.as_ref().map(|(p, t)| (*p, t.as_str())),
+            cfg.references_unlocked_until.as_deref(),
+            &refcheck::today_utc(),
+        ));
+    }
     all.sort_by(|a, b| (a.level, &a.file, a.line).cmp(&(b.level, &b.file, b.line)));
     let reqs = d.defined().iter().filter(|c| c.starts_with("R-")).count();
     Ok((all, reqs))
