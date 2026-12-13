@@ -82,6 +82,7 @@ Codes (G, R, K…) stay the same in every language.
 | bounded context | BC | none | ngữ cảnh ràng buộc | A boundary within which a model and its shared language have one consistent meaning | DDD |
 | ubiquitous language | | `schema:DefinedTermSet` | ngôn ngữ chung | The terms inside one bounded context | DDD |
 | decision | D | none | quyết định | An architecture or technology decision, with the options recorded | ADR |
+| parallel change | PC | none | thay song song | Replacing a component by building the new one beside the old, moving every caller over, then deleting the old; also one row of the Parallel changes table in the Design | *Continuous Deployment*, `isbn-9781098146719` section 37 ("Expand and contract (or parallel change)"); C-110 |
 | design constraint | CO | none | ràng buộc thiết kế | A place where the how must be stated; comes with a rationale | INCOSE `isbn-9781394152742` section 104; Wiegers `oreilly-0735622671` section 126 |
 | rationale | | none | vì sao, lý do | A sentence saying why a requirement or constraint exists | as above |
 | trace | | `schema:isBasedOn` | gốc | A solution-space row pointing to a problem-space row | schema.org (`isBasedOn`) |
