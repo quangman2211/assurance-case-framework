@@ -81,6 +81,7 @@ pub fn sr13_snapshots(files: &[(String, Option<String>)]) -> Vec<Finding> {
                 msg: "status snapshot: a status label goes stale silently; point to where the \
                       machine keeps the state instead (D-23)"
                     .into(),
+                fix: None,
             });
         }
     }

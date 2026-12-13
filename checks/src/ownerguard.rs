@@ -89,15 +89,22 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
         line: 1,
         level: Level::Red,
         msg,
+        fix: None,
     };
     let mut out = Vec::new();
     if cited.is_empty() {
         for (sr, file, what) in &changes {
-            out.push(f(
+            let mut x = f(
                 sr,
                 file,
                 format!("{what} but no commit has a `Choice: C-n` line"),
-            ));
+            );
+            if *sr == "SR-42" {
+                x.fix = Some(format!(
+                    "add a commit whose message has the line \"Choice: C-n\" for the owner's choice in {choices_path}, or revert references_unlocked_until in acf.toml"
+                ));
+            }
+            out.push(x);
         }
     }
     let choices = after(&choices_path);
@@ -253,6 +260,10 @@ mod tests {
         let f = run(&d, &c, "base").unwrap();
         assert_eq!(f.len(), 1, "{f:?}");
         assert_eq!(f[0].sr, "SR-42");
+        assert_eq!(
+            f[0].fix.as_deref(),
+            Some("add a commit whose message has the line \"Choice: C-n\" for the owner's choice in docs/choices.md, or revert references_unlocked_until in acf.toml")
+        );
         g(
             &d,
             &["commit", "-q", "--allow-empty", "-m", "x\n\nChoice: C-1"],

@@ -299,6 +299,9 @@ fn report(findings: &[Finding], reqs: usize) -> (String, bool) {
             Level::Mark => "MARK  ",
         };
         s += &format!("{tag}{} {}:{}  {}\n", f.sr, f.file.display(), f.line, f.msg);
+        if let Some(fix) = &f.fix {
+            s += &format!("      fix: {fix}\n");
+        }
     }
     let red = findings.iter().filter(|f| f.level == Level::Red).count();
     s += &format!(
@@ -712,6 +715,7 @@ mod tests {
             line: 3,
             level: Level::Exempt,
             msg: "m".into(),
+            fix: None,
         };
         let (text, green) = report(&[note], 0);
         assert!(green);

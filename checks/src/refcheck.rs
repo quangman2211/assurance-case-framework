@@ -133,6 +133,7 @@ pub fn sr41(
                 line,
                 level,
                 msg,
+                fix: None,
             };
             let shown: Vec<String> = addrs
                 .iter()
@@ -219,22 +220,36 @@ pub fn sr42(
     if locks(text, refdir) {
         return None;
     }
-    let f = |level, msg| Finding {
+    // Tài khoản chủ dự án: lấy từ dòng đầu có chủ trong CODEOWNERS.
+    let owner = text
+        .lines()
+        .filter(|l| !l.trim_start().starts_with('#'))
+        .find_map(|l| l.split_whitespace().nth(1))
+        .unwrap_or("@<owner>");
+    let line = format!("\"/{refdir}/ {owner}\"");
+    let f = |level, msg, fix| Finding {
         sr: "SR-42",
         file: PathBuf::from(path),
         line: 1,
         level,
         msg,
+        fix: Some(fix),
     };
     Some(match until {
-        Some(u) if today <= u => f(Level::Exempt, format!("references unlocked until {u}")),
+        Some(u) if today <= u => f(
+            Level::Exempt,
+            format!("references unlocked until {u}"),
+            format!("none needed until {u}; by then the owner adds the line {line} back to {path}"),
+        ),
         Some(u) => f(
             Level::Red,
             format!("`/{refdir}/` is unlocked and the unlock date {u} has passed: lock it again in {path}"),
+            format!("the owner adds the line {line} back to {path}, or the owner sets a later references_unlocked_until in acf.toml (both are owner files)"),
         ),
         None => f(
             Level::Red,
             format!("`/{refdir}/` is not locked in {path} and acf.toml has no `references_unlocked_until`"),
+            format!("the owner adds the line {line} to {path}, or the owner sets references_unlocked_until = \"YYYY-MM-DD\" in acf.toml (both are owner files)"),
         ),
     })
 }
@@ -425,5 +440,27 @@ mod tests {
         let f = sr42("references", open, Some("2026-12-12"), "2026-12-13").unwrap();
         assert_eq!(f.level, Level::Red);
         assert!(f.msg.contains("has passed"), "{}", f.msg);
+    }
+
+    #[test]
+    fn sr43_fix_sr42() {
+        let open = Some(("CODEOWNERS", "# owners file\n/acf.toml @an\n"));
+        let fix = |o, u| sr42("references", o, u, "2026-12-13").unwrap().fix.unwrap();
+        assert_eq!(
+            fix(open, None),
+            "the owner adds the line \"/references/ @an\" to CODEOWNERS, or the owner sets references_unlocked_until = \"YYYY-MM-DD\" in acf.toml (both are owner files)"
+        );
+        assert_eq!(
+            fix(open, Some("2026-12-12")),
+            "the owner adds the line \"/references/ @an\" back to CODEOWNERS, or the owner sets a later references_unlocked_until in acf.toml (both are owner files)"
+        );
+        assert_eq!(
+            fix(open, Some("2026-12-13")),
+            "none needed until 2026-12-13; by then the owner adds the line \"/references/ @an\" back to CODEOWNERS"
+        );
+        assert_eq!(
+            fix(Some(("CODEOWNERS", "")), None),
+            "the owner adds the line \"/references/ @<owner>\" to CODEOWNERS, or the owner sets references_unlocked_until = \"YYYY-MM-DD\" in acf.toml (both are owner files)"
+        );
     }
 }

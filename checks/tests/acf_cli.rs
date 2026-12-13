@@ -425,7 +425,10 @@ fn sr42_kho_mo_khoa_co_han() {
     std::fs::write(d.join("CODEOWNERS"), "/acf.toml @an\n").unwrap();
     let (code, out, _) = acf(&["check"], &d);
     assert_eq!(code, 1, "{out}");
-    assert!(out.contains("RED   SR-42 CODEOWNERS:1"), "{out}");
+    assert!(
+        out.contains("RED   SR-42 CODEOWNERS:1  `/references/` is not locked in CODEOWNERS and acf.toml has no `references_unlocked_until`\n      fix: the owner adds the line \"/references/ @an\" to CODEOWNERS, or the owner sets references_unlocked_until = \"YYYY-MM-DD\" in acf.toml (both are owner files)\n"),
+        "{out}"
+    );
     std::fs::write(
         d.join("acf.toml"),
         "references_unlocked_until = \"2999-01-01\"\n",

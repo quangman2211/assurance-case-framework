@@ -120,7 +120,7 @@ checks = ["checks/src/refcheck.rs#sr41", "checks/src/refcheck.rs#citations", "ch
 checks = ["checks/src/refcheck.rs#sr42", "checks/src/install.rs#codeowners", "checks/src/ownerguard.rs#run", "checks/tests/acf_cli.rs#sr42_kho_mo_khoa_co_han"]
 
 [SR-43]
-checks = []
+checks = ["checks/src/proof1.rs#sr43_fix_sr6", "checks/src/proof1.rs#sr43_fix_sr9", "checks/src/trace.rs#sr43_fix_sr18", "checks/src/quadrant.rs#sr43_fix_sr20", "checks/src/refcheck.rs#sr43_fix_sr42", "checks/src/ownerguard.rs#doi_han_mo_khoa_can_choice", "checks/tests/acf_cli.rs#sr42_kho_mo_khoa_co_han"]
 
 [SR-33]
 checks = ["checks/src/docread.rs#prompt", "checks/src/docread.rs#stale_count"]

@@ -153,6 +153,7 @@ pub fn sr16_with(
                 line: r.line,
                 level,
                 msg,
+                fix: None,
             };
             if r.cells.iter().any(|c| items(c).any(|x| is_tra(&x)))
                 && !has_source(&line_text)
