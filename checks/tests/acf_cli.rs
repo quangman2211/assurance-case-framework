@@ -101,3 +101,22 @@ fn check_base_khong_phai_git() {
     assert_eq!(acf(&["check", "--base"], &d).0, 2);
     assert_eq!(acf(&["check", "x"], &d).0, 2);
 }
+
+#[test]
+fn method_in_buoc() {
+    let d = tmp("m");
+    let (code, out, _) = acf(&["method"], &d);
+    assert_eq!(
+        (code, out.as_str()),
+        (0, "No method pack enabled. Available: ddd\n")
+    );
+    std::fs::write(d.join("acf.toml"), "methods = [\"ddd\"]\n").unwrap();
+    let (code, out, _) = acf(&["method"], &d);
+    assert_eq!(code, 0);
+    assert!(out.starts_with("ddd 1. "), "{out}");
+    assert_eq!(acf(&["method", "x"], &d).0, 2);
+    std::fs::write(d.join("acf.toml"), "methods = [\"zzz\"]\n").unwrap();
+    let (code, _, err) = acf(&["method"], &d);
+    assert_eq!(code, 2);
+    assert!(err.contains("unknown method pack `zzz`"), "{err}");
+}

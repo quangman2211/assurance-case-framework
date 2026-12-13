@@ -13,6 +13,7 @@ pub struct Config {
     pub sr_map: Option<String>,
     pub public_names: Option<String>,
     pub owner_files: Vec<String>,
+    pub methods: Vec<String>,
 }
 
 impl Default for Config {
@@ -23,6 +24,7 @@ impl Default for Config {
             sr_map: None,
             public_names: None,
             owner_files: Vec::new(),
+            methods: Vec::new(),
         }
     }
 }
@@ -68,11 +70,20 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
             "sr_map" => c.sr_map = Some(string(v).ok_or_else(bad)?),
             "public_names" => c.public_names = Some(string(v).ok_or_else(bad)?),
             "owner_files" => c.owner_files = array(v).ok_or_else(bad)?,
+            "methods" => {
+                c.methods = array(v).ok_or_else(bad)?;
+                if let Some(m) = c.methods.iter().find(|m| crate::method::find(m).is_none()) {
+                    return Err((
+                        n,
+                        format!("unknown method pack `{m}` (available: {})", crate::method::available()),
+                    ));
+                }
+            }
             _ => {
                 return Err((
                     n,
                     format!(
-                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files)"
+                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, methods)"
                     ),
                 ))
             }
@@ -147,6 +158,7 @@ mod tests {
                 sr_map: Some("m.toml".into()),
                 public_names: Some("names.txt".into()),
                 owner_files: vec!["choices.md".into(), "a/b.md".into()],
+                methods: Vec::new(),
             }
         );
         let e = parse("").unwrap();
@@ -157,6 +169,26 @@ mod tests {
             Vec::<String>::new()
         );
         assert!(!Config::default().present);
+    }
+
+    #[test]
+    fn khoa_methods() {
+        assert_eq!(
+            parse("methods = [\"ddd\"]").unwrap().methods,
+            vec!["ddd".to_string()]
+        );
+        assert_eq!(
+            parse("dossier = \".\"\nmethods = [\"ddd\", \"x\"]").unwrap_err(),
+            (2, "unknown method pack `x` (available: ddd)".into())
+        );
+        assert!(parse("methods = \"ddd\"")
+            .unwrap_err()
+            .1
+            .contains("wrong form"));
+        assert!(parse("bad = 1")
+            .unwrap_err()
+            .1
+            .ends_with("owner_files, methods)"));
     }
 
     #[test]

@@ -99,7 +99,7 @@ checks = []
 checks = []
 
 [SR-36]
-checks = []
+checks = ["checks/src/method.rs#listing", "checks/tests/method_pack.rs#dia_chi_nam_trong_k_da_kiem", "checks/tests/acf_cli.rs#method_in_buoc"]
 
 [SR-37]
 checks = []
