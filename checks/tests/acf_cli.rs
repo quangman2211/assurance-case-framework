@@ -145,12 +145,12 @@ fn init_method_va_method_add() {
             0,
             "fresh dossier with the pack is green"
         );
+        let (code, _, err) = acf(&["method", "add", "ddd"], &d);
+        assert_eq!(code, 1, "already enabled: {err}");
     }
     let (code, _, err) = acf(&["init", "--method", "ddd"], &d);
     assert_eq!(code, 1);
     assert!(err.contains("acf.toml"), "{err}");
-    let (code, _, err) = acf(&["method", "add", "ddd"], &d);
-    assert_eq!(code, 1, "{err}");
     assert_eq!(acf(&["method", "add", "zzz"], &d).0, 2);
     let e = tmp("ie");
     assert_eq!(acf(&["method", "add", "ddd"], &e).0, 2, "no dossier");
