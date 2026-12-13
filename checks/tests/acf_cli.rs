@@ -367,3 +367,46 @@ fn sr41_kiem_cau_trich() {
         "{err}"
     );
 }
+
+#[test]
+fn sr41_base_chi_chay_lenh_cua_nhanh_dich() {
+    let d = tmp("s41b");
+    let g = |a: &[&str]| {
+        assert!(
+            Command::new("git")
+                .args(a)
+                .current_dir(&d)
+                .output()
+                .unwrap()
+                .status
+                .success(),
+            "{a:?}"
+        );
+    };
+    g(&["init", "-q", "-b", "base"]);
+    g(&["config", "user.name", "t"]);
+    g(&["config", "user.email", "t@t"]);
+    std::fs::create_dir_all(d.join("problem-space")).unwrap();
+    std::fs::create_dir_all(d.join("solution-space")).unwrap();
+    std::fs::write(
+        d.join("choices.md"),
+        "| ID | Choice | Decided by, date |\n|---|---|---|\n",
+    )
+    .unwrap();
+    std::fs::write(d.join("notes.md"), "\"q\" (ddd section 1 paragraph 1)\n").unwrap();
+    let me = env!("CARGO_BIN_EXE_acf").replace('\\', "/");
+    let toml = |extra: &str| format!("reference_command = [\"{me}\", \"--version\"{extra}]\n");
+    std::fs::write(d.join("acf.toml"), toml("")).unwrap();
+    g(&["add", "-A"]);
+    g(&["commit", "-q", "-m", "base"]);
+    g(&["checkout", "-q", "-b", "pr"]);
+    // Cùng lệnh với nhánh đích: được chạy (trả lời lạ nên mã 2).
+    let (code, _, err) = acf(&["check", "--base", "base"], &d);
+    assert_eq!(code, 2, "{err}");
+    // PR đổi lệnh: không chạy, câu trích chỉ báo.
+    std::fs::write(d.join("acf.toml"), toml(", \"x\"")).unwrap();
+    g(&["commit", "-qam", "đổi lệnh"]);
+    let (code, out, err) = acf(&["check", "--base", "base"], &d);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains("no reference source"), "{out}");
+}

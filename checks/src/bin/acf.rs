@@ -196,27 +196,26 @@ fn run_external(
         .stderr(Stdio::null())
         .spawn()
         .map_err(|e| format!("cannot run `{}`: {e}", cmd[0]))?;
-    let start = std::time::Instant::now();
-    let status = loop {
-        if let Some(st) = child.try_wait().map_err(|e| e.to_string())? {
-            break st;
-        }
-        if start.elapsed() > limit {
+    // Đọc stdout ở luồng riêng; hết hạn mà chưa đọc xong thì dừng chương trình.
+    let mut so = child.stdout.take().expect("stdout is piped");
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut out = String::new();
+        let _ = so.read_to_string(&mut out);
+        let _ = tx.send(out);
+    });
+    match rx.recv_timeout(limit) {
+        Ok(out) => Ok((child.wait().map_err(|e| e.to_string())?.code(), out)),
+        Err(_) => {
             let _ = child.kill();
             let _ = child.wait();
-            return Err(format!(
+            Err(format!(
                 "`{}` took longer than {}s",
                 cmd[0],
                 limit.as_secs()
-            ));
+            ))
         }
-        std::thread::sleep(std::time::Duration::from_millis(20));
-    };
-    let mut out = String::new();
-    if let Some(mut so) = child.stdout.take() {
-        let _ = so.read_to_string(&mut out);
     }
-    Ok((status.code(), out))
 }
 
 /// Đọc câu trả lời của `verify` từ chương trình ngoài (SR-41).
@@ -603,6 +602,45 @@ fn run_check(here: &Path, cfg: &config::Config, base: Option<&str>) -> ExitCode 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn chay_chuong_trinh_ngoai() {
+        let git = vec!["git".to_string()];
+        let (code, out) =
+            run_external(&git, &["--version"], std::time::Duration::from_secs(30)).unwrap();
+        assert_eq!(code, Some(0));
+        assert!(out.starts_with("git version"), "{out}");
+        let (code, _) = run_external(
+            &git,
+            &["no-such-subcommand-acf"],
+            std::time::Duration::from_secs(30),
+        )
+        .unwrap();
+        assert_eq!(code, Some(1));
+        let e = run_external(&git, &["--version"], std::time::Duration::ZERO).unwrap_err();
+        assert!(e.contains("took longer"), "{e}");
+        let e = run_external(
+            &["no-such-program-acf".to_string()],
+            &[],
+            std::time::Duration::from_secs(1),
+        )
+        .unwrap_err();
+        assert!(e.starts_with("cannot run"), "{e}");
+        assert_eq!(
+            external_verdict("x", Some(0), "match\n"),
+            Ok(reference::Verdict::Match)
+        );
+        assert_eq!(
+            external_verdict("x", Some(1), "no match"),
+            Ok(reference::Verdict::NoMatch)
+        );
+        assert_eq!(
+            external_verdict("x", Some(1), "no address"),
+            Ok(reference::Verdict::NoAddress)
+        );
+        assert!(external_verdict("x", Some(1), "match").is_err());
+        assert!(external_verdict("x", None, "no match").is_err());
+    }
 
     #[test]
     fn dong_phien_ban() {
