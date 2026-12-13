@@ -126,6 +126,12 @@ fn init_method_va_method_add() {
     let d = tmp("im");
     assert_eq!(acf(&["init", "--method", "zzz"], &d).0, 2);
     assert!(!d.join("choices.md").exists());
+    assert_eq!(
+        acf(&["init", "--foo", "ddd"], &d).0,
+        2,
+        "only --method takes a pack"
+    );
+    assert!(!d.join("choices.md").exists());
     let (code, out, _) = acf(&["init", "--method", "ddd"], &d);
     assert_eq!(code, 0, "{out}");
     assert!(out.ends_with("created acf.toml\n"), "{out}");
