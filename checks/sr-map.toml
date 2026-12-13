@@ -114,7 +114,7 @@ checks = ["checks/src/reference.rs#load", "checks/src/reference.rs#parse"]
 checks = ["checks/tests/acf_cli.rs#ref_chuong_trinh_ngoai"]
 
 [SR-41]
-checks = []
+checks = ["checks/src/refcheck.rs#sr41", "checks/src/refcheck.rs#citations", "checks/tests/acf_cli.rs#sr41_kiem_cau_trich"]
 
 [SR-42]
 checks = []
