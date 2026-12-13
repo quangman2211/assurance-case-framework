@@ -55,7 +55,7 @@ use std::process::ExitCode;
 const PROBLEM: &str = include_str!(concat!(env!("OUT_DIR"), "/problem-space.md"));
 const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md"));
 const USAGE: &str =
-    "usage: acf --version | acf init | acf check [--base <branch>] | acf guard install <owner account> | acf method";
+    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] | acf guard install <owner account> | acf method [add <pack>]";
 
 /// SR-25: dòng phiên bản.
 fn version_line() -> String {
@@ -167,19 +167,9 @@ fn main() -> ExitCode {
             println!("{}", version_line());
             ExitCode::SUCCESS
         }
-        Some("init") => match scaffold::init(here, PROBLEM, SOLUTION) {
-            Ok(written) => {
-                written.iter().for_each(|p| println!("created {p}"));
-                ExitCode::SUCCESS
-            }
-            Err(names) => {
-                eprintln!(
-                    "acf init: already exists, nothing written: {}",
-                    names.join(", ")
-                );
-                ExitCode::from(1)
-            }
-        },
+        Some("init") if args.len() == 1 => run_init(here, None),
+        Some("init") if args.len() == 3 && args[1] == "--method" => run_init(here, Some(&args[2])),
+        Some("method") if args.len() == 3 && args[1] == "add" => run_method_add(here, &args[2]),
         Some("guard") if args.get(1).map(String::as_str) == Some("install") && args.len() == 3 => {
             match config::load(here) {
                 Err((line, msg)) => {
@@ -213,6 +203,101 @@ fn main() -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+/// SR-26, SR-34: sinh hồ sơ; với `--method`, kiểm tên gói trước, rồi thêm `acf.toml` và cột của gói.
+fn run_init(here: &Path, pack: Option<&str>) -> ExitCode {
+    if let Some(p) = pack {
+        if method::find(p).is_none() {
+            eprintln!(
+                "acf init: unknown method pack `{p}` (available: {})",
+                method::available()
+            );
+            return ExitCode::from(2);
+        }
+        if here.join("acf.toml").exists() {
+            let mut names: Vec<&str> = scaffold::ROOT_NAMES
+                .into_iter()
+                .filter(|n| here.join(n).exists())
+                .collect();
+            names.push("acf.toml");
+            eprintln!(
+                "acf init: already exists, nothing written: {}",
+                names.join(", ")
+            );
+            return ExitCode::from(1);
+        }
+    }
+    let written = match scaffold::init(here, PROBLEM, SOLUTION) {
+        Ok(w) => w,
+        Err(names) => {
+            eprintln!(
+                "acf init: already exists, nothing written: {}",
+                names.join(", ")
+            );
+            return ExitCode::from(1);
+        }
+    };
+    written.iter().for_each(|p| println!("created {p}"));
+    if let Some(p) = pack {
+        let dk = here.join("problem-space/domain-knowledge.md");
+        let text = std::fs::read_to_string(&dk).unwrap_or_default();
+        if let Some(t) = method::add_columns(&text) {
+            let _ = std::fs::write(&dk, t);
+        }
+        let _ = std::fs::write(
+            here.join("acf.toml"),
+            method::toml_with(None, p).unwrap_or_default(),
+        );
+        println!("created acf.toml");
+    }
+    ExitCode::SUCCESS
+}
+
+/// SR-35: bật thêm một gói cho hồ sơ đã có.
+fn run_method_add(here: &Path, pack: &str) -> ExitCode {
+    if method::find(pack).is_none() {
+        eprintln!(
+            "acf method add: unknown method pack `{pack}` (available: {})",
+            method::available()
+        );
+        return ExitCode::from(2);
+    }
+    let cfg = match config::load(here) {
+        Ok(c) => c,
+        Err((line, msg)) => {
+            eprintln!("acf.toml:{line}: {msg}");
+            return ExitCode::from(2);
+        }
+    };
+    let dossier = here.join(&cfg.dossier);
+    let Some(dk) = ["problem-space/domain-knowledge.md", "problem-space.md"]
+        .iter()
+        .map(|p| dossier.join(p))
+        .find(|p| p.exists())
+    else {
+        eprintln!("acf method add: no dossier here (run acf init first)");
+        return ExitCode::from(2);
+    };
+    let Some(text) = std::fs::read_to_string(&dk)
+        .ok()
+        .and_then(|t| method::add_columns(&t))
+    else {
+        eprintln!("acf method add: no Subdomains table in {}", dk.display());
+        return ExitCode::from(2);
+    };
+    let toml_path = here.join("acf.toml");
+    let existing = std::fs::read_to_string(&toml_path).ok();
+    let Some(toml) = method::toml_with(existing.as_deref(), pack) else {
+        eprintln!("acf method add: `{pack}` is already enabled; nothing written");
+        return ExitCode::from(1);
+    };
+    if std::fs::write(&dk, text).is_err() || std::fs::write(&toml_path, toml).is_err() {
+        eprintln!("acf method add: cannot write the files");
+        return ExitCode::from(2);
+    }
+    println!("enabled {pack}: updated acf.toml and {}", dk.display());
+    ExitCode::SUCCESS
 }
 
 /// SR-30: mã 0 khi ghi xong, 1 khi đã có tệp, 2 khi không phải repo git.

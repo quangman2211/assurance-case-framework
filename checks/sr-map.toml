@@ -93,10 +93,10 @@ checks = ["checks/src/ownerguard.rs#run", "checks/src/ownerguard.rs#cited", "che
 checks = ["checks/tests/release_files.rs#phat_hanh_ba_nen_tang"]
 
 [SR-34]
-checks = []
+checks = ["checks/src/method.rs#add_columns", "checks/tests/acf_cli.rs#init_method_va_method_add"]
 
 [SR-35]
-checks = []
+checks = ["checks/src/method.rs#toml_with", "checks/src/ownerguard.rs#run", "checks/tests/acf_cli.rs#method_add_tren_ho_so_cu"]
 
 [SR-36]
 checks = ["checks/src/method.rs#listing", "checks/tests/method_pack.rs#dia_chi_nam_trong_k_da_kiem", "checks/tests/acf_cli.rs#method_in_buoc"]

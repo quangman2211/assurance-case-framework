@@ -64,6 +64,17 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
             changes.push(("SR-28", p.clone(), format!("{k} changed")));
         }
     }
+    // C-88: bật hay bỏ một gói phương pháp là lựa chọn của chủ dự án.
+    let methods_before = crate::config::parse(&before("acf.toml"))
+        .map(|c| c.methods)
+        .unwrap_or_default();
+    if methods_before != cfg.methods {
+        changes.push((
+            "SR-35",
+            "acf.toml".to_string(),
+            "`methods` changed".to_string(),
+        ));
+    }
     let cited = cited(&git(root, &["log", "--format=%B", &format!("{mb}..HEAD")])?);
     let choices_path = in_dossier(cfg, "choices.md");
     let f = |sr, file: &str, msg: String| Finding {
@@ -189,5 +200,32 @@ mod tests {
         );
         let d = crate::testutil::dir(&[]);
         assert!(run(&d, &cfg(), "base").is_err());
+    }
+
+    #[test]
+    fn doi_methods_can_choice() {
+        let mut c = cfg();
+        c.methods = vec!["ddd".into()];
+        let d = repo(&[
+            ("docs/choices.md", CH),
+            ("docs/problem-space/requirements.md", "r\n"),
+        ]);
+        g(&d, &["checkout", "-q", "-b", "pr"]);
+        write(&d, &[("acf.toml", "methods = [\"ddd\"]\n")]);
+        g(&d, &["add", "-A"]);
+        g(&d, &["commit", "-q", "-m", "bật gói"]);
+        let f = run(&d, &c, "base").unwrap();
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert_eq!(
+            (f[0].sr, f[0].file.clone()),
+            ("SR-35", PathBuf::from("acf.toml"))
+        );
+        g(
+            &d,
+            &["commit", "-q", "--allow-empty", "-m", "x\n\nChoice: C-1"],
+        );
+        assert!(run(&d, &c, "base").unwrap().is_empty());
+        // Không đổi methods: không báo.
+        assert!(run(&d, &c, "pr").unwrap().is_empty());
     }
 }
