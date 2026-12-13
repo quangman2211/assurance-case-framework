@@ -270,7 +270,8 @@ fn run_init(here: &Path, pack: Option<&str>) -> ExitCode {
 
 /// Số mục, đoạn: chỉ chữ số thập phân.
 fn number(s: &str) -> Option<usize> {
-    if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
+    // Chuỗi rỗng thì `parse` đã từ chối; ở đây chỉ chặn dấu `+` mà `parse` nhận.
+    if !s.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
     s.parse().ok()

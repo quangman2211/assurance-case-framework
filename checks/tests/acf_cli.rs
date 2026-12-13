@@ -258,6 +258,8 @@ fn ref_kho_cuc_bo() {
         &["ref", "search"],
         &["ref", "read", "ddd", "1"],
         &["ref", "read", "ddd", "-1", "1"],
+        &["ref", "read", "ddd", "+1", "1"],
+        &["ref", "read", "ddd", "", "1"],
         &["ref", "read", "ddd", "1", "x"],
         &["ref", "verify", "ddd", "1", "1"],
         &["ref", "verify", "ddd", "1", "1", "a", "b"],
