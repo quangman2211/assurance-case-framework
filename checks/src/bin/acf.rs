@@ -14,6 +14,9 @@ mod install;
 #[path = "../links.rs"]
 mod links;
 #[allow(dead_code)]
+#[path = "../method.rs"]
+mod method;
+#[allow(dead_code)]
 #[path = "../ownerguard.rs"]
 mod ownerguard;
 #[allow(dead_code)]
@@ -52,7 +55,7 @@ use std::process::ExitCode;
 const PROBLEM: &str = include_str!(concat!(env!("OUT_DIR"), "/problem-space.md"));
 const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md"));
 const USAGE: &str =
-    "usage: acf --version | acf init | acf check [--base <branch>] | acf guard install <owner account>";
+    "usage: acf --version | acf init | acf check [--base <branch>] | acf guard install <owner account> | acf method";
 
 /// SR-25: dòng phiên bản.
 fn version_line() -> String {
@@ -195,6 +198,16 @@ fn main() -> ExitCode {
                 Ok(cfg) => run_check(here, &cfg, args.get(2).map(String::as_str)),
             }
         }
+        Some("method") if args.len() == 1 => match config::load(here) {
+            Err((line, msg)) => {
+                eprintln!("acf.toml:{line}: {msg}");
+                ExitCode::from(2)
+            }
+            Ok(cfg) => {
+                print!("{}", method::listing(&cfg.methods));
+                ExitCode::SUCCESS
+            }
+        },
         _ => {
             eprintln!("{USAGE}");
             ExitCode::from(2)
