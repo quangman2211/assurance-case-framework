@@ -38,6 +38,9 @@ mod sources;
 #[path = "../sr4.rs"]
 mod sr4;
 #[allow(dead_code)]
+#[path = "../subdomain.rs"]
+mod subdomain;
+#[allow(dead_code)]
 #[path = "../table.rs"]
 mod table;
 #[cfg(test)]
@@ -123,6 +126,13 @@ fn check(root: &Path, cfg: &config::Config) -> std::io::Result<(Vec<Finding>, us
             .cloned()
             .collect();
         all.extend(trace::sr7(&trace::Graph::new(&d), &rest));
+    }
+    if cfg.methods.iter().any(|m| m == "ddd") {
+        all.extend(subdomain::sr37(
+            &d,
+            &trace::Graph::new(&d),
+            &subdomain::root_words(root),
+        ));
     }
     if let Some(m) = &cfg.sr_map {
         all.extend(trace::sr18_at(root, &d, Path::new(m)));

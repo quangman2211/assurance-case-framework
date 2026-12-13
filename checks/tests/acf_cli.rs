@@ -184,3 +184,36 @@ fn method_add_tren_ho_so_cu() {
         "no Subdomains table"
     );
 }
+
+#[test]
+fn sr37_khi_bat_ddd() {
+    let d = tmp("s37");
+    std::fs::create_dir_all(d.join("problem-space")).unwrap();
+    std::fs::create_dir_all(d.join("solution-space")).unwrap();
+    std::fs::write(
+        d.join("choices.md"),
+        "| ID | Choice | Decided by, date |\n|---|---|---|\n",
+    )
+    .unwrap();
+    std::fs::write(
+        d.join("problem-space/requirements.md"),
+        "| ID | Requirement |\n|---|---|\n| R-1 | r |\n",
+    )
+    .unwrap();
+    std::fs::write(
+        d.join("problem-space/domain-knowledge.md"),
+        "| ID | Subdomain | Actor | Use case | Entity | Type | Source |\n|---|---|---|---|---|---|---|\n| SD-1 | Sales |  | Buy | Ticket | core | R-1 |\n",
+    )
+    .unwrap();
+    let (code, out, _) = acf(&["check"], &d);
+    assert!(!out.contains("SR-37"), "pack off: {out}");
+    assert_eq!(code, 0, "{out}");
+    std::fs::write(d.join("acf.toml"), "methods = [\"ddd\"]\n").unwrap();
+    let (code, out, _) = acf(&["check"], &d);
+    let out = out.replace('\\', "/");
+    assert!(
+        out.contains("RED   SR-37 problem-space/domain-knowledge.md:3  SD-1: `actor` is empty"),
+        "{out}"
+    );
+    assert_eq!(code, 1, "{out}");
+}
