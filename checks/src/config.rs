@@ -14,6 +14,9 @@ pub struct Config {
     pub public_names: Option<String>,
     pub owner_files: Vec<String>,
     pub methods: Vec<String>,
+    pub references: String,
+    pub reference_command: Option<Vec<String>>,
+    pub references_unlocked_until: Option<String>,
 }
 
 impl Default for Config {
@@ -25,6 +28,9 @@ impl Default for Config {
             public_names: None,
             owner_files: Vec::new(),
             methods: Vec::new(),
+            references: "references".into(),
+            reference_command: None,
+            references_unlocked_until: None,
         }
     }
 }
@@ -42,6 +48,35 @@ fn array(v: &str) -> Option<Vec<String>> {
         return Some(Vec::new());
     }
     inner.split(',').map(|x| string(x.trim())).collect()
+}
+
+/// Đường dẫn tương đối, không có `..` (SR-39).
+fn relative(v: &str) -> bool {
+    let p = Path::new(v);
+    !v.is_empty()
+        && !p.is_absolute()
+        && !v.starts_with('/')
+        && !v.starts_with('\\')
+        && p.components().all(|c| {
+            matches!(
+                c,
+                std::path::Component::Normal(_) | std::path::Component::CurDir
+            )
+        })
+}
+
+/// Ngày dạng `YYYY-MM-DD` (SR-42).
+pub fn date(v: &str) -> bool {
+    let b = v.as_bytes();
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+        return false;
+    }
+    let num = |r: std::ops::Range<usize>| {
+        v.get(r)
+            .filter(|s| s.bytes().all(|c| c.is_ascii_digit()))
+            .and_then(|s| s.parse::<u32>().ok())
+    };
+    matches!((num(0..4), num(5..7), num(8..10)), (Some(_), Some(m), Some(d)) if (1..=12).contains(&m) && (1..=31).contains(&d))
 }
 
 /// Đọc `acf.toml`. Lỗi trả (số dòng, lý do).
@@ -79,11 +114,26 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
                     ));
                 }
             }
+            "references" => {
+                c.references = string(v).filter(|s| relative(s)).ok_or_else(|| {
+                    (n, format!("`{k}`: must be a relative path without `..`"))
+                })?
+            }
+            "reference_command" => {
+                c.reference_command =
+                    Some(array(v).filter(|a| !a.is_empty()).ok_or_else(bad)?)
+            }
+            "references_unlocked_until" => {
+                c.references_unlocked_until =
+                    Some(string(v).filter(|s| date(s)).ok_or_else(|| {
+                        (n, format!("`{k}`: must be a date YYYY-MM-DD"))
+                    })?)
+            }
             _ => {
                 return Err((
                     n,
                     format!(
-                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, methods)"
+                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, methods, references, reference_command, references_unlocked_until)"
                     ),
                 ))
             }
@@ -159,6 +209,9 @@ mod tests {
                 public_names: Some("names.txt".into()),
                 owner_files: vec!["choices.md".into(), "a/b.md".into()],
                 methods: Vec::new(),
+                references: "references".into(),
+                reference_command: None,
+                references_unlocked_until: None,
             }
         );
         let e = parse("").unwrap();
@@ -188,7 +241,47 @@ mod tests {
         assert!(parse("bad = 1")
             .unwrap_err()
             .1
-            .ends_with("owner_files, methods)"));
+            .ends_with("references_unlocked_until)"));
+    }
+
+    #[test]
+    fn khoa_kho() {
+        let c = parse("references = \"docs/refs\"\nreference_command = [\"python\", \"b.py\"]\nreferences_unlocked_until = \"2026-12-20\"").unwrap();
+        assert_eq!(c.references, "docs/refs");
+        assert_eq!(
+            c.reference_command,
+            Some(vec!["python".to_string(), "b.py".into()])
+        );
+        assert_eq!(c.references_unlocked_until.as_deref(), Some("2026-12-20"));
+        assert_eq!(parse("references = \"./r\"").unwrap().references, "./r");
+        for bad in ["../r", "/abs", "a/../b", "", "\\\\x"] {
+            let e = parse(&format!("references = \"{bad}\"")).unwrap_err();
+            assert!(e.1.contains("relative path"), "{bad}: {e:?}");
+        }
+        assert!(parse("reference_command = []")
+            .unwrap_err()
+            .1
+            .contains("wrong form"));
+        assert!(parse("reference_command = \"x\"")
+            .unwrap_err()
+            .1
+            .contains("wrong form"));
+        for bad in [
+            "2026-13-01",
+            "2026-12-32",
+            "2026-1-01",
+            "26-12-01x",
+            "2026/12/01",
+            "2026-00-10",
+            "2026-12-00",
+            "abcd-12-01",
+        ] {
+            assert!(
+                parse(&format!("references_unlocked_until = \"{bad}\"")).is_err(),
+                "{bad}"
+            );
+        }
+        assert!(date("2026-01-31") && date("0000-12-01"));
     }
 
     #[test]
