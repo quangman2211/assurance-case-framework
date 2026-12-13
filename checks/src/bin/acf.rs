@@ -26,6 +26,9 @@ mod proof1;
 #[path = "../quadrant.rs"]
 mod quadrant;
 #[allow(dead_code)]
+#[path = "../refcheck.rs"]
+mod refcheck;
+#[allow(dead_code)]
 #[path = "../reference.rs"]
 mod reference;
 #[allow(dead_code)]
@@ -93,11 +96,26 @@ fn walk(root: &Path, rel: &str, out: &mut Vec<(String, Option<String>)>) {
 
 /// SR-27, SR-29: các luật đọc được từ hồ sơ, cộng các luật mà `acf.toml` bật.
 /// Trả (phát hiện, số R đã xét).
-fn check(root: &Path, cfg: &config::Config) -> std::io::Result<(Vec<Finding>, usize)> {
-    let d = Dossier::load(&root.join(&cfg.dossier))?;
+fn check(
+    root: &Path,
+    cfg: &config::Config,
+    base: Option<&str>,
+) -> Result<(Vec<Finding>, usize), String> {
+    let d = Dossier::load(&root.join(&cfg.dossier))
+        .map_err(|e| format!("cannot read the dossier here: {e}"))?;
     let mut files = Vec::new();
     walk(root, "", &mut files);
     files.sort();
+    // SR-29: thư mục kho không phải tài liệu của dự án.
+    let refdir = ref_dir(cfg);
+    files.retain(|(p, _)| !p.starts_with(&format!("{refdir}/")));
+    let store = if cfg.reference_command.is_none() && root.join(&refdir).is_dir() {
+        Some(reference::load(&root.join(&refdir)).map_err(|e| format!("reference source: {e}"))?)
+    } else {
+        None
+    };
+    let local: std::collections::BTreeSet<String> =
+        store.iter().flat_map(|s| s.docs.keys().cloned()).collect();
     let tables: Vec<_> = files
         .iter()
         .filter(|(p, _)| !p.starts_with("drafts/"))
@@ -105,7 +123,11 @@ fn check(root: &Path, cfg: &config::Config) -> std::io::Result<(Vec<Finding>, us
         .flatten()
         .collect();
     let mut all = proof1::run(&d);
-    all.extend(sources::sr16(&tables, &sources::unknown_items(&tables)));
+    all.extend(sources::sr16_with(
+        &tables,
+        &sources::unknown_items(&tables),
+        &local,
+    ));
     all.extend(links::sr13_links(&files));
     all.extend(corpus::sr23(&d, &files));
     all.extend(quadrant::sr19(&d));
@@ -145,9 +167,116 @@ fn check(root: &Path, cfg: &config::Config) -> std::io::Result<(Vec<Finding>, us
         let list = std::fs::read_to_string(root.join(p)).unwrap_or_default();
         all.extend(config::sr17(p, &list, &config::root_names(root)));
     }
+    all.extend(sr41(root, cfg, base, &d, &files, store.as_ref())?);
     all.sort_by(|a, b| (a.level, &a.file, a.line).cmp(&(b.level, &b.file, b.line)));
     let reqs = d.defined().iter().filter(|c| c.starts_with("R-")).count();
     Ok((all, reqs))
+}
+
+/// Thư mục kho dạng đường dẫn `/`, không `./` đầu, không `/` cuối.
+fn ref_dir(cfg: &config::Config) -> String {
+    let r = cfg.references.replace('\\', "/");
+    let r = r.trim_end_matches('/');
+    r.strip_prefix("./").unwrap_or(r).to_string()
+}
+
+/// Chạy chương trình ngoài, chờ tối đa `limit`: (mã thoát, stdout).
+fn run_external(
+    cmd: &[String],
+    args: &[&str],
+    limit: std::time::Duration,
+) -> Result<(Option<i32>, String), String> {
+    use std::io::Read;
+    use std::process::{Command, Stdio};
+    let mut child = Command::new(&cmd[0])
+        .args(&cmd[1..])
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("cannot run `{}`: {e}", cmd[0]))?;
+    let start = std::time::Instant::now();
+    let status = loop {
+        if let Some(st) = child.try_wait().map_err(|e| e.to_string())? {
+            break st;
+        }
+        if start.elapsed() > limit {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!(
+                "`{}` took longer than {}s",
+                cmd[0],
+                limit.as_secs()
+            ));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    };
+    let mut out = String::new();
+    if let Some(mut so) = child.stdout.take() {
+        let _ = so.read_to_string(&mut out);
+    }
+    Ok((status.code(), out))
+}
+
+/// Đọc câu trả lời của `verify` từ chương trình ngoài (SR-41).
+fn external_verdict(cmd: &str, code: Option<i32>, out: &str) -> Result<reference::Verdict, String> {
+    use reference::Verdict::*;
+    match (code, out.trim()) {
+        (Some(0), "match") => Ok(Match),
+        (Some(1), "no match") => Ok(NoMatch),
+        (Some(1), "no address") => Ok(NoAddress),
+        (c, o) => Err(format!("`{cmd}` answered `{o}` with exit code {c:?}")),
+    }
+}
+
+/// SR-41: chọn nguồn rồi kiểm câu trích.
+fn sr41(
+    root: &Path,
+    cfg: &config::Config,
+    base: Option<&str>,
+    d: &Dossier,
+    files: &[(String, Option<String>)],
+    store: Option<&reference::Store>,
+) -> Result<Vec<Finding>, String> {
+    let wrap = |e: String| format!("reference source: {e}");
+    if let Some(cmd) = &cfg.reference_command {
+        // Với --base, chỉ chạy lệnh đã có ở nhánh đích: PR không chạy được lệnh lạ ở CI.
+        let trusted = match base {
+            None => true,
+            Some(b) => std::process::Command::new("git")
+                .args(["show", &format!("{b}:acf.toml")])
+                .current_dir(root)
+                .output()
+                .ok()
+                .filter(|o| o.status.success())
+                .and_then(|o| config::parse(&String::from_utf8_lossy(&o.stdout)).ok())
+                .is_some_and(|c| c.reference_command.as_ref() == Some(cmd)),
+        };
+        if !trusted {
+            let mut none = |_: &str, _: usize, _: usize, _: &str| Ok(reference::Verdict::NoMatch);
+            return refcheck::sr41(d, files, refcheck::Mode::None, &mut none).map_err(wrap);
+        }
+        let mut ask = |id: &str, s: usize, p: usize, q: &str| {
+            let (code, out) = run_external(
+                cmd,
+                &["verify", id, &s.to_string(), &p.to_string(), q],
+                std::time::Duration::from_secs(10),
+            )?;
+            external_verdict(&cmd[0], code, &out)
+        };
+        return refcheck::sr41(d, files, refcheck::Mode::Report, &mut ask).map_err(wrap);
+    }
+    match store.filter(|s| !s.docs.is_empty()) {
+        Some(st) => {
+            let mut ask = |id: &str, s: usize, p: usize, q: &str| Ok(st.verify(id, s, p, q));
+            refcheck::sr41(d, files, refcheck::Mode::Blocking, &mut ask).map_err(wrap)
+        }
+        None => {
+            let mut none = |_: &str, _: usize, _: usize, _: &str| Ok(reference::Verdict::NoMatch);
+            refcheck::sr41(d, files, refcheck::Mode::None, &mut none).map_err(wrap)
+        }
+    }
 }
 
 /// SR-27: in kết quả; mã 0 khi không có đỏ thật.
@@ -445,7 +574,7 @@ fn run_install(here: &Path, account: &str, cfg: &config::Config) -> ExitCode {
 
 /// SR-27, SR-29; với `--base`, thêm SR-4 và SR-28 so với nhánh đó (SR-31).
 fn run_check(here: &Path, cfg: &config::Config, base: Option<&str>) -> ExitCode {
-    match check(here, cfg) {
+    match check(here, cfg, base) {
         Ok((mut findings, reqs)) => {
             if let Some(b) = base {
                 match ownerguard::run(here, cfg, b) {
@@ -465,7 +594,7 @@ fn run_check(here: &Path, cfg: &config::Config, base: Option<&str>) -> ExitCode 
             }
         }
         Err(e) => {
-            eprintln!("acf check: cannot read the dossier here: {e}");
+            eprintln!("acf check: {e}");
             ExitCode::from(2)
         }
     }
@@ -492,7 +621,7 @@ mod tests {
             config::Config::default(),
             config::parse("owner_files = [\"choices.md\"]").unwrap(),
         ] {
-            let (f, reqs) = check(&d, &cfg).unwrap();
+            let (f, reqs) = check(&d, &cfg, None).unwrap();
             let red: Vec<_> = f
                 .iter()
                 .filter(|x| x.level == Level::Red)
@@ -512,7 +641,7 @@ mod tests {
             ("drafts/x.md", "| a | b |\n|---|---|\n| c | tra |\n"),
             ("target/y.md", "[x](nowhere.md)\n"),
         ]);
-        let (f, reqs) = check(&d, &config::Config::default()).unwrap();
+        let (f, reqs) = check(&d, &config::Config::default(), None).unwrap();
         assert_eq!(reqs, 2);
         let (text, green) = report(&f, reqs);
         assert!(!green, "{text}");
@@ -551,7 +680,7 @@ mod tests {
             ("solution-space.md", "# S\n"),
             (".hidden/z.md", "z\n"),
         ]);
-        let (f, _) = check(&d, &config::Config::default()).unwrap();
+        let (f, _) = check(&d, &config::Config::default(), None).unwrap();
         let red: Vec<_> = f
             .iter()
             .filter(|x| x.level == Level::Red)
@@ -579,7 +708,7 @@ mod tests {
             ("extra.md", "x\n"),
         ]);
         let cfg = config::load(&d).unwrap();
-        let (f, reqs) = check(&d, &cfg).unwrap();
+        let (f, reqs) = check(&d, &cfg, None).unwrap();
         assert_eq!(reqs, 1);
         let red: Vec<_> = f
             .iter()
@@ -602,6 +731,7 @@ mod tests {
                 dossier: "docs".into(),
                 ..config::Config::default()
             },
+            None,
         )
         .unwrap();
         assert!(f
@@ -620,7 +750,7 @@ mod tests {
             ),
             ("solution-space.md", "x\n"),
         ]);
-        let (f, _) = check(&d, &config::load(&d).unwrap()).unwrap();
+        let (f, _) = check(&d, &config::load(&d).unwrap(), None).unwrap();
         assert!(
             f.iter()
                 .any(|x| x.sr == "SR-7" && x.file == Path::new("choices.md")),

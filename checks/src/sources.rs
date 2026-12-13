@@ -107,6 +107,31 @@ pub fn unknown_items(tables: &[Table]) -> BTreeSet<String> {
 }
 
 pub fn sr16(tables: &[Table], unknown: &BTreeSet<String>) -> Vec<Finding> {
+    sr16_with(tables, unknown, &BTreeSet::new())
+}
+
+/// Địa chỉ trong kho cục bộ (SR-16, SR-39): `<mã> section <số>` với mã là tài liệu trong kho.
+fn has_local_source(line: &str, local: &BTreeSet<String>) -> bool {
+    local.iter().any(|id| {
+        line.match_indices(id.as_str()).any(|(i, _)| {
+            let before = line[..i].chars().last();
+            let rest = &line[i + id.len()..];
+            let rest = rest.strip_prefix('`').unwrap_or(rest);
+            !before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '-' | '.' | '_'))
+                && rest
+                    .strip_prefix(" section ")
+                    .and_then(|r| r.chars().next())
+                    .is_some_and(|c| c.is_ascii_digit())
+        })
+    })
+}
+
+/// SR-16 với các mã của kho cục bộ cũng là địa chỉ kiểm được.
+pub fn sr16_with(
+    tables: &[Table],
+    unknown: &BTreeSet<String>,
+    local: &BTreeSet<String>,
+) -> Vec<Finding> {
     let mut out = Vec::new();
     for t in tables.iter().filter(|t| !is_unknowns(t)) {
         for r in &t.rows {
@@ -129,7 +154,10 @@ pub fn sr16(tables: &[Table], unknown: &BTreeSet<String>) -> Vec<Finding> {
                 level,
                 msg,
             };
-            if r.cells.iter().any(|c| items(c).any(|x| is_tra(&x))) && !has_source(&line_text) {
+            if r.cells.iter().any(|c| items(c).any(|x| is_tra(&x)))
+                && !has_source(&line_text)
+                && !has_local_source(&line_text, local)
+            {
                 out.push(f(
                     level,
                     format!("`{key}` says \"looked up\" without a checkable source address (BP-4)"),
@@ -268,5 +296,24 @@ mod tests {
     #[test]
     fn bang_unknowns_khong_xet() {
         assert!(run("").is_empty());
+    }
+
+    #[test]
+    fn dia_chi_kho_cuc_bo() {
+        let ids: BTreeSet<String> = ["ddd".to_string(), "a.b".into()].into();
+        assert!(has_local_source("ddd section 3 paragraph 1", &ids));
+        assert!(has_local_source("x `a.b` section 1", &ids));
+        assert!(!has_local_source("xddd section 3", &ids));
+        assert!(!has_local_source("my-ddd section 3", &ids));
+        assert!(!has_local_source("ddd section x", &ids));
+        assert!(!has_local_source("ddd mục 3", &ids));
+        assert!(!has_local_source("zzz section 3", &ids));
+        assert!(!has_local_source("ddd section 3", &BTreeSet::new()));
+        let t = crate::table::parse(
+            std::path::Path::new("k.md"),
+            "| ID | K | Source |\n|---|---|---|\n| K-1 | k | tra; ddd section 2 paragraph 1 |\n",
+        );
+        assert!(sr16_with(&t, &BTreeSet::new(), &ids).is_empty());
+        assert_eq!(sr16(&t, &BTreeSet::new()).len(), 1);
     }
 }

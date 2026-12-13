@@ -300,3 +300,70 @@ fn ref_chuong_trinh_ngoai() {
     assert_eq!(code, 2);
     assert!(err.contains("cannot run"), "{err}");
 }
+
+#[test]
+fn sr41_kiem_cau_trich() {
+    let d = tmp("s41");
+    std::fs::create_dir_all(d.join("problem-space")).unwrap();
+    std::fs::create_dir_all(d.join("solution-space")).unwrap();
+    std::fs::write(
+        d.join("choices.md"),
+        "| ID | Choice | Decided by, date |\n|---|---|---|\n",
+    )
+    .unwrap();
+    std::fs::write(
+        d.join("notes.md"),
+        "Evans: \"bounded context\" (ddd section 1 paragraph 1)\n",
+    )
+    .unwrap();
+    // Chưa có kho: chỉ báo.
+    let (code, out, err) = acf(&["check"], &d);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(
+        out.contains("NOTE  SR-41") && out.contains("no reference source"),
+        "{out}"
+    );
+    // Kho có sách, câu sai: đỏ chặn. Sách trong kho không bị SR-13, SR-23 xét.
+    std::fs::create_dir_all(d.join("references")).unwrap();
+    std::fs::write(
+        d.join("references/ddd.md"),
+        "# One\nA bounded  context is a boundary.\n[broken](nowhere.md) \"x\" (choices.md#C-9)\n",
+    )
+    .unwrap();
+    let (code, out, _) = acf(&["check"], &d);
+    assert_eq!(code, 0, "match: {out}");
+    assert!(!out.contains("references"), "{out}");
+    std::fs::write(
+        d.join("notes.md"),
+        "Evans: \"bounded box\" (ddd section 1 paragraph 1)\n",
+    )
+    .unwrap();
+    let (code, out, _) = acf(&["check"], &d);
+    assert_eq!(code, 1, "{out}");
+    assert!(
+        out.contains("RED   SR-41")
+            && out.contains("\"bounded box\" is not in ddd section 1 paragraph 1"),
+        "{out}"
+    );
+    // Hai tệp cùng mã: lỗi cấu hình.
+    std::fs::write(d.join("references/DDD.txt"), "x").unwrap();
+    let (code, _, err) = acf(&["check"], &d);
+    if code != 1 {
+        assert_eq!(code, 2);
+        assert!(err.contains("same id"), "{err}");
+    }
+    let _ = std::fs::remove_file(d.join("references/DDD.txt"));
+    // Nguồn ngoài trả lời lạ: lỗi cấu hình, mã 2.
+    let me = env!("CARGO_BIN_EXE_acf").replace('\\', "/");
+    std::fs::write(
+        d.join("acf.toml"),
+        format!("reference_command = [\"{me}\", \"--version\"]\n"),
+    )
+    .unwrap();
+    let (code, _, err) = acf(&["check"], &d);
+    assert_eq!(code, 2, "{err}");
+    assert!(
+        err.contains("reference source:") && err.contains("answered"),
+        "{err}"
+    );
+}
