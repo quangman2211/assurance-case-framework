@@ -1,0 +1,124 @@
+# SR-32 (R-7; C-70, C-82): tệp `acf` dựng sẵn cho ba nền tảng trên GitHub Releases.
+# Tag v* thì dựng, kiểm trên runner khác runner dựng, rồi phát hành. PR đổi tệp này hay
+# action.yml thì chạy thử: dựng và kiểm, không phát hành; kèm thử Action (SR-31).
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['.github/workflows/release.yml', 'action.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, exe: acf.exe }
+          - { os: macos-latest, target: aarch64-apple-darwin, exe: acf }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, exe: acf }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag phải trùng phiên bản trong checks/Cargo.toml
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          v=$(grep -m1 '^version' checks/Cargo.toml | cut -d'"' -f2)
+          test "v$v" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$v"; exit 1; }
+      - shell: bash
+        run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }} && rustup default stable
+      - if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
+      - shell: bash
+        run: cargo build --locked --release --manifest-path checks/Cargo.toml --bin acf --target ${{ matrix.target }}
+      - name: Đóng gói
+        shell: bash
+        run: |
+          mkdir dist
+          tar czf dist/acf-${{ matrix.target }}.tar.gz -C checks/target/${{ matrix.target }}/release ${{ matrix.exe }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acf-${{ matrix.target }}
+          path: dist/
+
+  verify:
+    # Runner mới, khác runner dựng: tải tệp, chạy không cần Rust, so phiên bản với tag.
+    needs: build
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, exe: acf.exe }
+          - { os: macos-latest, target: aarch64-apple-darwin, exe: acf }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, exe: acf }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: checks/Cargo.toml
+      - uses: actions/download-artifact@v4
+        with:
+          name: acf-${{ matrix.target }}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          tar xzf acf-${{ matrix.target }}.tar.gz
+          v=$(grep -m1 '^version' checks/Cargo.toml | cut -d'"' -f2)
+          if [ "$RUNNER_OS" = Windows ]; then got=$(./${{ matrix.exe }} --version); else got=$(env -i ./${{ matrix.exe }} --version); fi
+          test "$got" = "acf $v" || { echo "got '$got', want 'acf $v'"; exit 1; }
+          if [ "$RUNNER_OS" = Linux ]; then file acf | tee /dev/stderr | grep -Eq 'statically linked|static-pie linked'; fi
+          echo "ok: $got"
+
+  action-test:
+    # SR-31: Action đỏ khi tệp của chủ dự án đổi mà không có `Choice: C-n`, xanh khi không.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: framework
+      - name: Dự án mẫu
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked --quiet --manifest-path framework/checks/Cargo.toml --bin acf
+          g() { git -c user.name=t -c user.email=t@example.com "$@"; }
+          mkdir demo && cd demo
+          git init -q -b main
+          ../framework/checks/target/debug/acf init
+          printf 'owner_files = ["choices.md"]\n' > acf.toml
+          g add -A && g commit -qm init
+          g checkout -qb red && echo x >> choices.md && g commit -qam "no choice line"
+          g checkout -qb green main && echo x > notes.md && g add -A && g commit -qm notes
+          g checkout -q red
+      - id: red
+        uses: ./framework
+        continue-on-error: true
+        with:
+          base: main
+          working-directory: demo
+      - if: steps.red.outcome != 'failure'
+        run: echo "the action passed a change to an owner file without a Choice line" && exit 1
+      - run: git -C demo checkout -q green
+      - uses: ./framework
+        with:
+          base: main
+          working-directory: demo
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "acf $GITHUB_REF_NAME"
