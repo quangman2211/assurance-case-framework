@@ -25,6 +25,8 @@ pub struct Finding {
     pub line: usize,
     pub level: Level,
     pub msg: String,
+    /// SR-43: cách sửa, in dưới dòng RED hay NOTE của `acf check`.
+    pub fix: Option<String>,
 }
 
 /// Tiền tố của các mã trong hồ sơ. Xếp dài trước để "CQ-1" không bị đọc thành "C-…".
@@ -176,7 +178,28 @@ fn finding(sr: &'static str, t: &Table, r: &Row, level: Level, msg: String) -> F
         line: r.line,
         level,
         msg,
+        fix: None,
     }
+}
+
+/// SR-43: gắn cách sửa vào một finding.
+pub fn with_fix(mut f: Finding, fix: String) -> Finding {
+    f.fix = Some(fix);
+    f
+}
+
+/// SR-43: cách sửa của một NOTE do Unknowns miễn thì nói rõ chưa phải làm gì.
+pub fn fix_for(level: Level, red_fix: String) -> String {
+    if level == Level::Exempt {
+        format!("none needed now (exempt by an Unknowns row); when it is answered, {red_fix}")
+    } else {
+        red_fix
+    }
+}
+
+/// `tệp:dòng` của một hàng, viết như dòng RED.
+pub fn at(t: &Table, r: &Row) -> String {
+    format!("{}:{}", t.file.display(), r.line)
 }
 
 /// Đỏ thành "chỉ báo" khi một trong các mã gây đỏ có trong Unknowns (C-37).
@@ -218,12 +241,9 @@ pub fn sr6(d: &Dossier) -> Vec<Finding> {
             let id = t.cell(r, "ID");
             for col in ["Type", "Rationale", "Tradeoffs", "`Recommendation`"] {
                 if t.cell(r, col).is_empty() {
-                    out.push(finding(
-                        "SR-6",
-                        t,
-                        r,
-                        Level::Red,
-                        format!("{id}: missing {col}"),
+                    out.push(with_fix(
+                        finding("SR-6", t, r, Level::Red, format!("{id}: missing {col}")),
+                        format!("fill the {col} cell of the {id} row ({})", at(t, r)),
                     ));
                 }
             }
@@ -239,22 +259,34 @@ pub fn sr6(d: &Dossier) -> Vec<Finding> {
                 ));
             }
             for c in cs.iter().filter(|c| !defined.contains(*c)) {
-                out.push(finding(
-                    "SR-6",
-                    t,
-                    r,
-                    Level::Red,
-                    format!("{id}: Rationale points to {c}, a code that does not exist"),
+                out.push(with_fix(
+                    finding(
+                        "SR-6",
+                        t,
+                        r,
+                        Level::Red,
+                        format!("{id}: Rationale points to {c}, a code that does not exist"),
+                    ),
+                    format!(
+                        "replace {c} in the Rationale cell of the {id} row ({}) with an existing code, or add a row with ID {c} if it is missing",
+                        at(t, r)
+                    ),
                 ));
             }
             let rec = t.cell(r, "`Recommendation`");
             if rec.starts_with("không khuyên") && !rec.contains(':') {
-                out.push(finding(
-                    "SR-6",
-                    t,
-                    r,
-                    Level::Red,
-                    format!("{id}: \"không khuyên\" (no recommendation) lacks a reason (C-34)"),
+                out.push(with_fix(
+                    finding(
+                        "SR-6",
+                        t,
+                        r,
+                        Level::Red,
+                        format!("{id}: \"không khuyên\" (no recommendation) lacks a reason (C-34)"),
+                    ),
+                    format!(
+                        "write the reason after a colon in the `Recommendation` cell of the {id} row ({}), as \"không khuyên: <reason>\"",
+                        at(t, r)
+                    ),
                 ));
             }
         }
@@ -293,12 +325,24 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
             let rid = t.cell(r, "ID");
             if !arg.contains_key(rid) {
                 let lv = red_unless(&unknown, &[rid]);
-                out.push(finding(
-                    "SR-9",
-                    t,
-                    r,
-                    lv,
-                    format!("{rid} has no row in the Argument table"),
+                let fix = match d.tables_with(ARG_COLS).next() {
+                    Some(at_) => format!(
+                        "add an {rid} row to the Argument table ({}) listing its system requirements and domain knowledge",
+                        at_.file.display()
+                    ),
+                    None => format!(
+                        "add an Argument table (Requirement, System requirements, Domain knowledge) to the Specification with an {rid} row"
+                    ),
+                };
+                out.push(with_fix(
+                    finding(
+                        "SR-9",
+                        t,
+                        r,
+                        lv,
+                        format!("{rid} has no row in the Argument table"),
+                    ),
+                    fix_for(lv, fix),
                 ));
             }
         }
@@ -312,12 +356,15 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
             let kid = t.cell(r, "ID").to_string();
             if t.cell(r, "Re-verification").is_empty() {
                 let lv = red_unless(&unknown, &[&kid]);
-                out.push(finding(
-                    "SR-9",
-                    t,
-                    r,
-                    lv,
-                    format!("{kid} lacks Re-verification"),
+                out.push(with_fix(
+                    finding("SR-9", t, r, lv, format!("{kid} lacks Re-verification")),
+                    fix_for(
+                        lv,
+                        format!(
+                            "fill the Re-verification cell of the {kid} row ({}): when and how to check {kid} again",
+                            at(t, r)
+                        ),
+                    ),
                 ));
             }
             k_rows.insert(kid, (t, r));
@@ -325,26 +372,35 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
     }
 
     // K mà Argument dùng phải đã kiểm.
-    for (rid, (at, ar, _, ks)) in &arg {
+    for (rid, (at_, ar, _, ks)) in &arg {
         for k in ks {
             match k_rows.get(k) {
-                None => out.push(finding(
-                    "SR-9",
-                    at,
-                    ar,
-                    Level::Red,
-                    format!("{rid} uses {k}, a code that does not exist"),
+                None => out.push(with_fix(
+                    finding(
+                        "SR-9",
+                        at_,
+                        ar,
+                        Level::Red,
+                        format!("{rid} uses {k}, a code that does not exist"),
+                    ),
+                    format!(
+                        "remove {k} from the Domain knowledge cell of the {rid} row ({}), or add a {k} row to the domain knowledge table",
+                        at(at_, ar)
+                    ),
                 )),
                 Some((kt, kr)) => {
                     let v = kt.cell(kr, "Verified by, date").to_lowercase();
                     if v.is_empty() || v.contains("chưa kiểm") || v.contains("chưa tra") {
                         let lv = red_unless(&unknown, &[k, rid]);
-                        out.push(finding(
-                            "SR-9",
-                            at,
-                            ar,
-                            lv,
-                            format!("{rid} relies on {k}, not yet verified"),
+                        out.push(with_fix(
+                            finding("SR-9", at_, ar, lv, format!("{rid} relies on {k}, not yet verified")),
+                            fix_for(
+                                lv,
+                                format!(
+                                    "verify {k} and write who and when in the Verified by, date cell of the {k} row ({}), or add {k} to the Codes cell of an Unknowns row while it is pending",
+                                    at(kt, kr)
+                                ),
+                            ),
                         ));
                     }
                 }
@@ -361,67 +417,106 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
             .map(|(rid, _)| rid.clone())
             .collect();
         if said != real {
-            out.push(finding(
-                "SR-9",
-                kt,
-                kr,
-                Level::Red,
+            let to = if real.is_empty() {
+                format!("nothing (no Argument row uses {kid})")
+            } else {
+                real.iter().cloned().collect::<Vec<_>>().join(", ")
+            };
+            out.push(with_fix(
+                finding(
+                    "SR-9",
+                    kt,
+                    kr,
+                    Level::Red,
+                    format!(
+                        "{kid}: Used by R says {:?}, the Argument table uses it in {:?}",
+                        said, real
+                    ),
+                ),
                 format!(
-                    "{kid}: Used by R says {:?}, the Argument table uses it in {:?}",
-                    said, real
+                    "set the Used by R cell of the {kid} row ({}) to {to}, or change the Domain knowledge cells of the Argument table if the Argument is wrong",
+                    at(kt, kr)
                 ),
             ));
         }
     }
 
     // Cột Trace của SR khớp Argument: SR truy về R nào thì phải nằm trong dòng của R đó.
-    for t in d.tables.iter().filter(|t| is_sr_table(t)) {
-        for r in &t.rows {
-            let sid = t.cell(r, "ID");
-            for rid in codes_with(t.cell(r, "Trace"), "R") {
-                let listed = arg
-                    .get(&rid)
-                    .is_some_and(|(_, _, srs, _)| srs.contains(sid));
-                if !listed {
-                    out.push(finding(
-                        "SR-9",
-                        t,
-                        r,
-                        Level::Red,
-                        format!("{sid} traces to {rid} but the Argument row of {rid} lacks {sid}"),
-                    ));
-                }
-            }
-        }
-    }
-    for (rid, (at, ar, srs, _)) in &arg {
+    out.extend(sr9_trace(d, &arg));
+    for (rid, (at_, ar, srs, _)) in &arg {
         for s in srs {
             if !defined.contains(s) {
-                out.push(finding(
-                    "SR-9",
-                    at,
-                    ar,
-                    Level::Red,
-                    format!("{rid} uses {s}, a code that does not exist"),
+                out.push(with_fix(
+                    finding(
+                        "SR-9",
+                        at_,
+                        ar,
+                        Level::Red,
+                        format!("{rid} uses {s}, a code that does not exist"),
+                    ),
+                    format!(
+                        "remove {s} from the System requirements cell of the {rid} row ({}), or add an {s} row to the system requirements table",
+                        at(at_, ar)
+                    ),
                 ));
             }
         }
     }
 
     // Dòng Argument tự ghi là chưa đạt.
-    for (rid, (at, ar, _, ks)) in &arg {
-        let status = argument_status(at, ar);
+    for (rid, (at_, ar, _, ks)) in &arg {
+        let status = argument_status(at_, ar);
         if status.starts_with("chưa đạt") || status.starts_with("not met") {
             let mut causes: Vec<&str> = vec![rid.as_str()];
             causes.extend(ks.iter().map(String::as_str));
             let lv = red_unless(&unknown, &causes);
-            out.push(finding(
-                "SR-9",
-                at,
-                ar,
-                lv,
-                format!("{rid} is marked not met"),
+            out.push(with_fix(
+                finding("SR-9", at_, ar, lv, format!("{rid} is marked not met")),
+                fix_for(
+                    lv,
+                    format!(
+                        "make {rid} met (verify its domain knowledge, add the missing system requirements), then change the status cell of its Argument row ({}); or add {rid} to the Codes cell of an Unknowns row while it is pending",
+                        at(at_, ar)
+                    ),
+                ),
             ));
+        }
+    }
+    out
+}
+
+/// SR-9: cột Trace của SR khớp Argument; SR truy về R nào thì phải nằm trong dòng của R đó.
+fn sr9_trace(d: &Dossier, arg: &BTreeMap<String, ArgumentRow>) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for t in d.tables.iter().filter(|t| is_sr_table(t)) {
+        for r in &t.rows {
+            let sid = t.cell(r, "ID");
+            for rid in codes_with(t.cell(r, "Trace"), "R") {
+                let row = arg.get(&rid);
+                let listed = row.is_some_and(|(_, _, srs, _)| srs.contains(sid));
+                if !listed {
+                    let add = match row {
+                        Some((at_, ar, _, _)) => format!(
+                            "add {sid} to the System requirements cell of the {rid} row ({})",
+                            at(at_, ar)
+                        ),
+                        None => format!("add an {rid} row listing {sid} to the Argument table"),
+                    };
+                    out.push(with_fix(
+                        finding(
+                            "SR-9",
+                            t,
+                            r,
+                            Level::Red,
+                            format!("{sid} traces to {rid} but the Argument row of {rid} lacks {sid}"),
+                        ),
+                        format!(
+                            "{add}, or remove {rid} from the Trace of {sid} ({}) if the trace is wrong",
+                            at(t, r)
+                        ),
+                    ));
+                }
+            }
         }
     }
     out
@@ -726,6 +821,87 @@ mod tests {
         assert!(
             msgs.iter().any(|m| m == "R-1 is marked not met"),
             "{msgs:?}"
+        );
+    }
+
+    fn fixes(v: &[Finding]) -> Vec<String> {
+        v.iter().filter_map(|f| f.fix.clone()).collect()
+    }
+
+    #[test]
+    fn sr43_fix_sr6() {
+        let d = Dossier::from_texts(&[(
+            "choices.md",
+            "| ID | Type | Rationale | Tradeoffs | `Recommendation` |\n|---|---|---|---|---|\n| C-1 | ④ |  | x | không khuyên |\n| C-2 | ④ | C-9 | x | A |\n",
+        )]);
+        assert_eq!(
+            fixes(&sr6(&d)),
+            [
+                "fill the Rationale cell of the C-1 row (choices.md:3)",
+                "write the reason after a colon in the `Recommendation` cell of the C-1 row (choices.md:3), as \"không khuyên: <reason>\"",
+                "replace C-9 in the Rationale cell of the C-2 row (choices.md:4) with an existing code, or add a row with ID C-9 if it is missing",
+            ]
+        );
+    }
+
+    #[test]
+    fn sr43_fix_sr9() {
+        let d = Dossier::from_texts(&[
+            (
+                "r.md",
+                "| ID | Requirement | Confirmed by, date |\n|---|---|---|\n| R-1 | a | owner |\n| R-2 | b | owner |\n| R-3 | c | owner |\n",
+            ),
+            (
+                "k.md",
+                "| ID | Verified by, date | Used by R | Re-verification |\n|---|---|---|---|\n| K-1 | chưa kiểm | R-9 |  |\n",
+            ),
+            (
+                "s.md",
+                "| ID | System requirement | Trace |\n|---|---|---|\n| SR-1 | x | R-2 |\n",
+            ),
+            (
+                "a.md",
+                "| Requirement | System requirements | Domain knowledge | Status |\n|---|---|---|---|\n| R-1 | SR-1, SR-7 | K-1, K-5 | not met |\n| R-2 |  |  | met |\n",
+            ),
+            (
+                "u.md",
+                "| Unknown (TBD/TBR) | Codes | Quadrant | Why this quadrant | Answered by |\n|---|---|---|---|---|\n| x | R-3 | ② | y | agent |\n",
+            ),
+        ]);
+        assert_eq!(
+            fixes(&sr9(&d)),
+            [
+                "none needed now (exempt by an Unknowns row); when it is answered, add an R-3 row to the Argument table (a.md) listing its system requirements and domain knowledge",
+                "fill the Re-verification cell of the K-1 row (k.md:3): when and how to check K-1 again",
+                "verify K-1 and write who and when in the Verified by, date cell of the K-1 row (k.md:3), or add K-1 to the Codes cell of an Unknowns row while it is pending",
+                "remove K-5 from the Domain knowledge cell of the R-1 row (a.md:3), or add a K-5 row to the domain knowledge table",
+                "set the Used by R cell of the K-1 row (k.md:3) to R-1, or change the Domain knowledge cells of the Argument table if the Argument is wrong",
+                "add SR-1 to the System requirements cell of the R-2 row (a.md:4), or remove R-2 from the Trace of SR-1 (s.md:3) if the trace is wrong",
+                "remove SR-7 from the System requirements cell of the R-1 row (a.md:3), or add an SR-7 row to the system requirements table",
+                "make R-1 met (verify its domain knowledge, add the missing system requirements), then change the status cell of its Argument row (a.md:3); or add R-1 to the Codes cell of an Unknowns row while it is pending",
+            ]
+        );
+        let d = Dossier::from_texts(&[
+            (
+                "r.md",
+                "| ID | Requirement | Confirmed by, date |\n|---|---|---|\n| R-1 | a | owner |\n",
+            ),
+            (
+                "k.md",
+                "| ID | Verified by, date | Used by R | Re-verification |\n|---|---|---|---|\n| K-2 | an | R-1 | x |\n",
+            ),
+            (
+                "s.md",
+                "| ID | System requirement | Trace |\n|---|---|---|\n| SR-1 | x | R-1 |\n",
+            ),
+        ]);
+        assert_eq!(
+            fixes(&sr9(&d)),
+            [
+                "add an Argument table (Requirement, System requirements, Domain knowledge) to the Specification with an R-1 row",
+                "set the Used by R cell of the K-2 row (k.md:3) to nothing (no Argument row uses K-2), or change the Domain knowledge cells of the Argument table if the Argument is wrong",
+                "add an R-1 row listing SR-1 to the Argument table, or remove R-1 from the Trace of SR-1 (s.md:3) if the trace is wrong",
+            ]
         );
     }
 }

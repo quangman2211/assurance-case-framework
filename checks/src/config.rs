@@ -176,6 +176,7 @@ pub fn sr17(list_path: &str, list: &str, actual: &BTreeSet<String>) -> Vec<Findi
         line: 1,
         level: Level::Red,
         msg,
+        fix: None,
     };
     let mut out: Vec<Finding> = actual
         .difference(&listed)

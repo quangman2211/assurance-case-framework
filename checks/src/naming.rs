@@ -133,6 +133,7 @@ pub fn sr14(files: &[(String, Option<String>)], tables: &[Table]) -> Vec<Finding
                     msg: format!(
                         "public name `{name}` is not in the Glossary (ubiquitous language)"
                     ),
+                    fix: None,
                 });
             }
         }

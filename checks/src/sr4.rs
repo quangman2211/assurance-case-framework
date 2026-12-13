@@ -225,6 +225,7 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
         line: 1,
         level: Level::Red,
         msg,
+        fix: None,
     };
     let mut out = Vec::new();
     if !changes.is_empty() && cited.is_empty() {
@@ -247,6 +248,7 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
                 line: 1,
                 level: Level::Red,
                 msg: format!("{k} changed but no commit has a `Choice: C-n` line (C-79)"),
+                fix: None,
             });
         }
     }
@@ -262,6 +264,7 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
                 msg: format!(
                     "{id} changed without pointing to any C choice: a change to the promise at the door is quadrant ④ (C-52)"
                 ),
+                fix: None,
             });
         }
     }

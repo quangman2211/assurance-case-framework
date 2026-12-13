@@ -136,6 +136,7 @@ pub fn sr13_links(files: &[(String, Option<String>)]) -> Vec<Finding> {
                     line,
                     level: Level::Red,
                     msg,
+                    fix: None,
                 });
             }
         }

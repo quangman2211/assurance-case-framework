@@ -111,6 +111,7 @@ pub fn sr7(g: &Graph, files: &[(String, Option<String>)]) -> Vec<Finding> {
             line: 1,
             level,
             msg,
+            fix: None,
         };
         if traced_by_reference(p) {
             if mention(
@@ -201,12 +202,14 @@ pub fn sr18(root: &Path, d: &Dossier) -> Vec<Finding> {
 /// SR-18 với bảng SR → check ở `map_path` (tương đối với `root`; SR-29).
 pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
     let map_path = map_path.to_path_buf();
-    let f = |line, level, msg: String| Finding {
+    let shown = map_path.display().to_string();
+    let f = |line, level, msg: String, fix: String| Finding {
         sr: "SR-18",
         file: map_path.clone(),
         line,
         level,
         msg,
+        fix: Some(crate::proof1::fix_for(level, fix)),
     };
     let text = match std::fs::read_to_string(root.join(&map_path)) {
         Ok(t) => t,
@@ -215,6 +218,9 @@ pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
                 1,
                 Level::Red,
                 format!("cannot read the mapping table: {e}"),
+                format!(
+                    "create {shown} with one [SR-n] section per SR, or correct `sr_map` in acf.toml (an owner file) to the right path"
+                ),
             )]
         }
     };
@@ -235,10 +241,22 @@ pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
     let mut out = Vec::new();
     for sr in &srs {
         match map.get(sr) {
-            None => out.push(f(1, level(sr), format!("{sr} is not in the mapping table"))),
-            Some((line, t)) if t.is_empty() => {
-                out.push(f(*line, level(sr), format!("{sr} has no check yet")))
-            }
+            None => out.push(f(
+                1,
+                level(sr),
+                format!("{sr} is not in the mapping table"),
+                format!(
+                    "add a [{sr}] section with checks = [\"<file>#<function>\"] to {shown}, or add {sr} to the Codes cell of an Unknowns row while it has no check"
+                ),
+            )),
+            Some((line, t)) if t.is_empty() => out.push(f(
+                *line,
+                level(sr),
+                format!("{sr} has no check yet"),
+                format!(
+                    "write a check for {sr} and list it under [{sr}] ({shown}:{line}) as checks = [\"<file>#<function>\"], or add {sr} to the Codes cell of an Unknowns row while it has none"
+                ),
+            )),
             Some((line, targets)) => {
                 for t in targets {
                     if let Err(e) = target_ok(root, t) {
@@ -246,6 +264,9 @@ pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
                             *line,
                             Level::Red,
                             format!("{sr} points to a check that does not exist: {e}"),
+                            format!(
+                                "correct `{t}` under [{sr}] ({shown}:{line}), or create the file or function it names"
+                            ),
                         ));
                     }
                 }
@@ -258,6 +279,9 @@ pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
                 *line,
                 Level::Red,
                 format!("`{id}` is not an SR in the Specification"),
+                format!(
+                    "remove the [{id}] section ({shown}:{line}), or add an {id} row to the system requirements table if the SR is real"
+                ),
             ));
         }
     }
@@ -308,6 +332,7 @@ pub fn sr12_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
             line,
             level,
             msg,
+            fix: None,
         };
         match map.get(&ac) {
             Some((line, targets)) if !targets.is_empty() => {
@@ -508,5 +533,48 @@ mod tests {
         );
         assert_eq!(m["SR-1"].1, vec!["a.rs#f", "b.yml"]);
         assert!(m["SR-2"].1.is_empty());
+    }
+
+    #[test]
+    fn sr43_fix_sr18() {
+        let root = std::env::temp_dir().join(format!("acf-sr43-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(
+            root.join("m.toml"),
+            "[SR-1]\nchecks = []\n\n[SR-2]\nchecks = [\"x.rs#f\"]\n\n[SR-9]\nchecks = []\n",
+        )
+        .unwrap();
+        let d = Dossier::from_texts(&[
+            (
+                "s.md",
+                "| ID | System requirement | Trace |\n|---|---|---|\n| SR-1 | x | R-1 |\n| SR-2 | y | R-1 |\n| SR-3 | z | R-1 |\n",
+            ),
+            (
+                "u.md",
+                "| Unknown (TBD/TBR) | Codes |\n|---|---|\n| x | SR-3 |\n",
+            ),
+        ]);
+        let got: Vec<String> = sr18_at(&root, &d, Path::new("m.toml"))
+            .into_iter()
+            .filter_map(|f| f.fix)
+            .collect();
+        assert_eq!(
+            got,
+            [
+                "write a check for SR-1 and list it under [SR-1] (m.toml:1) as checks = [\"<file>#<function>\"], or add SR-1 to the Codes cell of an Unknowns row while it has none",
+                "correct `x.rs#f` under [SR-2] (m.toml:4), or create the file or function it names",
+                "none needed now (exempt by an Unknowns row); when it is answered, add a [SR-3] section with checks = [\"<file>#<function>\"] to m.toml, or add SR-3 to the Codes cell of an Unknowns row while it has no check",
+                "remove the [SR-9] section (m.toml:7), or add an SR-9 row to the system requirements table if the SR is real",
+            ]
+        );
+        let got: Vec<String> = sr18_at(&root, &d, Path::new("nope.toml"))
+            .into_iter()
+            .filter_map(|f| f.fix)
+            .collect();
+        assert_eq!(
+            got,
+            ["create nope.toml with one [SR-n] section per SR, or correct `sr_map` in acf.toml (an owner file) to the right path"]
+        );
+        std::fs::remove_dir_all(&root).ok();
     }
 }

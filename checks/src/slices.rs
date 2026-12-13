@@ -65,6 +65,7 @@ pub fn sr24(d: &Dossier) -> Vec<Finding> {
                     line: r.line,
                     level: Level::Red,
                     msg: format!("slice {}: {m}", t.cell(r, "ID")),
+                    fix: None,
                 });
             }
         }

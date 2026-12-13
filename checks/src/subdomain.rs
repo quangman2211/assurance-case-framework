@@ -111,6 +111,7 @@ pub fn sr37(d: &Dossier, g: &Graph, root_words: &[Vec<String>]) -> Vec<Finding> 
             line,
             level,
             msg,
+            fix: None,
         };
         let head_line = t.rows.first().map_or(1, |r| r.line.saturating_sub(2));
         for c in COLUMNS.iter().filter(|c| col(t, c).is_none()) {

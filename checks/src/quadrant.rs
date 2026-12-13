@@ -92,6 +92,7 @@ pub fn sr19(d: &Dossier) -> Vec<Finding> {
                     line: r.line,
                     level,
                     msg: format!("{kid}: {m}"),
+                    fix: None,
                 });
             }
         }
@@ -119,6 +120,23 @@ pub fn gap_problem(quadrant: &str, why: &str, by: &str) -> Option<String> {
     }
 }
 
+/// SR-43: cách sửa cho một lỗi của dòng Unknowns.
+fn gap_fix(problem: &str, quadrant: &str, loc: &str) -> String {
+    if problem.starts_with("the Unknowns table lacks") {
+        format!("add the Quadrant and Why this quadrant columns to the header of the Unknowns table above {loc}")
+    } else if problem.starts_with("missing quadrant") {
+        format!("write ①, ②, ③ or ④ in the Quadrant cell of the Unknowns row at {loc}")
+    } else if problem.ends_with("is invalid") {
+        format!("replace `{quadrant}` with ①, ②, ③ or ④ in the Quadrant cell of the Unknowns row at {loc}")
+    } else if problem.starts_with("missing reason") {
+        format!("fill the Why this quadrant cell of the Unknowns row at {loc}")
+    } else if problem.ends_with("by owner") {
+        format!("write \"owner\" or \"chủ dự án\" in the Answered by cell of the Unknowns row at {loc}, or move the row to ① or ② if the agent can answer it")
+    } else {
+        format!("write \"agent\" in the Answered by cell of the Unknowns row at {loc}, or move the row to ③ or ④ if only the owner can answer it")
+    }
+}
+
 pub fn sr20(d: &Dossier) -> Vec<Finding> {
     let mut out = Vec::new();
     for t in d
@@ -137,12 +155,15 @@ pub fn sr20(d: &Dossier) -> Vec<Finding> {
                 )
             };
             if let Some(m) = msg {
+                let loc = crate::proof1::at(t, r);
+                let fix = gap_fix(&m, t.cell(r, "Quadrant").trim(), &loc);
                 out.push(Finding {
                     sr: "SR-20",
                     file: t.file.clone(),
                     line: r.line,
                     level: Level::Red,
                     msg: format!("Unknowns: {m}"),
+                    fix: Some(fix),
                 });
             }
         }
@@ -255,5 +276,28 @@ mod tests {
         let old = "| Codes | Unknown (TBD/TBR) | Answered by |\n|---|---|---|\n| R-1 | a | b |\n";
         let f = sr20(&Dossier::from_texts(&[("u.md", old)]));
         assert!(f[0].msg.contains("lacks the Quadrant column"));
+    }
+
+    #[test]
+    fn sr43_fix_sr20() {
+        let d = Dossier::from_texts(&[
+            (
+                "u.md",
+                "| Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |\n|---|---|---|---|\n| a |  | y | agent |\n| b | ⑤ | y | agent |\n| c | ① |  | agent |\n| d | ④ | y | agent |\n| e | ① | y | chủ dự án |\n",
+            ),
+            ("v.md", "| Unknown (TBD/TBR) | Answered by |\n|---|---|\n| f | agent |\n"),
+        ]);
+        let got: Vec<String> = sr20(&d).into_iter().filter_map(|f| f.fix).collect();
+        assert_eq!(
+            got,
+            [
+                "write ①, ②, ③ or ④ in the Quadrant cell of the Unknowns row at u.md:3",
+                "replace `⑤` with ①, ②, ③ or ④ in the Quadrant cell of the Unknowns row at u.md:4",
+                "fill the Why this quadrant cell of the Unknowns row at u.md:5",
+                "write \"owner\" or \"chủ dự án\" in the Answered by cell of the Unknowns row at u.md:6, or move the row to ① or ② if the agent can answer it",
+                "write \"agent\" in the Answered by cell of the Unknowns row at u.md:7, or move the row to ③ or ④ if only the owner can answer it",
+                "add the Quadrant and Why this quadrant columns to the header of the Unknowns table above v.md:3",
+            ]
+        );
     }
 }

@@ -183,6 +183,7 @@ pub fn sr23(d: &Dossier, files: &[(String, Option<String>)]) -> Vec<Finding> {
                 line,
                 level: Level::Red,
                 msg: why,
+                fix: None,
             });
         }
     }
