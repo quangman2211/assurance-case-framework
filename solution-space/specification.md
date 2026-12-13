@@ -107,7 +107,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | R-3 | SR-2, SR-4, SR-5, SR-6, SR-19, SR-20, SR-21, SR-22, SR-23, SR-24, SR-28; SR-37 (SL-2b); SR-34, SR-35, SR-36 phụ | K-4 (agent liệt kê được đánh đổi dù không chọn đúng được; SR-4 bắt cột Tradeoffs, C-34); K-18 (subdomain là việc của nghiệp vụ, nên SR-37 bắt tên mượn từ lời giải trước khi chủ dự án xếp loại ở cổng 1) | đạt, nếu K-6 coi là giới hạn (KL-5) |
 | R-4 | SR-1, SR-7, SR-8, SR-18; SR-37 (SL-2b) | K-1 | đạt |
 | R-5 | SR-1, SR-12 | K-1 (agent có thể bỏ bước, nên fitness function phải chạy ở CI, không dựa vào agent) | đạt: đã chốt AC-1 tới AC-3 (C-26), SR-12 đòi mỗi đặc tính có fitness function |
-| R-6 | SR-1, SR-16, SR-19; SR-36 (SL-2b); SR-34, SR-35 phụ | K-11 (có kho nguồn tra được nguyên văn); K-18, K-19, K-20 (các bước của gói DDD có nguồn, SR-36 kiểm địa chỉ nằm trong các K đó) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho), KL-10 và KL-15; gói phương pháp thêm KL-28, KL-29, KL-30 |
+| R-6 | SR-1, SR-16, SR-19; SR-36 (SL-2b); SR-34, SR-35 phụ | K-11 (có kho nguồn tra được nguyên văn); K-18, K-19, K-20 (các bước của gói DDD có nguồn, SR-36 kiểm địa chỉ nằm trong các K đó) | đạt trong vòng đầu, với giới hạn KL-1 (người dùng khác chưa có kho), KL-10 và KL-15; gói phương pháp thêm KL-28, KL-29, KL-30. SL-2b đóng (C-90): SR-34, SR-35, SR-36, SR-37 xanh, `v0.2.0` phát hành |
 | R-7 | SR-25, SR-26, SR-27; SR-29, SR-30, SR-31, SR-32 (SL-2) | K-15 (cài được thẳng từ repo bằng `cargo install --git`); K-16 (Action gọi được từ repo khác qua `action.yml`); K-17 (tệp chạy dựng sẵn cho Windows, macOS là cách phát hành thông thường); K-8 (cổng merge chỉ danh tính quản trị vượt được) | đạt trong vòng đầu, với giới hạn KL-1, KL-21, KL-22, KL-23, KL-24, KL-25, KL-27. SL-2 đóng (C-85): SR-29, SR-30, SR-31, SR-32 xanh, `v0.1.0` phát hành; KL-21, KL-22, KL-23 thu hẹp lại. Phần còn lại của R-7 (dự án đã có code, agent khác) ngoài vòng đầu (C-73) |
 | R-8 | SR-1, SR-13, SR-33 | K-10 (bốn loại nợ đã biết; sách không nói là đủ) | đạt với code mới, với giới hạn KL-6, KL-11 và KL-26 |
 | R-9 | SR-1, SR-14, SR-15 | K-9 (agent mới không có comment đoán đúng mục đích thì chủ dự án đọc cũng hiểu) | **chưa đạt:** K-9 chưa kiểm |
@@ -156,7 +156,7 @@ Chủ dự án chốt ở cổng 2 ngày 12/12/2026 (C-74). Lát chỉ đóng kh
 |---|---|---|---|---|---|---|
 | SL-1 | MVP: người lạ `cargo install` được `acf`, `acf init` sinh hồ sơ thư mục từ mẫu nhúng, `acf check` chạy Proof 1 trên hồ sơ đó | R-7 | | 1 | closed | C-74; C-73; C-76 |
 | SL-2 | `acf.toml` thay chỗ ghi cứng; `acf guard install`; GitHub Action; bản build trên Releases | R-2, R-7 | | 2 | closed | C-74; C-70; C-85 |
-| SL-2b | Gói phương pháp: `acf init --method`, `acf method`; gói DDD đầu tiên (bước chia subdomain, cột, luật kiểm) | R-3, R-6 | | 3 | open | C-74; C-71 |
-| SL-2c | Gói nguồn: giao kèo cắm nguồn (tra, đọc đoạn, kiểm câu) và gói kho cục bộ miễn phí; gói trả phí và bộ não cắm vào cùng giao kèo | R-6 | | 4 | planned | C-77; C-75 |
+| SL-2b | Gói phương pháp: `acf init --method`, `acf method`; gói DDD đầu tiên (bước chia subdomain, cột, luật kiểm) | R-3, R-6 | | 3 | closed | C-74; C-71; C-90 |
+| SL-2c | Gói nguồn: giao kèo cắm nguồn (tra, đọc đoạn, kiểm câu) và gói kho cục bộ miễn phí; gói trả phí và bộ não cắm vào cùng giao kèo | R-6 | | 4 | open | C-77; C-75; C-90 |
 | SL-3 | `acf status`, `acf gate`, `acf slice`, `acf new` | R-3 | CQ-1, CQ-5 | 5 | planned | C-74; C-68 |
 | SL-4 | Dự án đã có code, agent khác | R-7 | | 6 | planned | C-74; C-73 (sau vòng đầu) |
