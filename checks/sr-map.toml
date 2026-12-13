@@ -102,7 +102,7 @@ checks = ["checks/src/method.rs#toml_with", "checks/src/ownerguard.rs#run", "che
 checks = ["checks/src/method.rs#listing", "checks/tests/method_pack.rs#dia_chi_nam_trong_k_da_kiem", "checks/tests/acf_cli.rs#method_in_buoc"]
 
 [SR-37]
-checks = []
+checks = ["checks/src/subdomain.rs#sr37", "checks/tests/acf_cli.rs#sr37_khi_bat_ddd"]
 
 [SR-33]
 checks = ["checks/src/docread.rs#prompt", "checks/src/docread.rs#stale_count"]
