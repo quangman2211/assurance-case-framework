@@ -17,6 +17,9 @@ mod links;
 #[path = "../method.rs"]
 mod method;
 #[allow(dead_code)]
+#[path = "../nfc.rs"]
+mod nfc;
+#[allow(dead_code)]
 #[path = "../ownerguard.rs"]
 mod ownerguard;
 #[allow(dead_code)]
@@ -28,7 +31,6 @@ mod quadrant;
 #[allow(dead_code)]
 #[path = "../refcheck.rs"]
 mod refcheck;
-#[allow(dead_code)]
 #[path = "../reference.rs"]
 mod reference;
 #[allow(dead_code)]

@@ -152,8 +152,8 @@ impl Store {
         let Some(para) = self.paragraph(id, s, p) else {
             return Verdict::NoAddress;
         };
-        let q = collapse(quote);
-        if !q.is_empty() && collapse(&para.join("\n")).contains(&q) {
+        let q = collapse(&crate::nfc::nfc(quote));
+        if !q.is_empty() && collapse(&crate::nfc::nfc(&para.join("\n"))).contains(&q) {
             Verdict::Match
         } else {
             Verdict::NoMatch
@@ -254,6 +254,27 @@ mod tests {
             docs,
             skipped: Vec::new(),
         }
+    }
+
+    #[test]
+    fn kiem_cau_nfc() {
+        // C-95: sách dạng tổ hợp (NFD), câu dạng dựng sẵn (NFC), và ngược lại.
+        let mut docs = BTreeMap::new();
+        docs.insert(
+            "v".to_string(),
+            parse("Tie\u{302}\u{301}ng Vie\u{323}\u{302}t co\u{301} da\u{302}\u{301}u."),
+        );
+        docs.insert("w".to_string(), parse("Tiếng Việt có dấu."));
+        let st = Store {
+            docs,
+            skipped: Vec::new(),
+        };
+        assert_eq!(st.verify("v", 0, 1, "Tiếng Việt có dấu"), Verdict::Match);
+        assert_eq!(
+            st.verify("w", 0, 1, "Vie\u{302}\u{323}t co\u{301}"),
+            Verdict::Match
+        );
+        assert_eq!(st.verify("w", 0, 1, "Tiếng Viet"), Verdict::NoMatch);
     }
 
     #[test]
