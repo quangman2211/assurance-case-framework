@@ -120,3 +120,61 @@ fn method_in_buoc() {
     assert_eq!(code, 2);
     assert!(err.contains("unknown method pack `zzz`"), "{err}");
 }
+
+#[test]
+fn init_method_va_method_add() {
+    let d = tmp("im");
+    assert_eq!(acf(&["init", "--method", "zzz"], &d).0, 2);
+    assert!(!d.join("choices.md").exists());
+    let (code, out, _) = acf(&["init", "--method", "ddd"], &d);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.ends_with("created acf.toml\n"), "{out}");
+    assert_eq!(
+        std::fs::read_to_string(d.join("acf.toml")).unwrap(),
+        "methods = [\"ddd\"]\n"
+    );
+    let dk = std::fs::read_to_string(d.join("problem-space/domain-knowledge.md")).unwrap();
+    if !dk.is_empty() {
+        assert!(
+            dk.contains("| Subdomain | Actor | Use case | Entity |"),
+            "{dk}"
+        );
+        assert!(dk.contains("> Before filling this table"), "{dk}");
+        assert_eq!(
+            acf(&["check"], &d).0,
+            0,
+            "fresh dossier with the pack is green"
+        );
+    }
+    let (code, _, err) = acf(&["init", "--method", "ddd"], &d);
+    assert_eq!(code, 1);
+    assert!(err.contains("acf.toml"), "{err}");
+    let (code, _, err) = acf(&["method", "add", "ddd"], &d);
+    assert_eq!(code, 1, "{err}");
+    assert_eq!(acf(&["method", "add", "zzz"], &d).0, 2);
+    let e = tmp("ie");
+    assert_eq!(acf(&["method", "add", "ddd"], &e).0, 2, "no dossier");
+}
+
+#[test]
+fn method_add_tren_ho_so_cu() {
+    let d = tmp("ma");
+    std::fs::create_dir_all(d.join("problem-space")).unwrap();
+    std::fs::write(d.join("problem-space/domain-knowledge.md"), "| ID | Subdomain | Type (core, supporting, generic) |\n|---|---|---|\n| SD-1 | a | core |\n").unwrap();
+    std::fs::write(d.join("acf.toml"), "dossier = \".\"\n").unwrap();
+    let (code, out, err) = acf(&["method", "add", "ddd"], &d);
+    assert_eq!(code, 0, "{out}{err}");
+    assert_eq!(
+        std::fs::read_to_string(d.join("acf.toml")).unwrap(),
+        "dossier = \".\"\nmethods = [\"ddd\"]\n"
+    );
+    let dk = std::fs::read_to_string(d.join("problem-space/domain-knowledge.md")).unwrap();
+    assert!(dk.contains("| SD-1 | a |  |  |  | core |"), "{dk}");
+    std::fs::write(d.join("problem-space/domain-knowledge.md"), "no table\n").unwrap();
+    std::fs::write(d.join("acf.toml"), "").unwrap();
+    assert_eq!(
+        acf(&["method", "add", "ddd"], &d).0,
+        2,
+        "no Subdomains table"
+    );
+}
