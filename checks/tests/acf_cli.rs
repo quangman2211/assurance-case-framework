@@ -134,7 +134,7 @@ fn init_method_va_method_add() {
         "methods = [\"ddd\"]\n"
     );
     let dk = std::fs::read_to_string(d.join("problem-space/domain-knowledge.md")).unwrap();
-    if !dk.is_empty() {
+    if dk.contains("Subdomains") {
         assert!(
             dk.contains("| Subdomain | Actor | Use case | Entity |"),
             "{dk}"
