@@ -249,7 +249,7 @@ Like splitting modules in code.
 1. Keywords, section headings and column names use the prefLabel in [vocabulary.md](vocabulary.md). Order of preference: schema.org → industry standard (BMM, GSN, Zave and Jackson, INCOSE, DDD, IEEE 29148…) → coined. Coined terms must be marked "coined".
 2. Material many people use is written in English; an owner's dossier may be written in the owner's language, with names in that language recorded as altLabel (C-67).
 3. Each term is recorded per SKOS (prefLabel, altLabel, definition, example, source), corresponding to `schema:DefinedTerm`.
-4. The Glossary in the problem space is the customer's words. The ubiquitous language in the solution space is the meaning inside the model: one table per bounded context, each term pointing to its root word in the problem space.
+4. The Glossary in the problem space is the customer's words. The ubiquitous language in the solution space is the meaning inside the model: one table per bounded context, each term pointing to its root word in the problem space. When a project has a single bounded context, its ubiquitous language is the Glossary itself, and module names come from Glossary prefLabels (C-131).
 
 ## Lifecycle
 
