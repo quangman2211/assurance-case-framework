@@ -20,7 +20,7 @@ Trong lập luận, S là Specification, K là quy luật của môi trường, 
 
 ## Xem tình hình ở đâu
 
-Tệp này không tả tình hình, vì câu tả tình hình cũ đi mà không check nào đỏ (C-84, D-23). Xem ở chỗ máy giữ:
+Tệp này không tả tình hình, vì câu tả tình hình cũ đi mà không check nào đỏ (C-84, D-23). Xem ở chỗ máy giữ (`acf status` in gộp các mục dưới đây, kèm số dòng):
 
 - Repo `quangman2211/assurance-case-framework`, nhánh chính `master`. Worktree `dogfood` (nhánh `worktree-dogfood`) dùng framework để build chính nó.
 - SR nào đã có check: [acf/sr-map.toml](acf/sr-map.toml). SR có `checks = []` là chưa có.
