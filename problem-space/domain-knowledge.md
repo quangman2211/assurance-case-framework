@@ -150,7 +150,7 @@ Business domain: bảo đảm phần mềm do agent làm (software assurance): c
 | Codes | Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |
 |---|---|---|---|---|
 | C-123, SR-4, SR-45, SR-48, SR-49 | Sửa Specification theo C-123: SR-48 Kind `statement` và `approval` theo bước xác nhận; SR-49 và SR-4 (`Choice: C-n`) chỉ nhận dòng C có ST `approval` của chủ dự án; SR-45 cho một phương án khi có ST `approval`. Làm cùng các điểm ② còn lại của cold read 8 | ② | câu chữ theo lựa chọn đã chốt | agent |
-| SR-48, KL-41 | Cold read 8 điểm 12: sổ lời chỉ-thêm, repo public; lời lỡ chứa điều riêng thì có được sửa hay xoá dòng ST không, bằng cách nào | ④ | điều riêng và quyền với lời của chủ dự án | chủ dự án |
+| C-124, SR-48 | Sửa SR-48 theo C-124: dòng ST chỉ đổi được ở ô Words, khi commit có `Choice: C-n`, và chỉ bằng cách thay đoạn bằng đúng một mã `[LOẠI-n]`; thêm KL-47. Làm cùng các điểm ② còn lại của cold read 8 | ② | câu chữ theo lựa chọn đã chốt | agent |
 | SR-50, SR-7 | Cold read 8 điểm 17: `acf init` luôn ghi `acf.toml`, nên SR-7 (mọi tệp mã nguồn truy về R) bật mặc định cho mọi dự án mới. Có muốn vậy không | ④ | đổi lời hứa với người dùng (R-7) | chủ dự án |
 | SL-2d, R-2, R-7 | Cold read 8 điểm 20: SR-50 truy R-7, SR-51 truy R-2, nhưng cột Requirements của SL-2d chỉ có R-3, R-4, R-5. Thêm R-2, R-7 vào lát hay chuyển hai SR sang lát khác | ④ | phạm vi lát, cổng 2 | chủ dự án |
 | R-3, R-4, C-98, C-109 | Cold read 8 điểm 21: chữ của R-3 (điều BP-1) và R-4 (thứ không còn truy về R) không chứa điều SR-44, 46, 52, 53 giữ (quyết định của agent có ghi vì sao; thành phần bị thay có hồi kết) | ④ | đổi R | chủ dự án |

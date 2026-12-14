@@ -199,6 +199,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | KL-44 | SR-47 chỉ xét thư mục. Tệp nằm thẳng trong thư mục mã nguồn (như các tệp của `acf/src` hôm nay) không được xét thuộc bounded context nào, nên code chia phẳng thì luật không giữ được gì | R-3 | C-117 |
 | KL-45 | SR-52 so dòng PC theo ô Old ở nhánh đích. Dời hay đổi tên đường dẫn Old (ví dụ đổi `checks/` thành `acf/`) trong cùng PR ghi dòng PC là `closed` thì luật thấy Old không còn và xanh, dù thứ cũ chỉ đổi chỗ; chỗ bắt còn lại là `Choice: C-n` khi ô Old đổi | R-4 | C-109 |
 | KL-46 | SR-44 nhận Compliance `manual: <lý do>` cho mọi dòng. Chủ dự án không đọc lại (K-5), nên quyết định ghi `manual:` không ai giữ; `acf check` chỉ in NOTE đếm số dòng như vậy | R-5 | C-98 |
+| KL-47 | Giả danh từng chỗ (C-124) chỉ giấu định danh trực tiếp. Ngữ cảnh còn lại trong câu (ngành, quy mô, ràng buộc đặc thù) vẫn có thể giúp đoán ra người hay tổ chức; máy không đo được rủi ro này, và lịch sử git vẫn giữ chữ trước khi che | R-3 | C-124 |
 | KL-12 | SR-3 chỉ thấy lần ghi qua công cụ ghi tệp của agent; ghi qua lệnh shell (`sed`, `echo >`) thì không được cảnh báo. Cổng merge vẫn bắt | R-2 | K-7; cold read 2 (B6) |
 
 ## 3. Slices
