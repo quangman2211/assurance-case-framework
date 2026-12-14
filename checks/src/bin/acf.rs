@@ -10,6 +10,7 @@ mod corpus;
 
 #[path = "../decision.rs"]
 mod decision;
+
 #[allow(dead_code)]
 #[path = "../install.rs"]
 mod install;
@@ -25,6 +26,8 @@ mod nfc;
 #[allow(dead_code)]
 #[path = "../ownerguard.rs"]
 mod ownerguard;
+#[path = "../partitioning.rs"]
+mod partitioning;
 #[allow(dead_code)]
 #[path = "../proof1.rs"]
 mod proof1;
@@ -140,6 +143,18 @@ fn check(
     all.extend(slices::sr24(&d));
     all.extend(decision::sr44(root, &d));
     all.extend(decision::sr52(root, &d));
+    let public: std::collections::BTreeSet<String> = cfg
+        .public_names
+        .as_deref()
+        .and_then(|p| std::fs::read_to_string(root.join(p)).ok())
+        .map(|t| t.lines().map(|l| l.trim().to_string()).collect())
+        .unwrap_or_default();
+    // SR-47 xét thư mục có tệp git theo dõi; ngoài repo git thì dùng các tệp đã duyệt.
+    let names: Vec<String> = match trace::load_files(root) {
+        Ok(v) if !v.is_empty() => v.into_iter().map(|(p, _)| p).collect(),
+        _ => files.iter().map(|(p, _)| p.clone()).collect(),
+    };
+    all.extend(partitioning::sr47(cfg, &d, &names, &public));
     // SR-7 cần có chỗ để truy về: hồ sơ chưa có R hay Goal thì chưa xét (SR-27, SR-29).
     let has_goal = d
         .defined()

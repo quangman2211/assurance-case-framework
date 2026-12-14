@@ -2,7 +2,7 @@
 //! Chỉ đọc dạng `khoá = "chuỗi"` và `khoá = ["a", "b"]` trên một dòng; không cần thư viện ngoài (D-1).
 
 use crate::proof1::{Finding, Level};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// Cấu hình đã đọc. `present` là có tệp `acf.toml` hay không.
@@ -17,6 +17,10 @@ pub struct Config {
     pub references: String,
     pub reference_command: Option<Vec<String>>,
     pub references_unlocked_until: Option<String>,
+    /// SR-47: gốc đếm cấp, loại tên cho từng cấp, danh sách tên của ba loại có danh sách.
+    pub partitioning_roots: Vec<String>,
+    pub partitioning_levels: BTreeMap<usize, Vec<String>>,
+    pub partitioning_lists: BTreeMap<String, Vec<String>>,
 }
 
 impl Default for Config {
@@ -31,6 +35,9 @@ impl Default for Config {
             references: "references".into(),
             reference_command: None,
             references_unlocked_until: None,
+            partitioning_roots: Vec::new(),
+            partitioning_levels: BTreeMap::new(),
+            partitioning_lists: BTreeMap::new(),
         }
     }
 }
@@ -63,6 +70,18 @@ fn relative(v: &str) -> bool {
                 std::path::Component::Normal(_) | std::path::Component::CurDir
             )
         })
+}
+
+/// Năm loại tên thư mục (C-105, K-27).
+pub const PARTITION_KINDS: &[&str] = &["domain", "technical", "feature", "element", "container"];
+
+/// Số cấp của khoá `partitioning_level_<n>`: n ≥ 1, không số 0 đứng đầu.
+fn level_number(k: &str) -> Option<usize> {
+    let n = k.strip_prefix("partitioning_level_")?;
+    if n.starts_with('0') || !n.bytes().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    n.parse().ok()
 }
 
 /// Ngày dạng `YYYY-MM-DD` (SR-42).
@@ -129,11 +148,28 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
                         (n, format!("`{k}`: must be a date YYYY-MM-DD"))
                     })?)
             }
+            "partitioning_roots" => {
+                c.partitioning_roots = array(v)
+                    .filter(|a| a.iter().all(|p| relative(p)))
+                    .ok_or_else(bad)?
+            }
+            "partitioning_technical" | "partitioning_element" | "partitioning_container" => {
+                let kind = k.trim_start_matches("partitioning_").to_string();
+                c.partitioning_lists.insert(kind, array(v).ok_or_else(bad)?);
+            }
+            _ if level_number(k).is_some() => {
+                let kinds = array(v)
+                    .filter(|a| !a.is_empty() && a.iter().all(|x| PARTITION_KINDS.contains(&x.as_str())))
+                    .ok_or_else(|| {
+                        (n, format!("`{k}`: must be an array of kinds among {}", PARTITION_KINDS.join(", ")))
+                    })?;
+                c.partitioning_levels.insert(level_number(k).unwrap_or(0), kinds);
+            }
             _ => {
                 return Err((
                     n,
                     format!(
-                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, methods, references, reference_command, references_unlocked_until)"
+                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, methods, references, reference_command, references_unlocked_until, partitioning_roots, partitioning_level_<n>, partitioning_technical, partitioning_element, partitioning_container)"
                     ),
                 ))
             }
@@ -213,6 +249,9 @@ mod tests {
                 references: "references".into(),
                 reference_command: None,
                 references_unlocked_until: None,
+                partitioning_roots: Vec::new(),
+                partitioning_levels: BTreeMap::new(),
+                partitioning_lists: BTreeMap::new(),
             }
         );
         let e = parse("").unwrap();
@@ -242,7 +281,7 @@ mod tests {
         assert!(parse("bad = 1")
             .unwrap_err()
             .1
-            .ends_with("references_unlocked_until)"));
+            .ends_with("partitioning_container)"));
     }
 
     #[test]
