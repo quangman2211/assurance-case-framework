@@ -150,10 +150,9 @@ fn check(
         .map(|t| t.lines().map(|l| l.trim().to_string()).collect())
         .unwrap_or_default();
     // SR-47 xét thư mục có tệp git theo dõi; ngoài repo git thì dùng các tệp đã duyệt.
-    let names: Vec<String> = match trace::load_files(root) {
-        Ok(v) if !v.is_empty() => v.into_iter().map(|(p, _)| p).collect(),
-        _ => files.iter().map(|(p, _)| p.clone()).collect(),
-    };
+    let names: Vec<String> = trace::load_files(root)
+        .map(|v| v.into_iter().map(|(p, _)| p).collect())
+        .unwrap_or_else(|_| files.iter().map(|(p, _)| p.clone()).collect());
     all.extend(partitioning::sr47(cfg, &d, &names, &public));
     // SR-7 cần có chỗ để truy về: hồ sơ chưa có R hay Goal thì chưa xét (SR-27, SR-29).
     let has_goal = d
