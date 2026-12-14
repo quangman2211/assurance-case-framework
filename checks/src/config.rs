@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// Cấu hình đã đọc. `present` là có tệp `acf.toml` hay không.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Config {
     pub present: bool,
     pub dossier: String,
@@ -21,6 +21,8 @@ pub struct Config {
     pub partitioning_roots: Vec<String>,
     pub partitioning_levels: BTreeMap<usize, Vec<String>>,
     pub partitioning_lists: BTreeMap<String, Vec<String>>,
+    /// SR-7 bật hay tắt (C-125, C-126); thiếu khoá là tắt.
+    pub require_trace: bool,
 }
 
 impl Default for Config {
@@ -38,6 +40,7 @@ impl Default for Config {
             partitioning_roots: Vec::new(),
             partitioning_levels: BTreeMap::new(),
             partitioning_lists: BTreeMap::new(),
+            require_trace: false,
         }
     }
 }
@@ -148,6 +151,13 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
                         (n, format!("`{k}`: must be a date YYYY-MM-DD"))
                     })?)
             }
+            "require_trace" => {
+                c.require_trace = match v {
+                    "true" => true,
+                    "false" => false,
+                    _ => return Err((n, format!("`{k}`: must be true or false"))),
+                }
+            }
             "partitioning_roots" => {
                 c.partitioning_roots = array(v)
                     .filter(|a| a.iter().all(|p| relative(p)))
@@ -169,7 +179,7 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
                 return Err((
                     n,
                     format!(
-                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, methods, references, reference_command, references_unlocked_until, partitioning_roots, partitioning_level_<n>, partitioning_technical, partitioning_element, partitioning_container)"
+                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, methods, references, reference_command, references_unlocked_until, partitioning_roots, partitioning_level_<n>, partitioning_technical, partitioning_element, partitioning_container, require_trace)"
                     ),
                 ))
             }
@@ -252,6 +262,7 @@ mod tests {
                 partitioning_roots: Vec::new(),
                 partitioning_levels: BTreeMap::new(),
                 partitioning_lists: BTreeMap::new(),
+                require_trace: false,
             }
         );
         let e = parse("").unwrap();
@@ -274,14 +285,18 @@ mod tests {
             parse("dossier = \".\"\nmethods = [\"ddd\", \"x\"]").unwrap_err(),
             (2, "unknown method pack `x` (available: ddd)".into())
         );
+        assert!(parse("require_trace = true").unwrap().require_trace);
+        assert!(!parse("require_trace = false").unwrap().require_trace);
+        assert!(!parse("").unwrap().require_trace);
+        assert_eq!(
+            parse("require_trace = \"true\"").unwrap_err(),
+            (1, "`require_trace`: must be true or false".into())
+        );
         assert!(parse("methods = \"ddd\"")
             .unwrap_err()
             .1
             .contains("wrong form"));
-        assert!(parse("bad = 1")
-            .unwrap_err()
-            .1
-            .ends_with("partitioning_container)"));
+        assert!(parse("bad = 1").unwrap_err().1.ends_with("require_trace)"));
     }
 
     #[test]

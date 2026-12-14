@@ -204,7 +204,10 @@ dossier = "."
 sr_map = "checks/sr-map.toml"
 public_names = "public-names.txt"
 owner_files = ["choices.md", "problem-space/requirements.md"]
+require_trace = true
 ```
+
+`require_trace = true` turns on SR-7: every file must trace back to an R or a Goal. Without the key, SR-7 does not run.
 
 In CI, as a GitHub Action (SR-31):
 
