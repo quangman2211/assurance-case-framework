@@ -1,0 +1,8 @@
+# Cấu hình acf cho chính repo này (C-136): CI gọi `acf check` thay cho chương trình `checks`.
+dossier = "."
+sr_map = "checks/sr-map.toml"
+public_names = ".github/public-names.txt"
+owner_files = ["choices.md", "problem-space/requirements.md", "architecture-characteristics.md", ".github/public-names.txt", "acf.toml"]
+require_trace = true
+mutants_explained = "checks/mutants.toml"
+cold_read_allow = "checks/cold-read-allow.txt"
