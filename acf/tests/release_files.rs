@@ -21,7 +21,7 @@ fn action_chay_acf_check() {
         "acf check --base \"origin/$BASE\"",
         "inputs.base || github.base_ref",
         "releases/download/$ACTION_REF/$asset",
-        "--path \"$ACTION_PATH/checks\" --bin acf",
+        "--path \"$ACTION_PATH/acf\" --bin acf",
         "acf-x86_64-unknown-linux-musl.tar.gz",
         "acf-aarch64-apple-darwin.tar.gz",
     ] {

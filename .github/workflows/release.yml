@@ -65,11 +65,12 @@ jobs:
       - shell: bash
         run: |
           set -euo pipefail
-          tar xzf acf-${{ matrix.target }}.tar.gz
+          # Giải nén vào thư mục riêng: `acf/` đã là thư mục mã nguồn (C-111).
+          mkdir out && tar xzf acf-${{ matrix.target }}.tar.gz -C out
           v=$(grep -m1 '^version' acf/Cargo.toml | cut -d'"' -f2)
-          if [ "$RUNNER_OS" = Windows ]; then got=$(./${{ matrix.exe }} --version); else got=$(env -i ./${{ matrix.exe }} --version); fi
+          if [ "$RUNNER_OS" = Windows ]; then got=$(out/${{ matrix.exe }} --version); else got=$(env -i out/${{ matrix.exe }} --version); fi
           test "$got" = "acf $v" || { echo "got '$got', want 'acf $v'"; exit 1; }
-          if [ "$RUNNER_OS" = Linux ]; then file acf | tee /dev/stderr | grep -Eq 'statically linked|static-pie linked'; fi
+          if [ "$RUNNER_OS" = Linux ]; then file out/acf | tee /dev/stderr | grep -Eq 'statically linked|static-pie linked'; fi
           echo "ok: $got"
 
   action-test:
@@ -89,9 +90,9 @@ jobs:
           mkdir demo && cd demo
           git init -q -b main
           ../framework/acf/target/debug/acf init
-          printf 'owner_files = ["choices.md"]\n' > acf.toml
+          printf 'dossier = "assurance-case"\nowner_files = ["assurance-case/choices.md"]\n' > acf.toml
           g add -A && g commit -qm init
-          g checkout -qb red && echo x >> choices.md && g commit -qam "no choice line"
+          g checkout -qb red && echo x >> assurance-case/choices.md && g commit -qam "no choice line"
           g checkout -qb green main && echo x > notes.md && g add -A && g commit -qm notes
           g checkout -q red
       - id: red
