@@ -94,6 +94,13 @@ Every row needs (SR-44): a Context; at least two Options separated by `;`; a Dec
 |---|---|---|---|---|---|---|---|---|
 | D-1 | | A; B | | | | | | |
 
+### Parallel changes
+
+One row each time a component is replaced by building the new one beside the old, moving every caller over, then deleting the old (SR-52). Replacee and Replacer are paths in the repo, separated by `;`. Rationale is the C or D code that caused the replacement. Closes with is the slice by whose closing the old one must be gone. Status is `open` or `closed`. When a decision supersedes another without such a row, write `no parallel change` and a reason in its Consequences.
+
+| ID | Replacee | Replacer | Rationale | Closes with | Status |
+|---|---|---|---|---|---|
+
 ## 7. Design constraints
 
 Places where the how must be stated. Each row needs a rationale. Terms: INCOSE (implementation requirement treated as constraint).

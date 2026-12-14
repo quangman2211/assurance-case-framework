@@ -103,20 +103,7 @@ fn compliance_ok(root: &Path, srs: &BTreeSet<String>, cell: &str) -> bool {
     if srs.contains(c) {
         return true;
     }
-    let (path, name) = match c.split_once('#') {
-        Some((p, n)) => (p, Some(n)),
-        None => (c, None),
-    };
-    if path.is_empty() {
-        return false;
-    }
-    let full = root.join(path);
-    match name {
-        None => full.exists(),
-        Some(n) => std::fs::read_to_string(full).is_ok_and(|text| {
-            text.contains(&format!("fn {n}(")) || text.contains(&format!("def {n}("))
-        }),
-    }
+    path_exists(root, c)
 }
 
 /// Lỗi của ô Status, nếu có.
@@ -234,6 +221,253 @@ pub fn sr46_changes(path: &str, before: &str, after: &str) -> Vec<String> {
 
 /// Tệp Design mà SR-46 so, tính từ thư mục hồ sơ.
 pub const DESIGN_FILES: &[&str] = &["solution-space/design.md", "solution-space.md"];
+
+/// Đường dẫn tồn tại như đích của `sr_map` (SR-18): tệp hay thư mục; `tệp#hàm` thì tệp có hàm ấy.
+fn path_exists(root: &Path, target: &str) -> bool {
+    let (path, name) = match target.split_once('#') {
+        Some((p, n)) => (p, Some(n)),
+        None => (target, None),
+    };
+    if path.is_empty() {
+        return false;
+    }
+    let full = root.join(path);
+    match name {
+        None => full.exists(),
+        Some(n) => std::fs::read_to_string(full).is_ok_and(|text| {
+            text.contains(&format!("fn {n}(")) || text.contains(&format!("def {n}("))
+        }),
+    }
+}
+
+/// Các cột bảng Parallel changes phải có (SR-52).
+pub const PC_COLS: &[&str] = &["Replacee", "Replacer", "Rationale", "Closes with", "Status"];
+
+fn is_pc_id(s: &str) -> bool {
+    s.strip_prefix("PC-")
+        .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// Bảng Parallel changes: trong tệp Design, cột đầu `ID` và có cột Replacee hay dòng `PC-n`.
+fn is_pc_table(t: &Table) -> bool {
+    is_design_file(t)
+        && t.header.first().map(String::as_str) == Some("ID")
+        && (t.col("Replacee").is_some()
+            || t.rows
+                .iter()
+                .any(|r| r.cells.first().is_some_and(|c| is_pc_id(c.trim()))))
+}
+
+/// Các đường dẫn trong một ô, ngăn bằng `;`.
+fn paths(cell: &str) -> Vec<String> {
+    cell.split(';')
+        .map(|p| p.trim().trim_matches('`').trim().to_string())
+        .filter(|p| !blank(p))
+        .collect()
+}
+
+/// Ô Consequences ghi `no parallel change` kèm ít nhất một chữ lý do (C-134).
+fn no_pc_reason(consequences: &str) -> bool {
+    consequences
+        .split_once("no parallel change")
+        .is_some_and(|(_, rest)| rest.chars().any(char::is_alphanumeric))
+}
+
+/// Trạng thái của từng lát, theo bảng Slices.
+fn slice_status(d: &Dossier) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for t in d
+        .tables
+        .iter()
+        .filter(|t| t.has_header(&["ID", "Slice", "Status"]))
+    {
+        for r in &t.rows {
+            out.insert(
+                t.cell(r, "ID").trim().to_string(),
+                t.cell(r, "Status").trim().to_lowercase(),
+            );
+        }
+    }
+    out
+}
+
+fn pc_row_errors(
+    root: &Path,
+    t: &Table,
+    r: &Row,
+    defined: &BTreeSet<String>,
+    slices: &BTreeMap<String, String>,
+) -> Vec<String> {
+    let id = t.cell(r, "ID").trim();
+    let mut out = Vec::new();
+    for col in ["Replacee", "Replacer"] {
+        if t.col(col).is_some() && paths(t.cell(r, col)).is_empty() {
+            out.push(format!("{id}: {col} is empty"));
+        }
+    }
+    let status = t.cell(r, "Status").trim();
+    if t.col("Status").is_some() && status != "open" && status != "closed" {
+        out.push(format!(
+            "{id}: Status is `{status}`, not `open` or `closed`"
+        ));
+    }
+    if t.col("Rationale").is_some() {
+        let cs = codes(t.cell(r, "Rationale"));
+        if !cs
+            .iter()
+            .any(|c| c.starts_with("C-") || c.starts_with("D-"))
+        {
+            out.push(format!("{id}: Rationale names no C or D code"));
+        }
+        for c in cs.iter().filter(|c| !defined.contains(*c)) {
+            out.push(format!(
+                "{id}: Rationale points to {c}, a code that does not exist"
+            ));
+        }
+    }
+    if t.col("Closes with").is_some() {
+        let sl = t.cell(r, "Closes with").trim();
+        match slices.get(sl) {
+            None => out.push(format!("{id}: Closes with `{sl}` is not a slice in the Slices table")),
+            Some(s) if status == "open" && s == "closed" => out.push(format!(
+                "{id} is still open but its slice {sl} is closed: finish the replacement or reopen the slice"
+            )),
+            Some(_) => {}
+        }
+    }
+    if status == "closed" {
+        for p in paths(t.cell(r, "Replacee")) {
+            if path_exists(root, &p) {
+                out.push(format!(
+                    "{id} is closed but its Replacee `{p}` still exists"
+                ));
+            }
+        }
+    }
+    out
+}
+
+/// SR-52. `root` là thư mục mà đường dẫn Replacee tính từ.
+pub fn sr52(root: &Path, d: &Dossier) -> Vec<Finding> {
+    let defined = d.defined();
+    let slices = slice_status(d);
+    let pcs: Vec<&Table> = d.tables.iter().filter(|t| is_pc_table(t)).collect();
+    let mut out = Vec::new();
+    let mut cited: BTreeSet<String> = BTreeSet::new();
+    for t in &pcs {
+        let missing: Vec<&str> = PC_COLS
+            .iter()
+            .copied()
+            .filter(|c| t.col(c).is_none())
+            .collect();
+        if !missing.is_empty() {
+            out.push(Finding {
+                sr: "SR-52",
+                file: t.file.clone(),
+                line: t.rows.first().map_or(1, |r| r.line),
+                level: Level::Red,
+                msg: format!(
+                    "Parallel changes table lacks column(s): {}",
+                    missing.join(", ")
+                ),
+                fix: Some(format!(
+                    "add the column(s) {} to the Parallel changes table",
+                    missing.join(", ")
+                )),
+            });
+        }
+        for r in &t.rows {
+            cited.extend(codes(t.cell(r, "Rationale")));
+            for msg in pc_row_errors(root, t, r, &defined, &slices) {
+                out.push(Finding {
+                    sr: "SR-52",
+                    file: t.file.clone(),
+                    line: r.line,
+                    level: Level::Red,
+                    msg,
+                    fix: Some(format!("correct the row at {}", at(t, r))),
+                });
+            }
+        }
+    }
+    // D-n bị thay mà không có dòng PC (chỉ tính D thay trực tiếp).
+    let mut consequences: BTreeMap<String, String> = BTreeMap::new();
+    let mut superseded: Vec<(&Table, &Row, String, String)> = Vec::new();
+    for t in d.tables.iter().filter(|t| is_decision_table(t)) {
+        for r in &t.rows {
+            let id = t.cell(r, "ID").trim().to_string();
+            consequences.insert(id.clone(), t.cell(r, "Consequences").to_string());
+            if let Some(m) = t.cell(r, "Status").trim().strip_prefix("superseded by ") {
+                superseded.push((t, r, id, m.trim().to_string()));
+            }
+        }
+    }
+    for (t, r, id, m) in superseded {
+        if cited.contains(&id) || cited.contains(&m) {
+            continue;
+        }
+        if consequences.get(&m).is_some_and(|c| no_pc_reason(c)) {
+            continue;
+        }
+        // Hồ sơ cũ chưa có bảng Parallel changes thì chỉ đánh dấu (SR-50).
+        let level = if pcs.is_empty() {
+            Level::Mark
+        } else {
+            Level::Red
+        };
+        out.push(Finding {
+            sr: "SR-52",
+            file: t.file.clone(),
+            line: r.line,
+            level,
+            msg: format!("{id} is superseded by {m} but no Parallel changes row has Rationale {id} or {m}"),
+            fix: Some(format!(
+                "add a PC row with Rationale {m}, or write `no parallel change` with a reason in the Consequences of {m}"
+            )),
+        });
+    }
+    out
+}
+
+/// SR-52 với `--base`: dòng PC `open` ở bản trước (`before`) mà bản sau bỏ, hay đổi ô Replacee
+/// hoặc Closes with. Đỏ khi không commit nào có `Choice: C-n`.
+pub fn sr52_changes(path: &str, before: &str, after: &str) -> Vec<String> {
+    let rows = |text: &str| {
+        let mut m: BTreeMap<String, (String, String, String)> = BTreeMap::new();
+        for t in crate::table::parse(Path::new(path), text) {
+            if !is_pc_table(&t) {
+                continue;
+            }
+            for r in &t.rows {
+                m.insert(
+                    t.cell(r, "ID").trim().to_string(),
+                    (
+                        t.cell(r, "Status").trim().to_string(),
+                        t.cell(r, "Replacee").trim().to_string(),
+                        t.cell(r, "Closes with").trim().to_string(),
+                    ),
+                );
+            }
+        }
+        m
+    };
+    let (a, b) = (rows(before), rows(after));
+    let mut out = Vec::new();
+    for (id, (_, rep, sl)) in a.iter().filter(|(_, v)| v.0 == "open") {
+        match b.get(id) {
+            None => out.push(format!("open {id} was removed")),
+            Some((_, rep2, sl2)) => {
+                if rep != rep2 {
+                    out.push(format!("open {id}: Replacee changed"));
+                }
+                if sl != sl2 {
+                    out.push(format!("open {id}: Closes with changed"));
+                }
+            }
+        }
+    }
+    out
+}
 
 /// SR-44. `root` là thư mục mà đường dẫn trong ô Compliance tính từ.
 pub fn sr44(root: &Path, d: &Dossier) -> Vec<Finding> {
@@ -602,6 +836,131 @@ mod tests {
             DESIGN_FILES,
             ["solution-space/design.md", "solution-space.md"]
         );
+    }
+
+    const SL: &str =
+        "| ID | Slice | Status |\n|---|---|---|\n| SL-1 | a | open |\n| SL-2 | b | closed |\n";
+    const PCH: &str = "| ID | Replacee | Replacer | Rationale | Closes with | Status |\n|---|---|---|---|---|---|\n";
+    const DH: &str = "| ID | Context | Options | Decision | Trace | Consequences | Compliance | Status |\n|---|---|---|---|---|---|---|---|\n";
+
+    fn pc(design: &str) -> Vec<String> {
+        let root = crate::testutil::dir(&[("src/a.rs", "fn keep() {}\n"), ("old/x.rs", "")]);
+        let d = Dossier::from_texts(&[
+            ("choices.md", REST),
+            ("solution-space/specification.md", SL),
+            ("solution-space/design.md", design),
+        ]);
+        sr52(&root, &d)
+            .iter()
+            .map(|f| format!("{:?} {}", f.level, f.msg))
+            .collect()
+    }
+
+    #[test]
+    fn sr52_dong_pc() {
+        assert!(pc(&format!(
+            "{PCH}| PC-1 | old; `src/a.rs#keep` | src/a.rs | C-1 | SL-1 | open |\n"
+        ))
+        .is_empty());
+        assert!(pc(&format!(
+            "{PCH}| PC-1 | gone/; src/a.rs#gone | src | C-1 | SL-2 | closed |\n"
+        ))
+        .is_empty());
+        let cases = [
+            ("| PC-1 | … | - | C-1 | SL-1 | open |", vec!["Red PC-1: Replacee is empty", "Red PC-1: Replacer is empty"]),
+            ("| PC-1 | a | b | C-1 | SL-1 | done |", vec!["Red PC-1: Status is `done`, not `open` or `closed`"]),
+            ("| PC-1 | a | b | R-1 | SL-1 | open |", vec!["Red PC-1: Rationale names no C or D code"]),
+            ("| PC-1 | a | b | C-9 | SL-1 | open |", vec!["Red PC-1: Rationale points to C-9, a code that does not exist"]),
+            ("| PC-1 | a | b | C-1 | SL-9 | open |", vec!["Red PC-1: Closes with `SL-9` is not a slice in the Slices table"]),
+            ("| PC-1 | a | b | C-1 | SL-2 | open |", vec!["Red PC-1 is still open but its slice SL-2 is closed: finish the replacement or reopen the slice"]),
+            ("| PC-1 | old; src/a.rs#keep; src/a.rs#gone | b | C-1 | SL-1 | closed |", vec!["Red PC-1 is closed but its Replacee `old` still exists", "Red PC-1 is closed but its Replacee `src/a.rs#keep` still exists"]),
+        ];
+        for (row, want) in cases {
+            assert_eq!(pc(&format!("{PCH}{row}\n")), want, "{row}");
+        }
+    }
+
+    #[test]
+    fn sr52_thieu_cot_va_nhan_bang() {
+        assert_eq!(
+            pc("| ID | Replacee |\n|---|---|\n"),
+            vec!["Red Parallel changes table lacks column(s): Replacer, Rationale, Closes with, Status"]
+        );
+        // Nhận theo dòng PC-n dù không có cột Replacee.
+        assert_eq!(pc("| ID | X |\n|---|---|\n| PC-1 | a |\n").len(), 1);
+        // Không phải tệp Design, hay cột đầu không phải ID, hay mã lệch: không xét.
+        let root = crate::testutil::dir(&[]);
+        let d = Dossier::from_texts(&[(
+            "solution-space/specification.md",
+            &format!("{PCH}| PC-1 | | | | | |\n"),
+        )]);
+        assert!(sr52(&root, &d).is_empty());
+        assert!(pc("| Key | Replacee |\n|---|---|\n").is_empty());
+        assert!(pc("| ID | X |\n|---|---|\n| PC- | a |\n| PC-1a | b |\n").is_empty());
+        assert!(is_pc_id("PC-3") && !is_pc_id("PC-") && !is_pc_id("PC-x") && !is_pc_id("XPC-1"));
+    }
+
+    #[test]
+    fn sr52_d_bi_thay_can_dong_pc() {
+        let d1 = "| D-1 | c | a; b | A | R-1 | x | SR-1 | superseded by D-2 |\n";
+        let d2 = |cons: &str| format!("| D-2 | c | a; b | B | R-1 | {cons} | SR-1 | accepted |\n");
+        let pcrow = |rat: &str| format!("{PCH}| PC-1 | a | b | {rat} | SL-1 | open |\n");
+        let want = "D-1 is superseded by D-2 but no Parallel changes row has Rationale D-1 or D-2";
+        // Không có bảng PC (hồ sơ cũ): chỉ đánh dấu.
+        assert_eq!(
+            pc(&format!("{DH}{d1}{}", d2("x"))),
+            vec![format!("Mark {want}")]
+        );
+        // Có bảng PC mà không dòng nào trỏ D-1 hay D-2: đỏ.
+        assert_eq!(
+            pc(&format!("{DH}{d1}{}\n{}", d2("x"), pcrow("C-1"))),
+            vec![format!("Red {want}")]
+        );
+        assert!(pc(&format!("{DH}{d1}{}\n{}", d2("x"), pcrow("D-2"))).is_empty());
+        assert!(pc(&format!("{DH}{d1}{}\n{}", d2("x"), pcrow("C-1, D-1"))).is_empty());
+        assert!(pc(&format!(
+            "{DH}{d1}{}\n{}",
+            d2("x; no parallel change: xoá cùng PR"),
+            pcrow("C-1")
+        ))
+        .is_empty());
+        assert_eq!(
+            pc(&format!(
+                "{DH}{d1}{}\n{}",
+                d2("`no parallel change`."),
+                pcrow("C-1")
+            )),
+            vec![format!("Red {want}")]
+        );
+        assert!(
+            no_pc_reason("no parallel change — old code deleted")
+                && !no_pc_reason("no parallel change: - ")
+                && !no_pc_reason("x")
+        );
+        // D-2 không có thì Consequences không cứu được (chỉ tính D thay trực tiếp).
+        assert_eq!(pc(&format!("{DH}{d1}")), vec![format!("Mark {want}")]);
+    }
+
+    #[test]
+    fn sr52_base() {
+        let p = "solution-space/design.md";
+        let b = format!(
+            "{PCH}| PC-1 | a | b | C-1 | SL-1 | open |\n| PC-2 | c | d | C-1 | SL-1 | closed |\n"
+        );
+        assert!(sr52_changes(p, &b, &b).is_empty());
+        // Đóng dòng, đổi Replacer, bỏ dòng đã closed: được.
+        let ok = format!("{PCH}| PC-1 | a | b2 | C-1 | SL-1 | closed |\n");
+        assert!(sr52_changes(p, &b, &ok).is_empty());
+        assert_eq!(
+            sr52_changes(p, &b, &b.replace("| a | b |", "| a2 | b |")),
+            vec!["open PC-1: Replacee changed"]
+        );
+        assert_eq!(
+            sr52_changes(p, &b, &b.replace("| SL-1 | open", "| SL-3 | open")),
+            vec!["open PC-1: Closes with changed"]
+        );
+        assert_eq!(sr52_changes(p, &b, PCH), vec!["open PC-1 was removed"]);
+        assert!(sr52_changes("solution-space/specification.md", &b, "").is_empty());
     }
 
     #[test]
