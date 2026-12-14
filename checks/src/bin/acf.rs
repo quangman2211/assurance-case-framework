@@ -2,6 +2,9 @@
 //! Dùng lại các luật của `checks` bằng `#[path]`: crate chỉ có tệp chạy, không có lib (KL-20).
 
 #[allow(dead_code)]
+#[path = "../coldread.rs"]
+mod coldread;
+#[allow(dead_code)]
 #[path = "../config.rs"]
 mod config;
 #[allow(dead_code)]
@@ -16,6 +19,9 @@ mod docread;
 #[allow(dead_code)]
 #[path = "../install.rs"]
 mod install;
+#[allow(dead_code)]
+#[path = "../json.rs"]
+mod json;
 #[allow(dead_code)]
 #[path = "../links.rs"]
 mod links;
@@ -89,7 +95,7 @@ use std::process::ExitCode;
 const PROBLEM: &str = include_str!(concat!(env!("OUT_DIR"), "/problem-space.md"));
 const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md"));
 const USAGE: &str =
-    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] | acf guard install <owner account> | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote> | acf rights show <SR-n|path> | acf trace show <R-n> | acf project search <words> | acf project read <code> | acf project verify <file#code> <quote> | acf docs prompt | acf docs report <file> | acf mutants files";
+    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] [--mutants <file>] [--cold-read <log.jsonl>] | acf guard install <owner account> | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote> | acf rights show <SR-n|path> | acf trace show <R-n> | acf project search <words> | acf project read <code> | acf project verify <file#code> <quote> | acf docs prompt | acf docs report <file> | acf mutants files";
 
 /// SR-25: dòng phiên bản.
 fn version_line() -> String {
@@ -384,15 +390,17 @@ fn main() -> ExitCode {
                 Ok(cfg) => run_install(here, &args[2], &cfg),
             }
         }
-        Some("check") if args.len() == 1 || (args.len() == 3 && args[1] == "--base") => {
-            match config::load(here) {
-                Err((line, msg)) => {
-                    eprintln!("acf.toml:{line}: {msg}");
-                    ExitCode::from(2)
-                }
-                Ok(cfg) => run_check(here, &cfg, args.get(2).map(String::as_str)),
+        Some("check") => match (check_flags(&args[1..]), config::load(here)) {
+            (None, _) => {
+                eprintln!("{USAGE}");
+                ExitCode::from(2)
             }
-        }
+            (_, Err((line, msg))) => {
+                eprintln!("acf.toml:{line}: {msg}");
+                ExitCode::from(2)
+            }
+            (Some(f), Ok(cfg)) => run_check(here, &cfg, &f),
+        },
         Some("method") if args.len() == 1 => match config::load(here) {
             Err((line, msg)) => {
                 eprintln!("acf.toml:{line}: {msg}");
@@ -435,6 +443,52 @@ fn run_tool(here: &Path, args: &[String]) -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+/// Cờ của `acf check`: `--base <nhánh>` (SR-31), `--mutants <tệp>` (C-138),
+/// `--cold-read <nhật ký>` (C-139); mỗi cờ tối đa một lần.
+#[derive(Debug, Default, PartialEq)]
+struct CheckFlags {
+    base: Option<String>,
+    mutants: Option<String>,
+    cold_read: Option<String>,
+}
+
+fn check_flags(args: &[String]) -> Option<CheckFlags> {
+    let mut f = CheckFlags::default();
+    for pair in args.chunks(2) {
+        let [flag, value] = pair else {
+            return None;
+        };
+        let slot = match flag.as_str() {
+            "--base" => &mut f.base,
+            "--mutants" => &mut f.mutants,
+            "--cold-read" => &mut f.cold_read,
+            _ => return None,
+        };
+        if slot.replace(value.clone()).is_some() {
+            return None;
+        }
+    }
+    Some(f)
+}
+
+/// SR-11 và SR-15 từ tệp do cờ chỉ ra (C-138, C-139). Thiếu danh sách mutant thì coi như không
+/// có mutant sống (cargo-mutants không ghi tệp khi không có); thiếu nhật ký thì lỗi.
+fn flagged(here: &Path, cfg: &config::Config, f: &CheckFlags) -> Result<Vec<Finding>, String> {
+    let read = |p: &str| std::fs::read_to_string(here.join(p));
+    let key = |k: &Option<String>| k.as_deref().map(|p| read(p).unwrap_or_default());
+    let mut out = Vec::new();
+    if let Some(m) = &f.mutants {
+        let explained = key(&cfg.mutants_explained).unwrap_or_default();
+        out.extend(mutants::sr11(m, &read(m).unwrap_or_default(), &explained));
+    }
+    if let Some(l) = &f.cold_read {
+        let log = read(l).map_err(|e| format!("--cold-read {l}: {e}"))?;
+        let allow = key(&cfg.cold_read_allow).unwrap_or_default();
+        out.extend(coldread::sr15(l, &log, here, &allow));
+    }
+    Ok(out)
 }
 
 /// SR-26, SR-34: sinh hồ sơ; với `--method`, kiểm tên gói trước, rồi thêm `acf.toml` và cột của gói.
@@ -651,7 +705,8 @@ fn run_install(here: &Path, account: &str, cfg: &config::Config) -> ExitCode {
 }
 
 /// SR-27, SR-29; với `--base`, thêm SR-4 và SR-28 so với nhánh đó (SR-31).
-fn run_check(here: &Path, cfg: &config::Config, base: Option<&str>) -> ExitCode {
+fn run_check(here: &Path, cfg: &config::Config, flags: &CheckFlags) -> ExitCode {
+    let base = flags.base.as_deref();
     match check(here, cfg, base) {
         Ok((mut findings, reqs)) => {
             if let Some(b) = base {
@@ -661,6 +716,13 @@ fn run_check(here: &Path, cfg: &config::Config, base: Option<&str>) -> ExitCode 
                         eprintln!("acf check --base {b}: {e}");
                         return ExitCode::from(2);
                     }
+                }
+            }
+            match flagged(here, cfg, flags) {
+                Ok(f) => findings.extend(f),
+                Err(e) => {
+                    eprintln!("acf check {e}");
+                    return ExitCode::from(2);
                 }
             }
             let (text, green) = report(&findings, reqs);
@@ -821,6 +883,24 @@ mod tests {
         let d = testutil::dir(&files);
         testutil::write(&d, &[(trace::ACF_RS, "fn main() {}\n")]);
         assert_eq!(sr53(&d), 1);
+    }
+
+    #[test]
+    fn co_cua_check() {
+        let s = |a: &[&str]| check_flags(&a.iter().map(|x| x.to_string()).collect::<Vec<_>>());
+        assert_eq!(s(&[]), Some(CheckFlags::default()));
+        let f = s(&["--mutants", "m", "--base", "b", "--cold-read", "l"]).unwrap();
+        assert_eq!(
+            (
+                f.base.as_deref(),
+                f.mutants.as_deref(),
+                f.cold_read.as_deref()
+            ),
+            (Some("b"), Some("m"), Some("l"))
+        );
+        assert_eq!(s(&["--base"]), None);
+        assert_eq!(s(&["--x", "1"]), None);
+        assert_eq!(s(&["--base", "a", "--base", "b"]), None);
     }
 
     #[test]

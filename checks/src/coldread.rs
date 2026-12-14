@@ -196,6 +196,33 @@ pub fn repo_files(root: &Path) -> Vec<String> {
     out
 }
 
+/// SR-15 trong `acf check --cold-read <nhật ký>` (C-139): mỗi chỗ đọc lố là một MARK, chỉ báo,
+/// không chặn merge (C-30). Nhật ký không có lần gọi công cụ nào cũng là một MARK.
+pub fn sr15(log_path: &str, log: &str, root: &Path, allow: &str) -> Vec<crate::proof1::Finding> {
+    let root_abs = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+    let root_str = root_abs
+        .to_string_lossy()
+        .trim_start_matches(r"\\?\")
+        .to_string();
+    let msgs = match breaches(log, &root_str, &patterns(allow), &repo_files(&root_abs)) {
+        Err(e) => vec![e],
+        Ok(b) => b
+            .into_iter()
+            .map(|x| format!("read outside the allowed list: {x}"))
+            .collect(),
+    };
+    msgs.into_iter()
+        .map(|msg| crate::proof1::Finding {
+            sr: "SR-15",
+            file: log_path.into(),
+            line: 0,
+            level: crate::proof1::Level::Mark,
+            msg,
+            fix: None,
+        })
+        .collect()
+}
+
 pub fn patterns(text: &str) -> Vec<String> {
     text.lines()
         .map(str::trim)
@@ -278,6 +305,25 @@ mod tests {
         assert!(b[3].contains("touches checks/src/main.rs"));
         assert!(b[4].contains("contents"));
         assert!(b[5].contains("may only read"));
+    }
+
+    #[test]
+    fn sr15_chi_bao() {
+        let d = crate::testutil::dir(&[("a.md", "x"), ("b.md", "y")]);
+        let log = [
+            call("Read", r#"{"file_path": "a.md"}"#),
+            call("Read", r#"{"file_path": "b.md"}"#),
+        ]
+        .join("\n");
+        let f = sr15("log.jsonl", &log, &d, "a.md\n");
+        assert_eq!(f.len(), 1);
+        assert_eq!((f[0].sr, f[0].level), ("SR-15", crate::proof1::Level::Mark));
+        assert_eq!(f[0].msg, "read outside the allowed list: Read: b.md");
+        assert_eq!(f[0].file, std::path::PathBuf::from("log.jsonl"));
+        assert!(sr15("log.jsonl", &log, &d, "*.md\n").is_empty());
+        let e = sr15("log.jsonl", "{}", &d, "");
+        assert_eq!(e.len(), 1);
+        assert!(e[0].msg.contains("no tool calls"), "{}", e[0].msg);
     }
 
     #[test]

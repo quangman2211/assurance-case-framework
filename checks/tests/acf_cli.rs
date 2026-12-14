@@ -472,3 +472,51 @@ fn lenh_cong_cu() {
     assert_eq!(code, 2);
     assert!(err.starts_with("usage: acf"), "{err}");
 }
+
+/// C-138, C-139: cờ `--mutants`, `--cold-read` và hai khoá đi kèm.
+#[test]
+fn co_mutants_va_cold_read() {
+    let d = tmp("flags");
+    assert_eq!(acf(&["init"], &d).0, 0);
+    let w = |p: &str, t: &str| std::fs::write(d.join(p), t).unwrap();
+    w("m.txt", "src/x.rs:1:1: replace a\n");
+    let (code, out, _) = acf(&["check", "--mutants", "m.txt"], &d);
+    assert_eq!(code, 1, "{out}");
+    assert!(
+        out.contains("RED   SR-11 m.txt:1  surviving mutant not explained"),
+        "{out}"
+    );
+    assert_eq!(acf(&["check", "--mutants", "none.txt"], &d).0, 0);
+    w(
+        "ex.toml",
+        "[[equivalent]]\nmutant = \"src/x.rs:1:1: replace a\"\nreason = \"r\"\n",
+    );
+    let toml = std::fs::read_to_string(d.join("acf.toml")).unwrap();
+    w(
+        "acf.toml",
+        &format!("{toml}mutants_explained = \"ex.toml\"\n"),
+    );
+    assert_eq!(acf(&["check", "--mutants", "m.txt"], &d).0, 0);
+    let read = r#"{"message": {"content": [{"type": "tool_use", "name": "Read", "input": {"file_path": "m.txt"}}]}}"#;
+    w("log.jsonl", read);
+    let (code, out, _) = acf(&["check", "--cold-read", "log.jsonl"], &d);
+    assert_eq!(code, 0, "{out}");
+    assert!(
+        out.contains("MARK  SR-15 log.jsonl:0  read outside the allowed list: Read: m.txt"),
+        "{out}"
+    );
+    w("allow.txt", "m.txt\n");
+    w(
+        "acf.toml",
+        &format!("{toml}cold_read_allow = \"allow.txt\"\n"),
+    );
+    let (_, out, _) = acf(&["check", "--cold-read", "log.jsonl"], &d);
+    assert!(!out.contains("SR-15"), "{out}");
+    let (code, _, err) = acf(&["check", "--cold-read", "none.jsonl"], &d);
+    assert_eq!(code, 2);
+    assert!(
+        err.starts_with("acf check --cold-read none.jsonl:"),
+        "{err}"
+    );
+    assert_eq!(acf(&["check", "--base"], &d).0, 2);
+}
