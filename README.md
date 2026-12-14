@@ -205,6 +205,7 @@ Then, in your project:
 | `acf docs prompt` / `acf docs report <file>` | Prints the fixed brief for a fresh agent session to cold-read README.md and CLAUDE.md; then reads its report and counts stale sentences (SR-33) |
 | `acf mutants files` | Lists the files that implement system requirements, one per line, for any mutation testing tool (SR-11) |
 | `acf status` | Prints where the work stands, one line per item with its place: the open slice, planned slices by order, SRs with no check yet, Unknowns waiting for the owner (quadrant ④), open parallel changes (SR-55) |
+| `acf gate` | Says which gate the open slice is at and what it still lacks (an R not confirmed, a Trace with no C row, an SR with no check); when gate 3 is ready, prints the question for the owner with three fixed options; exit code 1 while something is missing (SR-56) |
 
 Optional `acf.toml` at the project root (SR-29):
 
