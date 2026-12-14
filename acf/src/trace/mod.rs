@@ -1,4 +1,4 @@
-//! SR-7 (mỗi tệp truy được về một R hay một Goal, C-38, D-4) và SR-18 (mỗi SR có check
+//! SR-7 (mỗi tệp truy được về một R hay một Goal, C-38, C-142, D-4) và SR-18 (mỗi SR có check
 //! trong bảng ánh xạ `acf/sr-map.toml`, C-41). Chạy trong job proof1 (D-8).
 
 #[allow(dead_code)]
@@ -77,17 +77,92 @@ impl Graph {
     }
 }
 
-/// `files`: (đường dẫn, nội dung; None nếu không đọc được thành chữ).
-pub fn sr7(g: &Graph, files: &[(String, Option<String>)]) -> Vec<Finding> {
-    let direct: BTreeSet<&str> = files
+/// Tệp con mà một tệp Rust nạp bằng `mod x;` hay `pub mod x;` ở đầu dòng: `x.rs`, hay
+/// `x/mod.rs` khi chỉ có tệp ấy, cạnh tệp khai (C-121). `exists` cho biết một đường dẫn có không.
+pub fn mod_children(f: &str, text: &str, exists: &dyn Fn(&str) -> bool) -> Vec<String> {
+    let dir = match f
+        .strip_suffix("/main.rs")
+        .or_else(|| f.strip_suffix("/mod.rs"))
+    {
+        Some(d) => d.to_string(),
+        None => f.trim_end_matches(".rs").to_string(),
+    };
+    let mut out = Vec::new();
+    for l in text.lines() {
+        let l = l.strip_prefix("pub ").unwrap_or(l);
+        if let Some(m) = l.strip_prefix("mod ").and_then(|x| x.strip_suffix(';')) {
+            let flat = format!("{dir}/{}.rs", m.trim());
+            let nested = format!("{dir}/{}/mod.rs", m.trim());
+            out.push(if !exists(&flat) && exists(&nested) {
+                nested
+            } else {
+                flat
+            });
+        }
+    }
+    out
+}
+
+/// Ô của một dòng hồ sơ nhắc đường dẫn `p` trong backtick (`p` hay `p#hàm`), như cột
+/// Compliance của D-n (C-142).
+fn names_path(cell: &str, p: &str) -> bool {
+    cell.contains(&format!("`{p}`")) || cell.contains(&format!("`{p}#"))
+}
+
+/// SR-7 (C-38, C-142). Một tệp truy được khi: bảng SR → check `map` có đích ở tệp ấy dưới một
+/// SR truy được; một dòng hồ sơ truy được nhắc đường dẫn của nó trong backtick; một tệp Rust
+/// truy được nạp nó bằng `mod`; hay chữ trong tệp nhắc một mã truy được. `files`: (đường dẫn,
+/// nội dung; None nếu không đọc được thành chữ).
+pub fn sr7(
+    g: &Graph,
+    d: &Dossier,
+    map: &BTreeMap<String, (usize, Vec<String>)>,
+    files: &[(String, Option<String>)],
+) -> Vec<Finding> {
+    let mapped: BTreeSet<&str> = map
+        .iter()
+        .filter(|(sr, _)| g.reaches_goal(sr))
+        .flat_map(|(_, (_, ts))| ts.iter().map(|t| t.split('#').next().unwrap_or(t)))
+        .collect();
+    let rows: Vec<&String> = d
+        .tables
+        .iter()
+        .flat_map(|t| &t.rows)
+        .filter(|r| {
+            let first = r.cells.first().map(|c| c.trim()).unwrap_or("");
+            codes(first) == [first] && g.reaches_goal(first)
+        })
+        .flat_map(|r| r.cells.iter().skip(1))
+        .collect();
+    let mut direct: BTreeSet<&str> = files
         .iter()
         .filter(|(p, _)| !exempt(p) && !traced_by_reference(p))
-        .filter(|(_, t)| {
-            t.as_deref()
-                .is_some_and(|t| codes(t).iter().any(|c| g.reaches_goal(c)))
+        .filter(|(p, t)| {
+            mapped.contains(p.as_str())
+                || rows.iter().any(|c| names_path(c, p))
+                || t.as_deref()
+                    .is_some_and(|t| codes(t).iter().any(|c| g.reaches_goal(c)))
         })
         .map(|(p, _)| p.as_str())
         .collect();
+    let have: BTreeSet<&str> = files.iter().map(|(p, _)| p.as_str()).collect();
+    let text: BTreeMap<&str, &str> = files
+        .iter()
+        .filter_map(|(p, t)| t.as_deref().map(|t| (p.as_str(), t)))
+        .collect();
+    let mut todo: Vec<&str> = direct.iter().copied().collect();
+    while let Some(f) = todo.pop() {
+        let Some(t) = text.get(f).filter(|_| f.ends_with(".rs")) else {
+            continue;
+        };
+        for c in mod_children(f, t, &|x| have.contains(x)) {
+            if let Some(&k) = have.get(c.as_str()) {
+                if direct.insert(k) {
+                    todo.push(k);
+                }
+            }
+        }
+    }
     let mention = |p: &str, among: &[&(String, Option<String>)]| {
         let name = p.rsplit('/').next().unwrap_or(p);
         among
@@ -99,13 +174,13 @@ pub fn sr7(g: &Graph, files: &[(String, Option<String>)]) -> Vec<Finding> {
         if exempt(p) || direct.contains(p.as_str()) {
             continue;
         }
-        let f = |level, msg: String| Finding {
+        let f = |level, msg: String, fix: Option<String>| Finding {
             sr: "SR-7",
             file: PathBuf::from(p),
             line: 1,
             level,
             msg,
-            fix: None,
+            fix,
         };
         if traced_by_reference(p) {
             if mention(
@@ -120,12 +195,67 @@ pub fn sr7(g: &Graph, files: &[(String, Option<String>)]) -> Vec<Finding> {
             out.push(f(
                 Level::Red,
                 "no traceable document mentions this file (D-4)".into(),
+                None,
             ));
         } else {
             out.push(f(
                 Level::Red,
-                "mentions no code that traces to an R or a Goal (C-38)".into(),
+                "nothing traces this file to an R or a Goal (C-38, C-142)".into(),
+                Some(format!("add `{p}` as a check in the sr-map, name it in backticks in a dossier row (for example a decision's Compliance), or load it with `mod` from a traced file")),
             ));
+        }
+    }
+    out
+}
+
+/// C-142: những gì truy tệp `target` (hay `tệp#hàm`) về lời hứa, mỗi mục một dòng: đích của
+/// bảng SR → check `map` (ở `map_path`) kèm R, C, G mà SR ấy truy về; dòng hồ sơ nhắc đường
+/// dẫn tệp trong backtick; tệp Rust nạp nó bằng `mod`.
+pub fn by_path(
+    d: &Dossier,
+    map_path: &str,
+    map: &BTreeMap<String, (usize, Vec<String>)>,
+    files: &[(String, Option<String>)],
+    target: &str,
+) -> Vec<String> {
+    let file = target.split('#').next().unwrap_or(target);
+    let g = Graph::new(d);
+    let mut out = Vec::new();
+    for (sr, (line, ts)) in map {
+        for t in ts {
+            if t == target || (file == target && t.split('#').next() == Some(file)) {
+                let up: Vec<&str> = g
+                    .edges
+                    .get(sr)
+                    .into_iter()
+                    .flatten()
+                    .map(String::as_str)
+                    .filter(|c| ["R-", "C-", "G-"].iter().any(|x| c.starts_with(x)))
+                    .collect();
+                out.push(format!(
+                    "check {map_path}:{line}  {sr} → {t}  ({})",
+                    up.join(", ")
+                ));
+            }
+        }
+    }
+    for t in &d.tables {
+        for row in &t.rows {
+            if row.cells.iter().skip(1).any(|c| names_path(c, file)) {
+                let id = row.cells.first().map(|c| c.trim()).unwrap_or("");
+                out.push(format!("row  {}:{}  {id}", t.file.display(), row.line));
+            }
+        }
+    }
+    let have: BTreeSet<&str> = files.iter().map(|(p, _)| p.as_str()).collect();
+    for (p, t) in files {
+        if let Some(t) = t.as_deref().filter(|_| p.ends_with(".rs")) {
+            if mod_children(p, t, &|x| have.contains(x))
+                .iter()
+                .any(|c| c == file)
+            {
+                out.push(format!("module  {p}  loads {file}"));
+            }
         }
     }
     out
@@ -174,6 +304,13 @@ pub fn parse_map(text: &str) -> BTreeMap<String, (usize, Vec<String>)> {
         }
     }
     out
+}
+
+/// Bảng SR → check khai ở khoá `sr_map` (SR-29), đọc dưới `root`; không khai thì rỗng.
+pub fn map_at(root: &Path, sr_map: Option<&str>) -> BTreeMap<String, (usize, Vec<String>)> {
+    sr_map
+        .map(|m| parse_map(&std::fs::read_to_string(root.join(m)).unwrap_or_default()))
+        .unwrap_or_default()
 }
 
 /// SR-18 với bảng SR → check ở `map_path` (tương đối với `root`; SR-29).
@@ -280,25 +417,7 @@ pub fn acf_files(read: &dyn Fn(&str) -> Option<String>) -> BTreeSet<String> {
         if !out.insert(f.clone()) {
             continue;
         }
-        let dir = match f
-            .strip_suffix("/main.rs")
-            .or_else(|| f.strip_suffix("/mod.rs"))
-        {
-            Some(d) => d.to_string(),
-            None => f.trim_end_matches(".rs").to_string(),
-        };
-        for l in text.lines() {
-            let l = l.strip_prefix("pub ").unwrap_or(l);
-            if let Some(m) = l.strip_prefix("mod ").and_then(|x| x.strip_suffix(';')) {
-                let flat = format!("{dir}/{}.rs", m.trim());
-                let nested = format!("{dir}/{}/mod.rs", m.trim());
-                todo.push(if read(&flat).is_none() && read(&nested).is_some() {
-                    nested
-                } else {
-                    flat
-                });
-            }
-        }
+        todo.extend(mod_children(&f, &text, &|p| read(p).is_some()));
     }
     out
 }
@@ -618,7 +737,11 @@ mod tests {
         assert!(!exempt("a.rs") && !exempt("acf/src/x.rs"));
         let g = Graph::new(&dossier());
         let lone = vec![file("figures/t.svg", "R-1 figures/t.svg")];
-        assert_eq!(sr7(&g, &lone).len(), 1, "hình tự nhắc tên mình không tính");
+        assert_eq!(
+            sr7(&g, &dossier(), &BTreeMap::new(), &lone).len(),
+            1,
+            "hình tự nhắc tên mình không tính"
+        );
     }
 
     #[test]
@@ -686,7 +809,7 @@ mod tests {
             file("n.md", "figures/z.svg"),
             file("acf/Cargo.lock", ""),
         ];
-        let out = sr7(&g, &files);
+        let out = sr7(&g, &dossier(), &BTreeMap::new(), &files);
         let red: Vec<_> = out
             .iter()
             .filter(|f| f.level == Level::Red)
@@ -694,6 +817,64 @@ mod tests {
             .collect();
         // Hình chỉ tài liệu không truy được nhắc tới thì đỏ, như tài liệu đó (C-115).
         assert_eq!(red, vec!["b.rs", "figures/y.svg", "figures/z.svg", "n.md"]);
+    }
+
+    #[test]
+    fn sr7_truy_theo_bang_dong_va_module() {
+        let d = Dossier::from_texts(&[(
+            "s.md",
+            "| ID | Text | Trace |\n|---|---|---|\n| R-1 | x | G-1 |\n| SR-1 | y | R-1 |\n| SR-9 | z | |\n| D-1 | `src/d.rs` | SR-1 |\n| D-2 | `src/e.rs` | |\n",
+        )]);
+        let g = Graph::new(&d);
+        let map =
+            parse_map("[SR-1]\nchecks = [\"src/main.rs#f\"]\n[SR-9]\nchecks = [\"src/n.rs\"]\n");
+        let files = vec![
+            file("src/main.rs", "mod a;\npub mod b;\n"),
+            file("src/a.rs", "fn x() {}"),
+            file("src/b/mod.rs", "mod c;\n"),
+            file("src/b/c.rs", ""),
+            file("src/d.rs", "mod k;\n"),
+            file("src/d/k.rs", ""),
+            file("src/e.rs", ""),
+            file("src/n.rs", ""),
+            file("src/lone.rs", "mod a;\n"),
+            file("src/dd.rs", ""),
+        ];
+        let red: Vec<String> = sr7(&g, &d, &map, &files)
+            .into_iter()
+            .map(|f| f.file.display().to_string())
+            .collect();
+        assert_eq!(
+            red,
+            vec!["src/e.rs", "src/n.rs", "src/lone.rs", "src/dd.rs"]
+        );
+        let l = by_path(&d, "m.toml", &map, &files, "src/main.rs");
+        assert_eq!(l, vec!["check m.toml:1  SR-1 → src/main.rs#f  (R-1)"]);
+        assert_eq!(
+            by_path(&d, "m.toml", &map, &files, "src/main.rs#g"),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            by_path(&d, "m.toml", &map, &files, "src/main.rs#f").len(),
+            1
+        );
+        assert_eq!(
+            by_path(&d, "m.toml", &map, &files, "src/d.rs"),
+            vec!["row  s.md:6  D-1"]
+        );
+        assert_eq!(
+            by_path(&d, "m.toml", &map, &files, "src/b/c.rs"),
+            vec!["module  src/b/mod.rs  loads src/b/c.rs"]
+        );
+        assert!(names_path("x `a.rs#f` y", "a.rs") && !names_path("`aa.rs`", "a.rs"));
+    }
+
+    #[test]
+    fn doc_bang_theo_khoa() {
+        let root = crate::testutil::dir(&[("m.toml", "[SR-1]\nchecks = [\"a.rs\"]\n")]);
+        assert_eq!(map_at(&root, Some("m.toml")).len(), 1);
+        assert!(map_at(&root, None).is_empty());
+        assert!(map_at(&root, Some("nope.toml")).is_empty());
     }
 
     #[test]

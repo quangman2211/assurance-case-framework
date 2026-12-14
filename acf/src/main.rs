@@ -143,7 +143,8 @@ fn check(
             .filter(|(p, _)| !own.contains(&p.as_str()))
             .cloned()
             .collect();
-        all.extend(trace::sr7(&trace::Graph::new(&d), &rest));
+        let map = trace::map_at(root, cfg.sr_map.as_deref());
+        all.extend(trace::sr7(&trace::Graph::new(&d), &d, &map, &rest));
     }
     if cfg.methods.iter().any(|m| m == "ddd") {
         all.extend(subdomain::sr37(
