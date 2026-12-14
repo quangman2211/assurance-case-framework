@@ -149,9 +149,6 @@ Business domain: bảo đảm phần mềm do agent làm (software assurance): c
 
 | Codes | Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |
 |---|---|---|---|---|
-| C-123, SR-4, SR-45, SR-48, SR-49 | Sửa Specification theo C-123: SR-48 Kind `statement` và `approval` theo bước xác nhận; SR-49 và SR-4 (`Choice: C-n`) chỉ nhận dòng C có ST `approval` của chủ dự án; SR-45 cho một phương án khi có ST `approval`. Làm cùng các điểm ② còn lại của cold read 8 | ② | câu chữ theo lựa chọn đã chốt | agent |
-| C-124, SR-48 | Sửa SR-48 theo C-124: dòng ST chỉ đổi được ở ô Words, khi commit có `Choice: C-n`, và chỉ bằng cách thay đoạn bằng đúng một mã `[LOẠI-n]`; thêm KL-47. Làm cùng các điểm ② còn lại của cold read 8 | ② | câu chữ theo lựa chọn đã chốt | agent |
-| C-125, C-126, SR-7, SR-29, SR-50 | Sửa SR-29 (thêm khoá `require_trace`, SR-7 chạy khi khoá bật và hồ sơ có R hay Goal) và SR-50 (`acf init` ghi `require_trace = true`). Làm cùng các điểm ② còn lại của cold read 8 | ② | câu chữ theo lựa chọn đã chốt | agent |
 | C-129, SR-44, SR-48, SR-49, SR-52 | Agent tra nguồn và đặt tên cột, giá trị, tên bảng mới của SL-2d theo BP-5, ghi vào `vocabulary.md`; gỡ "statement" hai nghĩa. Tên coined đưa chủ dự án chốt (④) | ② | đặt tên theo luật đã chốt (C-129) | agent; tên coined: chủ dự án |
 | C-130, SR-45 | Thêm cột Context, Compliance vào `choices.md` và mẫu; viết bù cho 48 dòng `Design Constraint`; sửa SR-45 (phạm vi, ngoại lệ `approval`), thêm vế đỏ khi Type của dòng đã có đổi mà không có `Choice: C-n`. Viết bù là PR khoá | ② | làm theo lựa chọn đã chốt | agent; chủ dự án duyệt PR khoá |
 | SR-44 tới SR-53 | Cold read 8: các điểm ô ② còn lại (xem `drafts/cold-read-8.md`; đã sửa điểm 1, 2, 6, 9, 15, 26 tới 30, 40, 42 tới 44, 47; điểm 3 chốt ở C-122); agent sửa phần còn lại sau khi mười câu ④ ở trên có trả lời, vì câu chữ phụ thuộc vào đó | ② | câu chữ phụ thuộc trả lời ô ④ | agent |
