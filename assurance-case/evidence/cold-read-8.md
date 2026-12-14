@@ -33,7 +33,7 @@ Một agent mới chỉ đọc các tệp trong `checks/cold-read-allow.txt` cù
 | 47 | Lý do xếp ô ④ của C-99 dựa vào tên ở gốc, nay không còn | ②: ghi lý do mới ở SR-47 (đổi cách chia khó đảo, C-98) |
 | 48 | Thứ tự làm: bảng D, PC, Bounded contexts phải có trước check | ②: ghi thứ tự vào Unknowns Đã ghi vào Unknowns. |
 | 49 | `choices.md`, `architecture-characteristics.md`, `vocabulary.md`, `sources.md` ở gốc hay vào `assurance-case/` | ④ (Unknowns) |
-| 50 | SR và README vẫn nói `drafts/` sau C-115 | ②: đổi khi dời thư mục |
-| 51 | README trái lát này (Design "freely", Who edits what, lệnh cài, liên kết) | ②: PR không khoá sau khi tên chốt |
+| 50 | SR và README vẫn nói `drafts/` sau C-115 | ②: đổi khi dời thư mục Đã sửa: SR-7, SR-16, SR-41 (D-27), README và CLAUDE.md (#138, #139). |
+| 51 | README trái lát này (Design "freely", Who edits what, lệnh cài, liên kết) | ②: PR không khoá sau khi tên chốt Đã sửa: bảng Who edits what (Specification theo SR-21, Design theo SR-44, SR-46, sổ lời theo SR-48), bỏ "freely", liên kết sau khi dời thư mục. Lệnh cài vẫn trỏ tag `v0.4.0` (gói `checks`), đúng với bản đó. |
 | 52 | Thuật ngữ thiếu hay hai nghĩa (stakeholder statement, partitioning, dossier, "assurance case", "domain", "Status") | ②: thêm dòng với tên đã chốt; ④ cho tên chưa chốt (điểm 22) Đã thêm `partitioning`, `stakeholder statement` (C-129); `dossier`, `domain`, `Status` còn lại. |
 | 53 | Bảng Argument thiếu dẫn KL và tiền đề | ②: thêm KL vào cột Tình trạng; thêm vế khoá `acf.toml` vào SR-51 Đã sửa: KL vào cột Tình trạng của R-3, R-5; vế khoá ở SR-51. |
