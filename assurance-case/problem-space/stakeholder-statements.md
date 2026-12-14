@@ -66,3 +66,4 @@ Lời chủ dự án và các bên liên quan, ghi nguyên văn (C-100 tới C-1
 | ST-60 | 14/12/2026 | owner | approval | Chọn C | C-143 |
 | ST-61 | 14/12/2026 | owner | approval | Đóng, phát hành | C-144 |
 | ST-62 | 15/12/2026 | owner | approval | Đóng, phát hành | C-145 |
+| ST-63 | 15/12/2026 | owner | approval | E | C-146 |

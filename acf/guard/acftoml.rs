@@ -1,5 +1,5 @@
-//! Guard đọc chỗ đặt hồ sơ, bảng SR → check và tệp của chủ dự án từ `acf.toml`
-//! (khoá `dossier`, `sr_map`, `owner_files`, như SR-29). Guard không dùng mã ngoài thư mục
+//! Guard đọc chỗ đặt hồ sơ, bảng SR → check và tệp phải khoá từ `acf.toml`
+//! (khoá `dossier`, `sr_map`, `locked_files`). Guard không dùng mã ngoài thư mục
 //! này, nên có bộ đọc riêng, chỉ hiểu đủ ba khoá ấy: chuỗi `"…"` và mảng chuỗi
 //! `["…", "…"]` (mảng có thể xuống dòng). Khoá khác bỏ qua: `acf check` mới kiểm khoá lạ.
 
@@ -11,7 +11,7 @@ pub const FILE: &str = "acf.toml";
 pub struct AcfToml {
     pub dossier: String,
     pub sr_map: Option<String>,
-    pub owner_files: Vec<String>,
+    pub locked_files: Vec<String>,
 }
 
 /// `Ok(None)` khi không có `acf.toml`: guard làm như cũ.
@@ -27,7 +27,7 @@ pub fn parse(text: &str) -> Result<AcfToml, String> {
     let mut c = AcfToml {
         dossier: ".".into(),
         sr_map: None,
-        owner_files: Vec::new(),
+        locked_files: Vec::new(),
     };
     let mut lines = text.lines().enumerate();
     while let Some((i, line)) = lines.next() {
@@ -36,11 +36,11 @@ pub fn parse(text: &str) -> Result<AcfToml, String> {
             continue;
         };
         let (k, mut v) = (k.trim(), v.trim().to_string());
-        if !matches!(k, "dossier" | "sr_map" | "owner_files") {
+        if !matches!(k, "dossier" | "sr_map" | "locked_files") {
             continue;
         }
         let bad = || format!("{FILE}:{}: `{k}` has a value guard cannot read", i + 1);
-        if k == "owner_files" {
+        if k == "locked_files" {
             while !v.contains(']') {
                 let (_, more) = lines.next().ok_or_else(bad)?;
                 v.push(' ');
@@ -51,7 +51,7 @@ pub fn parse(text: &str) -> Result<AcfToml, String> {
                 .and_then(|r| r.split_once(']'))
                 .map(|(a, _)| a)
                 .ok_or_else(bad)?;
-            c.owner_files = inner
+            c.locked_files = inner
                 .split(',')
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
@@ -98,16 +98,20 @@ mod tests {
     fn doc_ba_khoa() {
         let c = parse(
             "# x\n# dossier = \"y\"\n[t]\ndossier = \"docs\" # hồ sơ\nsr_map = \"m.toml\"\nrequire_trace = true\n\
-             owner_files = [\"a.md\",\n  \"b/c.md\", ]\n",
+             owner_files = [\"x.md\"]\nlocked_files = [\"a.md\",\n  \"b/c.md\", ]\n",
         )
         .unwrap();
         assert_eq!(c.dossier, "docs");
         assert_eq!(c.sr_map.as_deref(), Some("m.toml"));
-        assert_eq!(c.owner_files, vec!["a.md", "b/c.md"]);
+        assert_eq!(c.locked_files, vec!["a.md", "b/c.md"]);
         assert_eq!(c.in_dossier("choices.md"), "docs/choices.md");
         let d = parse("").unwrap();
         assert_eq!(
-            (d.dossier.as_str(), d.sr_map.as_deref(), d.owner_files.len()),
+            (
+                d.dossier.as_str(),
+                d.sr_map.as_deref(),
+                d.locked_files.len()
+            ),
             (".", None, 0)
         );
         assert_eq!(d.in_dossier("choices.md"), "choices.md");
@@ -116,8 +120,8 @@ mod tests {
     #[test]
     fn gia_tri_la_thi_loi() {
         assert!(parse("dossier = docs\n").unwrap_err().contains(":1:"));
-        assert!(parse("owner_files = [\"a\"\n").is_err());
-        assert!(parse("owner_files = [a]\n").is_err());
+        assert!(parse("locked_files = [\"a\"\n").is_err());
+        assert!(parse("locked_files = [a]\n").is_err());
         assert!(parse("sr_map = \"a\" b\n").is_err());
     }
 

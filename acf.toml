@@ -2,9 +2,12 @@
 dossier = "assurance-case"
 sr_map = "acf/sr-map.toml"
 public_names = ".github/public-names.txt"
-# Tệp của chủ dự án: acf check đòi dòng `Choice:` khi tệp đổi (SR-4); guard đòi CODEOWNERS
-# khoá chúng, cộng ba gốc tin cậy acf.toml, .github/, acf/guard/ (SR-51).
+# Tệp của chủ dự án: acf check đòi dòng `Choice:` khi tệp đổi (SR-4). Chúng không khoá: lời
+# chốt của chủ dự án ghi qua sổ lời là đủ (C-146).
 owner_files = ["assurance-case/choices.md", "assurance-case/problem-space/requirements.md", "assurance-case/architecture-characteristics.md", ".github/public-names.txt", "acf.toml", "acf/mutants.toml", "acf/Cargo.toml", ".claude/settings.json"]
+# Tệp CODEOWNERS phải khoá, ngoài ba gốc tin cậy acf.toml, .github/, acf/guard/ (guard đòi):
+# cấu hình và bản build của các check, và hook cảnh báo của agent (C-146).
+locked_files = ["acf/mutants.toml", "acf/Cargo.toml", ".claude/settings.json"]
 require_trace = true
 mutants_explained = "acf/mutants.toml"
 cold_read_allow = "acf/cold-read-allow.txt"

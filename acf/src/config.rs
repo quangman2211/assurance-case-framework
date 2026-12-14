@@ -13,6 +13,8 @@ pub struct Config {
     pub sr_map: Option<String>,
     pub public_names: Option<String>,
     pub owner_files: Vec<String>,
+    /// Tệp CODEOWNERS phải khoá, ngoài `acf.toml` và `.github/`.
+    pub locked_files: Vec<String>,
     pub methods: Vec<String>,
     pub references: String,
     pub reference_command: Option<Vec<String>>,
@@ -37,6 +39,7 @@ impl Default for Config {
             sr_map: None,
             public_names: None,
             owner_files: Vec::new(),
+            locked_files: Vec::new(),
             methods: Vec::new(),
             references: "references".into(),
             reference_command: None,
@@ -135,6 +138,7 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
             "mutants_explained" => c.mutants_explained = Some(string(v).ok_or_else(bad)?),
             "cold_read_allow" => c.cold_read_allow = Some(string(v).ok_or_else(bad)?),
             "owner_files" => c.owner_files = array(v).ok_or_else(bad)?,
+            "locked_files" => c.locked_files = array(v).ok_or_else(bad)?,
             "methods" => {
                 c.methods = array(v).ok_or_else(bad)?;
                 if let Some(m) = c.methods.iter().find(|m| crate::assurance_case::method::find(m).is_none()) {
@@ -187,7 +191,7 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
                 return Err((
                     n,
                     format!(
-                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, methods, references, reference_command, references_unlocked_until, partitioning_roots, partitioning_level_<n>, partitioning_technical, partitioning_element, partitioning_container, require_trace, mutants_explained, cold_read_allow)"
+                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, locked_files, methods, references, reference_command, references_unlocked_until, partitioning_roots, partitioning_level_<n>, partitioning_technical, partitioning_element, partitioning_container, require_trace, mutants_explained, cold_read_allow)"
                     ),
                 ))
             }
@@ -263,6 +267,7 @@ mod tests {
                 sr_map: Some("m.toml".into()),
                 public_names: Some("names.txt".into()),
                 owner_files: vec!["choices.md".into(), "a/b.md".into()],
+                locked_files: Vec::new(),
                 methods: Vec::new(),
                 references: "references".into(),
                 reference_command: None,
@@ -281,6 +286,10 @@ mod tests {
         assert_eq!(
             parse("owner_files = []").unwrap().owner_files,
             Vec::<String>::new()
+        );
+        assert_eq!(
+            parse("locked_files = [\"a\"]").unwrap().locked_files,
+            vec!["a"]
         );
         assert!(!Config::default().present);
     }

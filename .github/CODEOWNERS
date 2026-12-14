@@ -1,12 +1,7 @@
-# Mục được bảo vệ (BP-1, SR-2): thay đổi chạm các tệp này phải được chủ dự án duyệt.
-# Trace: R-2; C-7, C-23, C-25, C-26, C-27, C-31, C-41; K-8.
-
-/assurance-case/choices.md        @quangman2211
-/assurance-case/problem-space/requirements.md  @quangman2211
-/assurance-case/architecture-characteristics.md  @quangman2211
-
-# Sổ lời (SR-48, C-100): chỉ thêm dòng; khoá như kho (SR-42), không vào owner_files.
-/assurance-case/problem-space/stakeholder-statements.md  @quangman2211
+# Gốc tin cậy (R-2, SR-2): thay đổi chạm các tệp này phải được chủ dự án duyệt.
+# Tệp của chủ dự án (choices.md, requirements.md, architecture-characteristics.md, sổ lời)
+# không khoá từ C-146: lời chốt trong chat, agent chép vào sổ lời, là đủ.
+# Trace: R-2; C-7, C-23, C-25, C-26, C-27, C-31, C-41, C-146; K-8.
 
 # Lớp giữ của acf/ (C-31, C-41): cấu hình mutation testing,
 # (bảng ánh xạ acf/sr-map.toml không khoá ở đây: guard sr-map giữ, chỉ cho thêm, C-55),
