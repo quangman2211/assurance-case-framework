@@ -149,7 +149,6 @@ Business domain: bảo đảm phần mềm do agent làm (software assurance): c
 
 | Codes | Unknown (TBD/TBR) | Quadrant | Why this quadrant | Answered by |
 |---|---|---|---|---|
-| C-129, SR-52 | Hai tên phải tự đặt (coined) của bảng Parallel changes: cột `Closes with` (lát hạn đóng) và cụm `no parallel change` (ghi ở Consequences khi D thay mà không cần sổ). Các tên khác của SL-2d đã đặt theo nguồn trong `vocabulary.md` | ④ | tên công khai không có nguồn chuẩn (C-129) | chủ dự án |
 | C-130, SR-45 | Thêm cột Context, Compliance vào `choices.md` và mẫu; viết bù cho 48 dòng `Design Constraint`; sửa SR-45 (phạm vi, ngoại lệ `approval`), thêm vế đỏ khi Type của dòng đã có đổi mà không có `Choice: C-n`. Viết bù là PR khoá | ② | làm theo lựa chọn đã chốt | agent; chủ dự án duyệt PR khoá |
 | SR-44 tới SR-53 | Cold read 8: các điểm ô ② còn lại (xem `drafts/cold-read-8.md`; đã sửa điểm 1, 2, 6, 9, 15, 26 tới 30, 40, 42 tới 44, 47; điểm 3 chốt ở C-122); agent sửa phần còn lại sau khi mười câu ④ ở trên có trả lời, vì câu chữ phụ thuộc vào đó | ② | câu chữ phụ thuộc trả lời ô ④ | agent |
 | SR-44, SR-45, SR-46, SR-47 | SL-2d bước 4: chưa có check (bước 7); 24 dòng D-n cũ của `design.md` chưa có Context, Options, Consequences, Compliance, Status, viết bù ở bước 8 | ② | việc của agent | agent, sau cold read |
