@@ -71,11 +71,11 @@ jobs:
       - name: cargo mutants trên phần đổi
         working-directory: checks
         run: |
-          git diff --relative=checks origin/${{ github.base_ref }}.. > ../pr.diff
+          git diff --relative=checks origin/${{ github.base_ref }}.. > "$RUNNER_TEMP/pr.diff"
           # Tệp thực hiện SR (C-137), đổi thành `-f <đường dẫn trong crate>` cho cargo-mutants.
           ARGS=$(cd .. && cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin acf -- mutants files | sed -n 's#^checks/\(.*\.rs\)$#-f \1#p')
           set +e
-          cargo mutants --no-shuffle --in-diff ../pr.diff $ARGS
+          cargo mutants --no-shuffle --in-diff "$RUNNER_TEMP/pr.diff" $ARGS
           code=$?
           set -e
           # 0: không mutant sống; 2: có mutant sống, xét tiếp với mutants.toml; 3: có mutant làm
