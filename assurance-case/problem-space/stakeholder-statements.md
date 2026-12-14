@@ -67,3 +67,6 @@ Lời chủ dự án và các bên liên quan, ghi nguyên văn (C-100 tới C-1
 | ST-61 | 14/12/2026 | owner | approval | Đóng, phát hành | C-144 |
 | ST-62 | 15/12/2026 | owner | approval | Đóng, phát hành | C-145 |
 | ST-63 | 15/12/2026 | owner | approval | E | C-146 |
+| ST-64 | 15/12/2026 | owner | proposal | Anh muốn A nhưng em phân tích  thêm, bởi vì có nhiều dự án của anh đã có code nhưng chưa làm chuẩn | C-147 |
+| ST-65 | 15/12/2026 | owner | proposal | A2 kèm nhập có phải là làm từng bước nhưng sẽ có lộ trình, chia từng cụm để làm dần cho tới khi full codebase không | C-147 |
+| ST-66 | 15/12/2026 | owner | approval | Chọn lộ trình phủ hết | C-147 |
