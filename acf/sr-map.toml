@@ -23,7 +23,7 @@ checks = ["acf/src/choice/who.rs#for_sr", "acf/src/choice/who.rs#for_path", "acf
 checks = ["acf/src/assurance_case/proof1.rs#sr6"]
 
 [SR-7]
-checks = ["acf/src/trace/mod.rs#sr7"]
+checks = ["acf/src/trace/mod.rs#sr7", "acf/src/trace/mod.rs#mod_children", "acf/src/trace/mod.rs#map_at", "acf/src/trace/mod.rs#sr7_truy_theo_bang_dong_va_module", "acf/src/trace/mod.rs#doc_bang_theo_khoa"]
 
 [SR-8]
 checks = ["acf/src/trace/mod.rs#impact"]
@@ -148,6 +148,9 @@ checks = ["acf/src/assurance_case/decision.rs#sr52", "acf/src/assurance_case/dec
 
 [SR-53]
 checks = ["acf/src/trace/mod.rs#sr53_new", "acf/src/trace/mod.rs#sr53_dich_moi_vao_replacee", "acf/src/choice/ownerguard.rs#run", "acf/src/choice/ownerguard.rs#sr21_sr53_nhu_checks_sr4"]
+
+[SR-54]
+checks = ["acf/src/trace/mod.rs#by_path", "acf/src/trace/mod.rs#sr7_truy_theo_bang_dong_va_module", "acf/src/installation/tools.rs#run", "acf/src/installation/tools.rs#rights_va_trace"]
 
 [SR-33]
 checks = ["acf/src/fitness_function/docread.rs#prompt", "acf/src/fitness_function/docread.rs#stale_count", "acf/src/installation/tools.rs#run"]

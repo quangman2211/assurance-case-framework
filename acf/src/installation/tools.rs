@@ -35,6 +35,20 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
         }),
         ["trace", "show", r] => dossier(root, cfg).and_then(|d| {
             let files = crate::trace::load_files(root).map_err(|e| (format!("{e}\n"), 2))?;
+            if crate::assurance_case::proof1::codes(r) != [*r] {
+                // C-142: một tệp hay `tệp#hàm` thì tra ngược về lời hứa.
+                let map = crate::trace::parse_map(&sr_map(root, cfg));
+                let mp = cfg.sr_map.as_deref().unwrap_or("acf/sr-map.toml");
+                let l = crate::trace::by_path(&d, mp, &map, &files, r);
+                return Ok(if l.is_empty() {
+                    (format!("{r}: nothing traces it to an R or a Goal\n"), 1)
+                } else {
+                    (
+                        format!("{}\n{r}: {} items trace it\n", lines(&l), l.len()),
+                        0,
+                    )
+                });
+            }
             let l = crate::trace::impact(root, &d, &files, r);
             Ok((
                 format!("{}\n{r}: {} items trace to it\n", lines(&l), l.len()),
@@ -217,6 +231,16 @@ mod tests {
         assert!(
             out.contains("SR-1") && out.ends_with("R-1: 6 items trace to it\n"),
             "{out}"
+        );
+        let (out, code) = call(&d, &c, &["trace", "show", "README.md"]).unwrap();
+        assert_eq!(code, 0);
+        assert!(
+            out.starts_with("check acf/sr-map.toml:1  SR-1 → README.md  (R-1)\n"),
+            "{out}"
+        );
+        assert_eq!(
+            call(&d, &c, &["trace", "show", "nope.rs"]).unwrap(),
+            ("nope.rs: nothing traces it to an R or a Goal\n".into(), 1)
         );
         let bad = crate::config::parse("dossier = \"nope\"\n").unwrap();
         assert_eq!(call(&d, &bad, &["rights", "show", "SR-1"]).unwrap().1, 2);
