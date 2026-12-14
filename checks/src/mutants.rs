@@ -6,18 +6,24 @@
 use crate::trace::parse_map;
 use std::collections::BTreeSet;
 
-/// Đối số `-f` cho cargo-mutants, đường dẫn tính từ `checks/` (gốc của crate).
-pub fn file_args(sr_map: &str) -> Vec<String> {
-    let files: BTreeSet<String> = parse_map(sr_map)
+/// Các tệp thực hiện SR (`acf mutants files`, C-137): đích của bảng ánh xạ, bỏ phần `#hàm`,
+/// mỗi tệp một lần, đường dẫn tính từ gốc repo, không kèm cú pháp của công cụ nào.
+pub fn files(sr_map: &str) -> Vec<String> {
+    let set: BTreeSet<String> = parse_map(sr_map)
         .into_values()
         .flat_map(|(_, t)| t)
         .map(|t| t.split('#').next().unwrap_or("").to_string())
-        .filter(|p| p.starts_with("checks/") && p.ends_with(".rs"))
-        .map(|p| p["checks/".len()..].to_string())
+        .filter(|p| !p.is_empty())
         .collect();
-    files
+    set.into_iter().collect()
+}
+
+/// Đối số `-f` cho cargo-mutants, đường dẫn tính từ `checks/` (gốc của crate).
+pub fn file_args(sr_map: &str) -> Vec<String> {
+    files(sr_map)
         .into_iter()
-        .flat_map(|f| ["-f".to_string(), f])
+        .filter(|p| p.starts_with("checks/") && p.ends_with(".rs"))
+        .flat_map(|p| ["-f".to_string(), p["checks/".len()..].to_string()])
         .collect()
 }
 

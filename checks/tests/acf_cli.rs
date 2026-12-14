@@ -449,3 +449,26 @@ fn sr42_kho_mo_khoa_co_han() {
     assert_eq!(code, 0, "{out}");
     assert!(!out.contains("SR-42"), "{out}");
 }
+
+/// C-137: lệnh công cụ; mã 2 in ra stderr, mã khác in ra stdout.
+#[test]
+fn lenh_cong_cu() {
+    let d = tmp("tools");
+    std::fs::write(d.join("r.txt"), "STALE a\n1 stale\n").unwrap();
+    let (code, out, err) = acf(&["docs", "report", "r.txt"], &d);
+    assert_eq!(
+        (code, out.as_str(), err.as_str()),
+        (1, "red (1 stale)\n", "")
+    );
+    let (code, out, err) = acf(&["docs", "report", "none.txt"], &d);
+    assert_eq!(
+        (code, out.as_str(), err.as_str()),
+        (2, "", "cannot read none.txt\n")
+    );
+    let (code, out, _) = acf(&["docs", "prompt"], &d);
+    assert_eq!(code, 0);
+    assert!(out.starts_with("Documentation cold read"), "{out}");
+    let (code, _, err) = acf(&["docs", "nope"], &d);
+    assert_eq!(code, 2);
+    assert!(err.starts_with("usage: acf"), "{err}");
+}
