@@ -119,8 +119,7 @@ fn dossier_changes(
 /// Chạy cho các commit từ điểm rẽ với `base` tới HEAD.
 pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String> {
     let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
-    // So theo dòng: trên Windows git có thể đổi LF thành CRLF khi checkout (core.autocrlf),
-    // nên bản trên đĩa khác bản trong git dù nội dung không đổi.
+    // So theo dòng, bỏ khác biệt LF và CRLF giữa bản trong git và bản trên đĩa.
     let lf = |s: String| s.replace("\r\n", "\n");
     let before = |p: &str| lf(git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default());
     let after = |p: &str| lf(std::fs::read_to_string(root.join(p)).unwrap_or_default());
