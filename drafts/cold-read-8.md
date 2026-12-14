@@ -24,7 +24,7 @@ Một agent mới chỉ đọc các tệp trong `checks/cold-read-allow.txt` cù
 | 20 | Cột Requirements của SL-2d thiếu R-2, R-7 mà SR-50, SR-51 truy về | ④ (Unknowns) |
 | 21 | Chữ của R-3, R-4 không chứa điều SR-44, 46, 52, 53 giữ | ④ (Unknowns) |
 | 22 | Tên cột, giá trị, tên bảng mới chưa có dòng C; "statement" mang hai nghĩa | ④ (Unknowns) |
-| 23 | Proof 2 của SL-2d không chạy trên hồ sơ repo này trước SL-2e | ②: CI chạy thêm `acf check --base` từ SL-2d (PR khoá) |
+| 23 | Proof 2 của SL-2d không chạy trên hồ sơ repo này trước SL-2e | ②: CI chạy thêm `acf check --base` từ SL-2d (PR khoá) Không cần PR khoá: luật của SL-2d (SR-44 tới SR-46, SR-48, SR-49, SR-52, SR-53) đã chạy trên repo qua `checks proof1` và `checks sr4` (job proof1), phần `--base` qua `sr4` (#110 tới #117). SR-47 chỉ ở `acf check`, chạy khi repo khai `partitioning_*` (SL-2e). |
 | 24 | SR-45 hẹp hơn C-98 (dòng C không có Context, Compliance) mà lại rộng hơn (mọi Type) | ④ (Unknowns) |
 | 25 | SR-51, SR-53 nói về bên trong máy | ②: chuyển thành dòng D-n, Compliance là check Chưa làm: R-11 đứng tên SR-53 trong Argument, chuyển sang D-n thì Proof 1 mất chỗ dựa; xét lại ở SL-2e cùng SR-51. |
 | 26 tới 44 | Chỗ mơ hồ: đếm phương án, ô trống, Trace, Compliance, Status, `manual:`, dạng khoá `partitioning_*`, thư mục nào được xét, so tên, `feature`, `--base`, một bộ luật cho mọi gốc, biên của sổ lời, Kind, "nguyên văn", nhiều bảng của `choices.md`, Statement trong SR-4, gốc tính đường dẫn, vế đỏ thiếu của SR-52, hai cách đếm tên ở gốc | ②: sửa từng SR theo đề xuất của lần đọc; thêm KL cho `manual:` và cho một bộ luật mọi gốc Đã sửa: 31 (KL-46), 32, 33, 37 (KL-48) ở SR-47; 36 ở SR-44; 38 ở SR-48; 39, 41, 42 đã xong ở C-123, C-129, SR-49. |
