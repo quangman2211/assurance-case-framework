@@ -147,7 +147,7 @@ checks = []
 checks = []
 
 [SR-52]
-checks = []
+checks = ["checks/src/decision.rs#sr52", "checks/src/decision.rs#sr52_changes", "checks/src/decision.rs#sr52_dong_pc", "checks/src/decision.rs#sr52_d_bi_thay_can_dong_pc", "checks/src/decision.rs#sr52_base", "checks/src/sr4.rs#sr52_tren_repo", "checks/src/ownerguard.rs#sr52_dong_pc_mo"]
 
 [SR-53]
 checks = []

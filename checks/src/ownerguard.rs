@@ -70,6 +70,9 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
         for msg in crate::decision::sr46_changes(&p, &before(&p), &after(&p)) {
             changes.push(("SR-46", p.clone(), msg));
         }
+        for msg in crate::decision::sr52_changes(&p, &before(&p), &after(&p)) {
+            changes.push(("SR-52", p.clone(), msg));
+        }
     }
     // C-88: bật hay bỏ một gói phương pháp là lựa chọn của chủ dự án.
     let toml_before = crate::config::parse(&before("acf.toml")).unwrap_or_default();
@@ -174,6 +177,23 @@ mod tests {
             "đổi\n\nChoice: C-1"
         )
         .is_empty());
+    }
+
+    #[test]
+    fn sr52_dong_pc_mo() {
+        let pc = "| ID | Replacee | Closes with | Status |\n|---|---|---|---|\n| PC-1 | a | SL-1 | open |\n";
+        let new = format!("{DD}\n{pc}");
+        let d = repo(&[
+            ("docs/choices.md", CH),
+            ("docs/solution-space/design.md", &new),
+        ]);
+        g(&d, &["checkout", "-q", "-b", "pr"]);
+        write(&d, &[("docs/solution-space/design.md", DD)]);
+        g(&d, &["commit", "-q", "-am", "bỏ PC-1"]);
+        let f = run(&d, &cfg(), "base").unwrap();
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].sr, "SR-52");
+        assert!(f[0].msg.starts_with("open PC-1 was removed"));
     }
 
     #[test]

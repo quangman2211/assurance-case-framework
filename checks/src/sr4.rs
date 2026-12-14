@@ -259,9 +259,17 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
     {
         let before = git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default();
         let after = std::fs::read_to_string(root.join(p)).unwrap_or_default();
-        for msg in crate::decision::sr46_changes(p, &before, &after) {
+        let both = crate::decision::sr46_changes(p, &before, &after)
+            .into_iter()
+            .map(|m| ("SR-46", m))
+            .chain(
+                crate::decision::sr52_changes(p, &before, &after)
+                    .into_iter()
+                    .map(|m| ("SR-52", m)),
+            );
+        for (sr, msg) in both {
             out.push(Finding {
-                sr: "SR-46",
+                sr,
                 file: PathBuf::from(p),
                 line: 1,
                 level: Level::Red,
@@ -346,6 +354,22 @@ mod tests {
             .ends_with("; or add a commit with a `Choice: C-n` line"));
         assert!(run("Choice: C-1", &dd.replace("dùng A", "dùng B")).is_empty());
         assert!(run("", dd).is_empty());
+    }
+
+    #[test]
+    fn sr52_tren_repo() {
+        let pc = "| ID | Replacee | Closes with | Status |\n|---|---|---|---|\n| PC-1 | a | SL-1 | open |\n";
+        let d = crate::testutil::repo(&[("choices.md", CH), ("solution-space/design.md", pc)]);
+        crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        crate::testutil::write(
+            &d,
+            &[("solution-space/design.md", &pc.replace("| a |", "| b |"))],
+        );
+        crate::testutil::git(&d, &["commit", "-q", "-am", "đổi"]);
+        let f = sr4(&d, "base").unwrap();
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].sr, "SR-52");
+        assert!(f[0].msg.starts_with("open PC-1: Replacee changed"));
     }
 
     #[test]
