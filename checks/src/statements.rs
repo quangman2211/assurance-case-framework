@@ -347,18 +347,17 @@ fn token_at(s: &str) -> Option<usize> {
 pub fn pseudonymized(before: &str, after: &str) -> bool {
     // Tách `after` thành các phần chữ, xen giữa là mã.
     let mut pieces = vec![String::new()];
-    let mut i = 0;
-    while i < after.len() {
-        let rest = &after[i..];
-        if let Some(len) = token_at(rest) {
+    // Lặp theo từng ký tự (số lượt có hạn); bỏ qua phần đã thuộc một mã.
+    let mut skip_to = 0;
+    for (i, ch) in after.char_indices() {
+        if i < skip_to {
+            continue;
+        }
+        if let Some(len) = token_at(&after[i..]) {
             pieces.push(String::new());
-            i += len;
-        } else {
-            let ch = rest.chars().next().unwrap_or(' ');
-            if let Some(p) = pieces.last_mut() {
-                p.push(ch);
-            }
-            i += ch.len_utf8();
+            skip_to = i + len;
+        } else if let Some(p) = pieces.last_mut() {
+            p.push(ch);
         }
     }
     if pieces.len() < 2 || !before.starts_with(pieces[0].as_str()) {
