@@ -8,8 +8,7 @@ use std::path::{Path, PathBuf};
 /// Tệp cấu hình công cụ, miễn SR-7 (C-38, D-4).
 fn exempt(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
-    path.starts_with("drafts/")
-        || path.starts_with(".github/")
+    path.starts_with(".github/")
         || path == ".claude/settings.json"
         || matches!(
             name,
@@ -22,10 +21,9 @@ fn exempt(path: &str) -> bool {
         )
 }
 
-/// Tệp chỉ truy được qua tài liệu nhắc tới đường dẫn của nó: hình, và ví dụ (mã trong ví
-/// dụ là mã của dự án ví dụ, không phải của repo này).
+/// Tệp chỉ truy được qua tài liệu nhắc tới tên của nó: hình.
 fn traced_by_reference(path: &str) -> bool {
-    path.ends_with(".svg") || path.starts_with("examples/")
+    path.ends_with(".svg")
 }
 
 /// Mã truy tới một R hay một G không, đi qua các dòng của hồ sơ (dòng ID → mọi mã trong dòng).
@@ -89,16 +87,9 @@ pub fn sr7(g: &Graph, files: &[(String, Option<String>)]) -> Vec<Finding> {
         .collect();
     let mention = |p: &str, among: &[&(String, Option<String>)]| {
         let name = p.rsplit('/').next().unwrap_or(p);
-        let dir = p
-            .strip_prefix("examples/")
-            .and_then(|r| r.split('/').next())
-            .map(|d| format!("examples/{d}"));
-        among.iter().any(|(q, t)| {
-            q != p
-                && t.as_deref().is_some_and(|t| {
-                    t.contains(name) || dir.as_deref().is_some_and(|d| t.contains(d))
-                })
-        })
+        among
+            .iter()
+            .any(|(q, t)| q != p && t.as_deref().is_some_and(|t| t.contains(name)))
     };
     let mut out = Vec::new();
     for (p, _) in files {
@@ -121,19 +112,6 @@ pub fn sr7(g: &Graph, files: &[(String, Option<String>)]) -> Vec<Finding> {
                     .filter(|(q, _)| direct.contains(q.as_str()))
                     .collect::<Vec<_>>(),
             ) {
-                continue;
-            }
-            if mention(
-                p,
-                &files
-                    .iter()
-                    .filter(|(q, _)| q.starts_with("drafts/"))
-                    .collect::<Vec<_>>(),
-            ) {
-                out.push(f(
-                    Level::Mark,
-                    "used only by drafts; exempt like drafts/ (D-4)".into(),
-                ));
                 continue;
             }
             out.push(f(
@@ -392,7 +370,7 @@ pub fn sr53(root: &Path, d: &Dossier) -> Vec<Finding> {
         .collect()
 }
 
-/// Đọc mọi tệp git theo dõi (kể cả drafts/, để biết hình nào chỉ bản nháp dùng).
+/// Đọc mọi tệp git theo dõi.
 pub fn load_files(root: &Path) -> Result<Vec<(String, Option<String>)>, String> {
     let out = std::process::Command::new("git")
         .arg("-C")
@@ -589,7 +567,7 @@ mod tests {
 
     #[test]
     fn tep_truy_duoc() {
-        assert!(exempt(".github/x") && exempt("drafts/a.md") && exempt("acf/Cargo.lock"));
+        assert!(exempt(".github/x") && exempt("acf/Cargo.lock") && !exempt("drafts/a.md"));
         assert!(!exempt("a.rs") && !exempt("acf/src/x.rs"));
         let g = Graph::new(&dossier());
         let lone = vec![file("figures/t.svg", "R-1 figures/t.svg")];
@@ -654,12 +632,11 @@ mod tests {
         let files = vec![
             file("a.rs", "// SR-1"),
             file("b.rs", "// KL-1, SR-9"),
-            file("README.md", "R-1 ![h](figures/x.svg) examples/vd"),
+            file("README.md", "R-1 ![h](figures/x.svg)"),
             file("figures/x.svg", "<svg/>"),
             file("figures/y.svg", "<svg/>"),
             file("figures/z.svg", "<svg/>"),
-            file("drafts/n.md", "figures/z.svg"),
-            file("examples/vd/p.md", "R-1"),
+            file("n.md", "figures/z.svg"),
             file("acf/Cargo.lock", ""),
         ];
         let out = sr7(&g, &files);
@@ -668,8 +645,8 @@ mod tests {
             .filter(|f| f.level == Level::Red)
             .map(|f| f.file.display().to_string())
             .collect();
-        assert_eq!(red, vec!["b.rs", "figures/y.svg"]);
-        assert_eq!(out.iter().filter(|f| f.level == Level::Mark).count(), 1);
+        // Hình chỉ tài liệu không truy được nhắc tới thì đỏ, như tài liệu đó (C-115).
+        assert_eq!(red, vec!["b.rs", "figures/y.svg", "figures/z.svg", "n.md"]);
     }
 
     #[test]

@@ -8,7 +8,7 @@
 //!
 //! Chỉ bắt nhãn trạng thái ở tiêu đề markdown hoặc nhãn in đậm đầu dòng, để không báo nhầm
 //! câu thường như "SR chưa có check thì…". Câu sai viết kiểu khác do cold read tài liệu bắt
-//! (SR-33). Không xét `drafts/` (nháp có ngày, sẽ xoá) và khối mã.
+//! (SR-33). Không xét khối mã.
 
 use crate::proof1::{Finding, Level};
 
@@ -66,7 +66,7 @@ pub fn snapshot_lines(text: &str) -> Vec<usize> {
 pub fn sr13_snapshots(files: &[(String, Option<String>)]) -> Vec<Finding> {
     let mut out = Vec::new();
     for (path, text) in files {
-        if !path.ends_with(".md") || path.starts_with("drafts/") {
+        if !path.ends_with(".md") {
             continue;
         }
         let Some(text) = text.as_deref() else {
@@ -112,7 +112,6 @@ mod tests {
     #[test]
     fn bo_qua_nhap_va_tep_khac() {
         let files = vec![
-            ("drafts/a.md".to_string(), Some("## Status\n".to_string())),
             ("a.rs".to_string(), Some("## Status\n".to_string())),
             ("b.md".to_string(), None),
             (

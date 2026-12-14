@@ -87,8 +87,7 @@ pub struct Dossier {
 }
 
 impl Dossier {
-    /// Đọc hồ sơ ở thư mục gốc repo. Chỉ đọc các tệp làm nên assurance case; `drafts/`
-    /// là phân tích chưa chốt nên không nằm trong Proof 1.
+    /// Đọc hồ sơ ở thư mục gốc repo. Chỉ đọc các tệp làm nên assurance case.
     ///
     /// Mỗi tầng là một tệp (`problem-space.md`) hoặc, khi đã tách, một thư mục
     /// (`problem-space/`), như README mục Project layout (D-19). Thiếu cả hai thì lỗi, để
