@@ -26,6 +26,9 @@ mod method;
 #[path = "../mutants.rs"]
 mod mutants;
 #[allow(dead_code)]
+#[path = "../naming.rs"]
+mod naming;
+#[allow(dead_code)]
 #[path = "../nfc.rs"]
 mod nfc;
 #[allow(dead_code)]
@@ -51,6 +54,8 @@ mod scaffold;
 #[allow(dead_code)]
 #[path = "../slices.rs"]
 mod slices;
+#[path = "../snapshots.rs"]
+mod snapshots;
 #[allow(dead_code)]
 #[path = "../sources.rs"]
 mod sources;
@@ -149,6 +154,9 @@ fn check(
         &local,
     ));
     all.extend(links::sr13_links(&files));
+    // C-136: SR-13 (câu ảnh chụp trạng thái) và SR-14 (tên công khai) chạy trong `acf check`.
+    all.extend(snapshots::sr13_snapshots(&files));
+    all.extend(naming::sr14(&files, &d.tables));
     all.extend(corpus::sr23(&d, &files));
     all.extend(quadrant::sr19(&d));
     all.extend(quadrant::sr20(&d));
@@ -773,6 +781,24 @@ mod tests {
         let (text, green) = report(&[note], 0);
         assert!(green);
         assert_eq!(text, "NOTE  SR-9 a.md:3  m\n\nProof 1: green — 0 red; requirements checked: 0\nno requirements yet\n");
+    }
+
+    #[test]
+    fn sr13_sr14_trong_check() {
+        let d = testutil::dir(&[
+            ("choices.md", "x\n"),
+            ("problem-space.md", "# P\n\n## Status\n"),
+            ("solution-space.md", "# S\n"),
+            ("k/src/lib.rs", "pub fn frobnicate() {}\n"),
+        ]);
+        let (f, _) = check(&d, &config::Config::default(), None).unwrap();
+        let red: Vec<_> = f
+            .iter()
+            .filter(|x| x.level == Level::Red)
+            .map(|x| (x.sr, x.line))
+            .collect();
+        assert!(red.contains(&("SR-13", 3)), "{red:?}");
+        assert!(red.contains(&("SR-14", 1)), "{red:?}");
     }
 
     #[test]
