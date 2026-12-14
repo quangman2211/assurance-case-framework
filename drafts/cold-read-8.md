@@ -11,15 +11,15 @@ Một agent mới chỉ đọc các tệp trong `checks/cold-read-allow.txt` cù
 | 7 | Lời tự nêu của chủ dự án nằm ở sổ lời, nhưng SR-4 và `Choice:` vẫn đòi dòng C | ④ (Unknowns) |
 | 8 | Chuyển C-12 sang sổ lời làm gãy Rationale (SR-6) và chuỗi truy SR-7 | ②: giữ mã C-n, ô Choice ghi `moved to ST-m`; SR-6, SR-7 được đi qua ST Không làm: C-123 cho dòng có ST `approval` được một phương án, nên không phải chuyển C-12 sang sổ lời. |
 | 9 | Hai lối thoát không có mốc (SR-45 "owner-stated", SR-49 "có từ trước") | ②: chỉ áp cho dòng đã có ở nhánh đích |
-| 10 | SR-51 chuyển gốc tin cậy sang `acf.toml` mà không khoá nó | ②: guard ghi cứng `acf.toml`, `.github/`, thư mục guard; thêm `/acf.toml` vào CODEOWNERS (PR khoá) |
+| 10 | SR-51 chuyển gốc tin cậy sang `acf.toml` mà không khoá nó | ②: guard ghi cứng `acf.toml`, `.github/`, thư mục guard; thêm `/acf.toml` vào CODEOWNERS (PR khoá) Đã sửa SR-51 (phần Specification); dòng CODEOWNERS làm ở PR khoá của SL-2e. |
 | 11 | SR-48 "tệp khoá" không có cơ chế; đưa vào `owner_files` thì thành vòng tròn với SR-49 | ②: theo mẫu SR-42, khoá bằng CODEOWNERS, không vào `owner_files` |
 | 12 | Sổ lời chỉ-thêm, không có đường gỡ lời lỡ chứa điều riêng | ④ (Unknowns) |
 | 13 | SR-46 chặn cả việc đã lên lịch (dời thư mục, viết bù D-n); chỉ giữ ô Decision; nhánh đích là gì | ②: so theo mã ở merge-base; giữ cả Status `superseded by`; đổi được khi có `Choice: C-n` Đã sửa SR-46. |
 | 14 | Mức chặn và miễn của SR-44 tới 49, 52 không nói | ②: mỗi SR một câu về mức (RED, NOTE, MARK) và miễn Đã sửa: câu chung ở SR-44. |
 | 15 | SR-44 nhận bảng theo cột Decision mà lại đỏ khi thiếu cột Decision | ②: nhận bảng theo cột `ID` cùng một trong các cột đặc trưng, hoặc theo dòng `D-n` |
-| 16 | Hồ sơ cũ đỏ hàng loạt khi nâng bản; `acf init` chưa hứa sinh sổ lời, cột Statement, các bảng mới | ②: sửa SR-50, nói rõ cách xử lý khi thiếu tệp, bảng |
+| 16 | Hồ sơ cũ đỏ hàng loạt khi nâng bản; `acf init` chưa hứa sinh sổ lời, cột Statement, các bảng mới | ②: sửa SR-50, nói rõ cách xử lý khi thiếu tệp, bảng Đã sửa SR-50. |
 | 17 | `acf init` luôn ghi `acf.toml`, nên SR-7 bật mặc định cho mọi dự án mới | ④ (Unknowns) |
-| 18 | SR-26, SR-34, README còn tả bố cục cũ; `init` lần hai trên bố cục cũ sinh hồ sơ rỗng thứ hai | ②: sửa SR-26, SR-34, SR-50 |
+| 18 | SR-26, SR-34, README còn tả bố cục cũ; `init` lần hai trên bố cục cũ sinh hồ sơ rỗng thứ hai | ②: sửa SR-26, SR-34, SR-50 Đã sửa SR-26, SR-50; SR-34 dẫn SR-26 nên theo luôn; README sửa ở điểm 51. |
 | 19 | SR-47: thêm dòng vào bảng Bounded contexts (không khoá) là hợp thức hoá `utils/` | ②: với `--base`, đổi bảng cần `Choice: C-n` Đã sửa SR-47. |
 | 20 | Cột Requirements của SL-2d thiếu R-2, R-7 mà SR-50, SR-51 truy về | ④ (Unknowns) |
 | 21 | Chữ của R-3, R-4 không chứa điều SR-44, 46, 52, 53 giữ | ④ (Unknowns) |
@@ -36,4 +36,4 @@ Một agent mới chỉ đọc các tệp trong `checks/cold-read-allow.txt` cù
 | 50 | SR và README vẫn nói `drafts/` sau C-115 | ②: đổi khi dời thư mục |
 | 51 | README trái lát này (Design "freely", Who edits what, lệnh cài, liên kết) | ②: PR không khoá sau khi tên chốt |
 | 52 | Thuật ngữ thiếu hay hai nghĩa (stakeholder statement, partitioning, dossier, "assurance case", "domain", "Status") | ②: thêm dòng với tên đã chốt; ④ cho tên chưa chốt (điểm 22) |
-| 53 | Bảng Argument thiếu dẫn KL và tiền đề | ②: thêm KL vào cột Tình trạng; thêm vế khoá `acf.toml` vào SR-51 |
+| 53 | Bảng Argument thiếu dẫn KL và tiền đề | ②: thêm KL vào cột Tình trạng; thêm vế khoá `acf.toml` vào SR-51 Đã sửa: KL vào cột Tình trạng của R-3, R-5; vế khoá ở SR-51. |
