@@ -132,7 +132,7 @@ checks = []
 checks = ["checks/src/decision.rs#sr46_changes", "checks/src/decision.rs#sr46_giu_quyet_dinh_cu", "checks/src/sr4.rs#sr46_tren_repo", "checks/src/ownerguard.rs#sr46_quyet_dinh_cu"]
 
 [SR-47]
-checks = []
+checks = ["checks/src/partitioning.rs#sr47", "checks/src/partitioning.rs#changed", "checks/src/partitioning.rs#ten_hop_le", "checks/src/partitioning.rs#ten_sai_loai", "checks/src/partitioning.rs#goc", "checks/src/partitioning.rs#doc_khoa_trong_acf_toml", "checks/src/ownerguard.rs#sr47_doi_luat_chia_thu_muc"]
 
 [SR-48]
 checks = []

@@ -84,6 +84,26 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
             "`references_unlocked_until` changed".to_string(),
         ));
     }
+    // SR-47: đổi luật cách chia, hay bảng Bounded contexts, là lựa chọn của chủ dự án.
+    if crate::partitioning::changed(&toml_before, cfg) {
+        changes.push((
+            "SR-47",
+            "acf.toml".to_string(),
+            "the `partitioning_*` rules changed".to_string(),
+        ));
+    }
+    for rel in crate::decision::DESIGN_FILES {
+        let p = in_dossier(cfg, rel);
+        if crate::partitioning::bc_rows(&p, &before(&p))
+            != crate::partitioning::bc_rows(&p, &after(&p))
+        {
+            changes.push((
+                "SR-47",
+                p.clone(),
+                "the Bounded contexts table changed".to_string(),
+            ));
+        }
+    }
     if toml_before.methods != cfg.methods {
         changes.push((
             "SR-35",
@@ -194,6 +214,50 @@ mod tests {
         assert_eq!(f.len(), 1);
         assert_eq!(f[0].sr, "SR-52");
         assert!(f[0].msg.starts_with("open PC-1 was removed"));
+    }
+
+    #[test]
+    fn sr47_doi_luat_chia_thu_muc() {
+        let toml = "partitioning_roots = [\"src\"]\n";
+        let bc = "| ID | Bounded context |\n|---|---|\n| BC-1 | billing |\n";
+        let base = repo(&[
+            ("docs/choices.md", CH),
+            ("acf.toml", toml),
+            ("docs/solution-space/design.md", bc),
+        ]);
+        g(&base, &["checkout", "-q", "-b", "pr"]);
+        write(
+            &base,
+            &[
+                ("acf.toml", "partitioning_roots = [\"lib\"]\n"),
+                (
+                    "docs/solution-space/design.md",
+                    &bc.replace("billing", "utils"),
+                ),
+            ],
+        );
+        g(&base, &["commit", "-q", "-am", "đổi"]);
+        let mut c = cfg();
+        c.partitioning_roots = vec!["lib".into()];
+        let f = run(&base, &c, "base").unwrap();
+        let got: Vec<(&str, String)> = f
+            .iter()
+            .map(|x| (x.sr, x.file.display().to_string()))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                ("SR-47", "acf.toml".into()),
+                ("SR-47", "docs/solution-space/design.md".into())
+            ]
+        );
+        assert!(f[0].msg.starts_with("the `partitioning_*` rules changed"));
+        assert!(f[1].msg.starts_with("the Bounded contexts table changed"));
+        g(
+            &base,
+            &["commit", "-q", "--allow-empty", "-m", "x\n\nChoice: C-1"],
+        );
+        assert!(run(&base, &c, "base").unwrap().is_empty());
     }
 
     #[test]
