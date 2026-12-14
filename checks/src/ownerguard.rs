@@ -74,8 +74,11 @@ fn toml_changes(toml_before: &Config, cfg: &Config) -> Vec<(&'static str, String
 /// Chạy cho các commit từ điểm rẽ với `base` tới HEAD.
 pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String> {
     let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
-    let before = |p: &str| git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default();
-    let after = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
+    // So theo dòng: trên Windows git có thể đổi LF thành CRLF khi checkout (core.autocrlf),
+    // nên bản trên đĩa khác bản trong git dù nội dung không đổi.
+    let lf = |s: String| s.replace("\r\n", "\n");
+    let before = |p: &str| lf(git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default());
+    let after = |p: &str| lf(std::fs::read_to_string(root.join(p)).unwrap_or_default());
     let mut changes: Vec<(&'static str, String, String)> = Vec::new();
     for f in &cfg.owner_files {
         if before(f) != after(f) {
@@ -210,6 +213,14 @@ mod tests {
         g(&d, &["add", "-A"]);
         g(&d, &["commit", "-q", "-m", msg]);
         run(&d, &cfg(), "base").unwrap()
+    }
+
+    #[test]
+    fn crlf_tren_dia_khong_tinh_la_doi() {
+        let crlf = CH.replace('\n', "\r\n");
+        assert!(pr(&[("docs/choices.md", &crlf)], "x").is_empty());
+        let f = pr(&[("docs/choices.md", &crlf.replace("| x |", "| y |"))], "x");
+        assert!(f.iter().any(|x| x.sr == "SR-4"), "{f:?}");
     }
 
     #[test]
