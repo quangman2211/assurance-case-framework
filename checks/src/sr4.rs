@@ -202,6 +202,62 @@ pub fn decisions_changed(path: &str, before: &str, after: &str) -> Vec<String> {
         .collect()
 }
 
+/// SR-53 với `--base`: check mới không vào chương trình đang bị thay.
+fn sr53_base(root: &Path, mb: &str) -> Vec<Finding> {
+    let mut out = Vec::new();
+    // SR-53: check mới không được vào chương trình đang bị thay.
+    if let Ok(d) = crate::proof1::Dossier::load(root) {
+        let map = "checks/sr-map.toml";
+        let before = git(root, &["show", &format!("{mb}:{map}")]).unwrap_or_default();
+        let now =
+            crate::trace::parse_map(&std::fs::read_to_string(root.join(map)).unwrap_or_default());
+        let acf = crate::trace::acf_files(
+            &std::fs::read_to_string(root.join(crate::trace::ACF_RS)).unwrap_or_default(),
+        );
+        let reps = crate::decision::open_replacees(&d);
+        for (line, t) in crate::trace::sr53_new(&before, &now, &acf, &reps) {
+            out.push(Finding {
+                sr: "SR-53",
+                file: PathBuf::from(map),
+                line,
+                level: Level::Red,
+                msg: format!("new check `{t}` goes into a program being replaced (an open Parallel changes row)"),
+                fix: None,
+            });
+        }
+    }
+    out
+}
+
+/// SR-46, SR-52 với `--base`: quyết định cũ và dòng PC `open` không bị bỏ hay sửa đè.
+fn design_changes(root: &Path, mb: &str, no_choice: bool) -> Vec<Finding> {
+    let mut out = Vec::new();
+    // SR-46: quyết định cũ không bị xoá hay sửa đè.
+    for p in crate::decision::DESIGN_FILES.iter().filter(|_| no_choice) {
+        let before = git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default();
+        let after = std::fs::read_to_string(root.join(p)).unwrap_or_default();
+        let both = crate::decision::sr46_changes(p, &before, &after)
+            .into_iter()
+            .map(|m| ("SR-46", m))
+            .chain(
+                crate::decision::sr52_changes(p, &before, &after)
+                    .into_iter()
+                    .map(|m| ("SR-52", m)),
+            );
+        for (sr, msg) in both {
+            out.push(Finding {
+                sr,
+                file: PathBuf::from(p),
+                line: 1,
+                level: Level::Red,
+                msg: format!("{msg}; or add a commit with a `Choice: C-n` line"),
+                fix: None,
+            });
+        }
+    }
+    out
+}
+
 /// Chạy SR-4 cho các commit `base..HEAD`.
 pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
     let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
@@ -252,32 +308,8 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
             });
         }
     }
-    // SR-46: quyết định cũ không bị xoá hay sửa đè.
-    for p in crate::decision::DESIGN_FILES
-        .iter()
-        .filter(|_| cited.is_empty())
-    {
-        let before = git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default();
-        let after = std::fs::read_to_string(root.join(p)).unwrap_or_default();
-        let both = crate::decision::sr46_changes(p, &before, &after)
-            .into_iter()
-            .map(|m| ("SR-46", m))
-            .chain(
-                crate::decision::sr52_changes(p, &before, &after)
-                    .into_iter()
-                    .map(|m| ("SR-52", m)),
-            );
-        for (sr, msg) in both {
-            out.push(Finding {
-                sr,
-                file: PathBuf::from(p),
-                line: 1,
-                level: Level::Red,
-                msg: format!("{msg}; or add a commit with a `Choice: C-n` line"),
-                fix: None,
-            });
-        }
-    }
+    out.extend(sr53_base(root, &mb));
+    out.extend(design_changes(root, &mb, cited.is_empty()));
     if cited.is_empty() {
         let before = git(root, &["show", &format!("{mb}:{SPEC}")]).unwrap_or_default();
         let after = std::fs::read_to_string(root.join(SPEC)).unwrap_or_default();
@@ -370,6 +402,33 @@ mod tests {
         assert_eq!(f.len(), 1);
         assert_eq!(f[0].sr, "SR-52");
         assert!(f[0].msg.starts_with("open PC-1: Replacee changed"));
+    }
+
+    #[test]
+    fn sr53_tren_repo() {
+        let pc = "| ID | Replacee | Replacer | Rationale | Closes with | Status |\n|---|---|---|---|---|---|\n| PC-1 | checks/src/old.rs | x | C-1 | SL-1 | open |\n";
+        let d = crate::testutil::repo(&[
+            ("choices.md", CH),
+            ("problem-space.md", ""),
+            ("solution-space.md", pc),
+            ("checks/sr-map.toml", "[SR-1]\nchecks = []\n"),
+            ("checks/src/bin/acf.rs", ""),
+        ]);
+        crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        crate::testutil::write(
+            &d,
+            &[(
+                "checks/sr-map.toml",
+                "[SR-1]\nchecks = [\"checks/src/old.rs#f\"]\n",
+            )],
+        );
+        crate::testutil::git(&d, &["commit", "-q", "-am", "thêm"]);
+        let f = sr4(&d, "base").unwrap();
+        assert_eq!(f.len(), 1);
+        assert_eq!((f[0].sr, f[0].line), ("SR-53", 1));
+        assert!(f[0]
+            .msg
+            .starts_with("new check `checks/src/old.rs#f` goes into"));
     }
 
     #[test]
