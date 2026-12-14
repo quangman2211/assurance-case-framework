@@ -216,7 +216,7 @@ fn check_protection(text: &str) -> Vec<String> {
             let rest = &text[at..];
             let open = rest.find('[')?;
             let close = rest[open..].find(']')? + open;
-            Some(rest[open + 1..close].to_string())
+            Some(rest[open..close].to_string())
         })
         .unwrap_or_default();
     for c in REQUIRED_CHECKS {
