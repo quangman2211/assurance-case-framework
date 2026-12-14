@@ -42,7 +42,7 @@ An Assessment is a judgment about an Influencer's impact on the Ends. Potential 
 
 ## 3. Business Policies
 
-Rules the customer sets, which you may not choose otherwise. Terms: OMG BMM (Directive, Business Policy).
+Rules the owner sets, which you may not choose otherwise. Terms: OMG BMM (Directive, Business Policy).
 
 | ID | Business Policy | Attributed to, date |
 |---|---|---|
