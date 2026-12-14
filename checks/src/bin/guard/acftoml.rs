@@ -31,11 +31,8 @@ pub fn parse(text: &str) -> Result<AcfToml, String> {
     };
     let mut lines = text.lines().enumerate();
     while let Some((i, line)) = lines.next() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let Some((k, v)) = line.split_once('=') else {
+        // Dòng trống, dòng chú thích (`# …`) và dòng `[bảng]` không có khoá nào trong ba khoá.
+        let Some((k, v)) = line.trim().split_once('=') else {
             continue;
         };
         let (k, mut v) = (k.trim(), v.trim().to_string());
@@ -100,7 +97,7 @@ mod tests {
     #[test]
     fn doc_ba_khoa() {
         let c = parse(
-            "# x\ndossier = \"docs\" # hồ sơ\nsr_map = \"m.toml\"\nrequire_trace = true\n\
+            "# x\n# dossier = \"y\"\n[t]\ndossier = \"docs\" # hồ sơ\nsr_map = \"m.toml\"\nrequire_trace = true\n\
              owner_files = [\"a.md\",\n  \"b/c.md\", ]\n",
         )
         .unwrap();
@@ -131,6 +128,10 @@ mod tests {
         assert_eq!(load(&d).unwrap(), None);
         std::fs::write(d.join(FILE), "dossier = \"x\"\n").unwrap();
         assert_eq!(load(&d).unwrap().unwrap().dossier, "x");
+        std::fs::remove_dir_all(&d).unwrap();
+        // Có mà không đọc được (ở đây là thư mục) thì lỗi, không coi như vắng.
+        std::fs::create_dir_all(d.join(FILE)).unwrap();
+        assert!(load(&d).is_err());
         std::fs::remove_dir_all(&d).unwrap();
     }
 }
