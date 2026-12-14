@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 const STATUSES: &[&str] = &["planned", "open", "closed"];
 
 /// R đã xác nhận: dòng R có cột "Confirmed by, date" không trống.
-fn confirmed(d: &Dossier) -> BTreeSet<String> {
+pub(crate) fn confirmed(d: &Dossier) -> BTreeSet<String> {
     let mut set = BTreeSet::new();
     for t in d
         .tables

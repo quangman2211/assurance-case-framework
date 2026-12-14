@@ -178,3 +178,6 @@ checks = [".github/workflows/checks.yml"]
 
 [SR-55]
 checks = ["acf/src/vertical_slice/status.rs#status", "acf/src/vertical_slice/status.rs#sr55_tinh_hinh", "acf/src/installation/tools.rs#run", "acf/src/installation/tools.rs#status_in_tinh_hinh"]
+
+[SR-56]
+checks = ["acf/src/vertical_slice/gate.rs#gate", "acf/src/vertical_slice/gate.rs#sr56_cong3_san", "acf/src/vertical_slice/gate.rs#sr56_cong3_thieu_check", "acf/src/vertical_slice/gate.rs#sr56_cong1_cong2", "acf/src/installation/tools.rs#gate_in_cong_ke_tiep"]

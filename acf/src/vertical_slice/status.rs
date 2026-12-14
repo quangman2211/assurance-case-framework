@@ -8,7 +8,7 @@ use std::path::Path;
 
 /// Chỗ của một dòng, tương đối với gốc repo, dấu `/`. Đường dẫn bảng tương đối với thư mục
 /// hồ sơ `dir`.
-fn place(dir: &str, t: &Table, r: &Row) -> String {
+pub(crate) fn place(dir: &str, t: &Table, r: &Row) -> String {
     let p = match dir.trim_matches('/') {
         "" | "." => t.file.clone(),
         d => Path::new(d).join(&t.file),
