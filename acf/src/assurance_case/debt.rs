@@ -286,6 +286,20 @@ pub fn plan_at(root: &Path) -> (String, u8) {
     (s, 0)
 }
 
+/// Dòng của `acf status` (SR-55): số dòng nợ và số tệp chưa áp; `None` khi chưa có danh sách.
+pub fn status_line(root: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(root.join(FILE)).ok()?;
+    let all = entries(&text);
+    let u = all
+        .iter()
+        .filter(|(_, k)| k.split('\t').next() == Some(UNADOPTED))
+        .count();
+    Some(format!(
+        "debt {FILE}: {} findings, {u} of them files not yet adopted (acf debt plan)",
+        all.len()
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -437,5 +451,16 @@ mod tests {
         assert_eq!(out, "s/a\t1 files not yet adopted\tchurn 1\n1 clusters; adopt them in this order, one slice each (C-147)\n");
         std::fs::write(d.join(FILE), "SR-13\ty.rs\tl\n").unwrap();
         assert_eq!(plan_at(&d), ("every file is adopted\n".to_string(), 0));
+    }
+
+    #[test]
+    fn sr55_dong_no() {
+        let d = testutil::dir(&[]);
+        assert_eq!(status_line(&d), None);
+        testutil::write(&d, &[(FILE, "# x\nSR-7\ta\tu\nSR-13\tb\tl\nSR-7\tc\tu\n")]);
+        assert_eq!(
+            status_line(&d).as_deref(),
+            Some("debt acf-debt.txt: 3 findings, 2 of them files not yet adopted (acf debt plan)")
+        );
     }
 }

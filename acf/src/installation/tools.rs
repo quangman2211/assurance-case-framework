@@ -58,7 +58,8 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
         ["status"] => dossier(root, cfg).map(|d| {
             let mp = cfg.sr_map.as_deref().unwrap_or("acf/sr-map.toml");
             let map = crate::trace::parse_map(&sr_map(root, cfg));
-            let l = crate::vertical_slice::status::status(&cfg.dossier, &d, mp, &map);
+            let mut l = crate::vertical_slice::status::status(&cfg.dossier, &d, mp, &map);
+            l.extend(crate::assurance_case::debt::status_line(root));
             (lines(&l), 0)
         }),
         ["gate"] => dossier(root, cfg).map(|d| {
@@ -185,6 +186,12 @@ mod tests {
         assert_eq!(
             out,
             "open slice solution-space/specification.md:3 SL-1 (R-1)\nno check acf/sr-map.toml:1 SR-1\n"
+        );
+        crate::testutil::write(&d, &[("acf-debt.txt", "SR-7\tx.rs\tu\n")]);
+        let (out, _) = call(&d, &cfg(), &["status"]).unwrap();
+        assert!(
+            out.ends_with("1 of them files not yet adopted (acf debt plan)\n"),
+            "{out}"
         );
         assert_eq!(call(&d, &cfg(), &["status", "x"]), None);
     }
