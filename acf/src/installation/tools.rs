@@ -55,13 +55,7 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
                 0,
             ))
         }),
-        ["status"] => dossier(root, cfg).map(|d| {
-            let mp = cfg.sr_map.as_deref().unwrap_or("acf/sr-map.toml");
-            let map = crate::trace::parse_map(&sr_map(root, cfg));
-            let mut l = crate::vertical_slice::status::status(&cfg.dossier, &d, mp, &map);
-            l.extend(crate::assurance_case::debt::status_line(root));
-            (lines(&l), 0)
-        }),
+        ["status"] => status(root, cfg),
         ["gate"] => dossier(root, cfg).map(|d| {
             let mp = cfg.sr_map.as_deref().unwrap_or("acf/sr-map.toml");
             let map = crate::trace::parse_map(&sr_map(root, cfg));
@@ -126,6 +120,17 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
         _ => return None,
     };
     Some(r.unwrap_or_else(|e| e))
+}
+
+/// `acf status` (SR-55): tình hình hồ sơ, cộng dòng nợ khi có `acf-debt.txt`.
+fn status(root: &Path, cfg: &Config) -> Result<(String, u8), (String, u8)> {
+    dossier(root, cfg).map(|d| {
+        let mp = cfg.sr_map.as_deref().unwrap_or("acf/sr-map.toml");
+        let map = crate::trace::parse_map(&sr_map(root, cfg));
+        let mut l = crate::vertical_slice::status::status(&cfg.dossier, &d, mp, &map);
+        l.extend(crate::assurance_case::debt::status_line(root));
+        (lines(&l), 0)
+    })
 }
 
 /// `acf debt record` (SR-59): chạy `acf check` rồi ghi danh sách nợ lần đầu;
