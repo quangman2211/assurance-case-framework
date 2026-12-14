@@ -42,6 +42,35 @@ pub fn cited(log: &str) -> BTreeSet<String> {
         .collect()
 }
 
+/// Khoá của `acf.toml` là lựa chọn của chủ dự án: SR-42 (C-93), SR-47, SR-35 (C-88).
+fn toml_changes(toml_before: &Config, cfg: &Config) -> Vec<(&'static str, String, String)> {
+    let mut changes = Vec::new();
+    // C-93: mở khoá kho, hay đổi hạn mở, là lựa chọn của chủ dự án.
+    if toml_before.references_unlocked_until != cfg.references_unlocked_until {
+        changes.push((
+            "SR-42",
+            "acf.toml".to_string(),
+            "`references_unlocked_until` changed".to_string(),
+        ));
+    }
+    // SR-47: đổi luật cách chia, hay bảng Bounded contexts, là lựa chọn của chủ dự án.
+    if crate::partitioning::changed(toml_before, cfg) {
+        changes.push((
+            "SR-47",
+            "acf.toml".to_string(),
+            "the `partitioning_*` rules changed".to_string(),
+        ));
+    }
+    if toml_before.methods != cfg.methods {
+        changes.push((
+            "SR-35",
+            "acf.toml".to_string(),
+            "`methods` changed".to_string(),
+        ));
+    }
+    changes
+}
+
 /// Chạy cho các commit từ điểm rẽ với `base` tới HEAD.
 pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String> {
     let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
@@ -76,22 +105,7 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
     }
     // C-88: bật hay bỏ một gói phương pháp là lựa chọn của chủ dự án.
     let toml_before = crate::config::parse(&before("acf.toml")).unwrap_or_default();
-    // C-93: mở khoá kho, hay đổi hạn mở, là lựa chọn của chủ dự án.
-    if toml_before.references_unlocked_until != cfg.references_unlocked_until {
-        changes.push((
-            "SR-42",
-            "acf.toml".to_string(),
-            "`references_unlocked_until` changed".to_string(),
-        ));
-    }
-    // SR-47: đổi luật cách chia, hay bảng Bounded contexts, là lựa chọn của chủ dự án.
-    if crate::partitioning::changed(&toml_before, cfg) {
-        changes.push((
-            "SR-47",
-            "acf.toml".to_string(),
-            "the `partitioning_*` rules changed".to_string(),
-        ));
-    }
+    changes.extend(toml_changes(&toml_before, cfg));
     for rel in crate::decision::DESIGN_FILES {
         let p = in_dossier(cfg, rel);
         if crate::partitioning::bc_rows(&p, &before(&p))
@@ -103,13 +117,6 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
                 "the Bounded contexts table changed".to_string(),
             ));
         }
-    }
-    if toml_before.methods != cfg.methods {
-        changes.push((
-            "SR-35",
-            "acf.toml".to_string(),
-            "`methods` changed".to_string(),
-        ));
     }
     let cited = cited(&git(root, &["log", "--format=%B", &format!("{mb}..HEAD")])?);
     let choices_path = in_dossier(cfg, "choices.md");
@@ -136,6 +143,18 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
             }
             out.push(x);
         }
+    }
+    let ledger = in_dossier(cfg, crate::statements::LEDGER);
+    let (cb, lb) = (before(&choices_path), before(&ledger));
+    let (ca, la) = (after(&choices_path), after(&ledger));
+    for (sr, file, msg) in crate::statements::base_changes(
+        root,
+        (&choices_path, &ledger),
+        (&cb, &lb),
+        (&ca, &la),
+        &cited,
+    ) {
+        out.push(f(sr, &file, msg));
     }
     let choices = after(&choices_path);
     for c in &cited {
@@ -214,6 +233,23 @@ mod tests {
         assert_eq!(f.len(), 1);
         assert_eq!(f[0].sr, "SR-52");
         assert!(f[0].msg.starts_with("open PC-1 was removed"));
+    }
+
+    #[test]
+    fn so_loi_chi_them() {
+        let st = "| ID | Date | Attributed to | Type | Text | Parent item |\n|---|---|---|---|---|---|\n| ST-1 | 1/1 | owner | proposal | a | |\n| ST-2 | 1/1 | owner | proposal | b | |\n";
+        let p = "docs/problem-space/stakeholder-statements.md";
+        let base = repo(&[("docs/choices.md", CH), (p, st)]);
+        g(&base, &["checkout", "-q", "-b", "pr"]);
+        write(&base, &[(p, &st.replace("| a |", "| A |"))]);
+        g(&base, &["commit", "-q", "-am", "x\n\nChoice: C-1"]);
+        let f = run(&base, &cfg(), "base").unwrap();
+        assert_eq!(f.len(), 1);
+        assert_eq!(
+            (f[0].sr, f[0].file.display().to_string()),
+            ("SR-48", p.to_string())
+        );
+        assert!(f[0].msg.starts_with("ST-1 was changed"));
     }
 
     #[test]
