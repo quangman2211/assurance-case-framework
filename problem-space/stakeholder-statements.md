@@ -49,3 +49,4 @@ Lời chủ dự án và các bên liên quan, ghi nguyên văn (C-100 tới C-1
 | ST-43 | 13/12/2026 | owner | approval | A: lát mới trước SL-3 | C-119 |
 | ST-44 | 13/12/2026 | owner | approval | A: thêm customer | C-120 |
 | ST-45 | 13/12/2026 | owner | approval | A: để tới SL-2e | C-121 |
+| ST-46 | 14/12/2026 | owner | approval | Đóng, phát hành | C-135 |
