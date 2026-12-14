@@ -95,7 +95,7 @@ fn red(t: &Table, r: &Row, msg: String, fix: String) -> Finding {
 
 /// Ô Compliance hợp lệ: mã SR có thật, đường dẫn tồn tại như đích của `sr_map`, hay `manual: `
 /// kèm ít nhất một chữ.
-fn compliance_ok(root: &Path, srs: &BTreeSet<String>, cell: &str) -> bool {
+pub fn compliance_ok(root: &Path, srs: &BTreeSet<String>, cell: &str) -> bool {
     let c = cell.trim().trim_matches('`');
     if let Some(reason) = c.strip_prefix("manual:") {
         return !reason.trim().is_empty();

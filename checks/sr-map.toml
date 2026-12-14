@@ -126,7 +126,7 @@ checks = ["checks/src/proof1.rs#sr43_fix_sr6", "checks/src/proof1.rs#sr43_fix_sr
 checks = ["checks/src/decision.rs#sr44", "checks/src/decision.rs#dem_phuong_an", "checks/src/decision.rs#compliance", "checks/src/decision.rs#status", "checks/src/decision.rs#thieu_cot"]
 
 [SR-45]
-checks = []
+checks = ["checks/src/statements.rs#sr45", "checks/src/statements.rs#sr45_phuong_an", "checks/src/statements.rs#sr45_design_constraint"]
 
 [SR-46]
 checks = ["checks/src/decision.rs#sr46_changes", "checks/src/decision.rs#sr46_giu_quyet_dinh_cu", "checks/src/sr4.rs#sr46_tren_repo", "checks/src/ownerguard.rs#sr46_quyet_dinh_cu"]
@@ -135,10 +135,10 @@ checks = ["checks/src/decision.rs#sr46_changes", "checks/src/decision.rs#sr46_gi
 checks = ["checks/src/partitioning.rs#sr47", "checks/src/partitioning.rs#changed", "checks/src/partitioning.rs#ten_hop_le", "checks/src/partitioning.rs#ten_sai_loai", "checks/src/partitioning.rs#goc", "checks/src/partitioning.rs#doc_khoa_trong_acf_toml", "checks/src/ownerguard.rs#sr47_doi_luat_chia_thu_muc"]
 
 [SR-48]
-checks = []
+checks = ["checks/src/statements.rs#sr48", "checks/src/statements.rs#sr48_so_loi", "checks/src/statements.rs#ma_st"]
 
 [SR-49]
-checks = []
+checks = ["checks/src/statements.rs#sr49", "checks/src/statements.rs#sr49_cot_statement"]
 
 [SR-50]
 checks = []

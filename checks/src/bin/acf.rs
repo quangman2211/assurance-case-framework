@@ -28,6 +28,7 @@ mod nfc;
 mod ownerguard;
 #[path = "../partitioning.rs"]
 mod partitioning;
+
 #[allow(dead_code)]
 #[path = "../proof1.rs"]
 mod proof1;
@@ -51,6 +52,8 @@ mod sources;
 #[allow(dead_code)]
 #[path = "../sr4.rs"]
 mod sr4;
+#[path = "../statements.rs"]
+mod statements;
 #[allow(dead_code)]
 #[path = "../subdomain.rs"]
 mod subdomain;
@@ -143,6 +146,9 @@ fn check(
     all.extend(slices::sr24(&d));
     all.extend(decision::sr44(root, &d));
     all.extend(decision::sr52(root, &d));
+    all.extend(statements::sr45(root, &d, None));
+    all.extend(statements::sr48(&d));
+    all.extend(statements::sr49(&d, None));
     let public: std::collections::BTreeSet<String> = cfg
         .public_names
         .as_deref()
