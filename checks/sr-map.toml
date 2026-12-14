@@ -41,10 +41,10 @@ checks = ["checks/src/mutants.rs#unexplained", ".github/workflows/checks.yml", "
 checks = ["checks/src/trace.rs#sr12"]
 
 [SR-13]
-checks = [".github/workflows/checks.yml", "checks/src/links.rs#sr13_links", "checks/src/snapshots.rs#sr13_snapshots"]
+checks = [".github/workflows/checks.yml", "checks/src/links.rs#sr13_links", "checks/src/snapshots.rs#sr13_snapshots", "checks/src/bin/acf.rs#check"]
 
 [SR-14]
-checks = ["checks/src/naming.rs#sr14"]
+checks = ["checks/src/naming.rs#sr14", "checks/src/bin/acf.rs#check"]
 
 [SR-15]
 checks = ["checks/src/coldread.rs#breaches"]
