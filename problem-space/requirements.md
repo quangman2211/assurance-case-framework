@@ -68,6 +68,8 @@ Nói bằng hiện tượng ở mục Phenomena (`domain-knowledge.md`). R-1 là
 | R-7 | Người lạ, với agent loại nào cũng được, áp dụng được cho dự án mới và dự án đã có code | chủ dự án, 11/12/2026; một phần vào vòng đầu: người lạ, dự án mới, Claude Code (C-73) |
 | R-8 | Codebase không có nợ kỹ thuật và không có anti-pattern | chủ dự án, 11/12/2026 (tách từ R-5 cũ) |
 | R-9 | Đọc code vào hiểu được mục đích mà không cần comment (PH-9) | chủ dự án, 11/12/2026 (tách từ R-5 cũ) |
+| R-10 | Mỗi quyết định thiết kế của agent ghi được vì sao chọn và cách giữ | chủ dự án, 14/12/2026 (C-128) |
+| R-11 | Thành phần bị thay không nằm lại quá hạn đã định | chủ dự án, 14/12/2026 (C-128) |
 
 ## 4. Scope
 
