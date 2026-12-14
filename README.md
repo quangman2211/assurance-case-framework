@@ -208,6 +208,7 @@ Then, in your project:
 | `acf gate` | Says which gate the open slice is at and what it still lacks (an R not confirmed, a Trace with no C row, an SR with no check); when gate 3 is ready, prints the question for the owner with three fixed options; exit code 1 while something is missing (SR-56) |
 | `acf slice show <SL-n>` | Prints one slice: its status, order and trace, then for each of its requirements the SRs that trace to it and whether each has a check (SR-57) |
 | `acf new <kind>` | Prints the next free code of a kind of row (`C`, `ST`, `K`, `KL`, `SR`, `D`, `SL`…), where the highest one sits, and an empty row with the columns of its table; writes no file (SR-58) |
+| `acf debt record` | For a project that already has code: writes every finding `acf check` reports today into `acf-debt.txt`. Listed findings no longer block a merge, new ones do, and lines may only be removed (SR-59) |
 
 Optional `acf.toml` at the project root (SR-29):
 
