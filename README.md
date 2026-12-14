@@ -31,7 +31,7 @@ The two layers carry DDD's standard names. Documents are written like code: star
 
 | Layer | What it is | Who decides | Source of terms |
 |---|---|---|---|
-| Problem space | The world, without mentioning software. Contains: Ends, Influencers, Business Policies, domain knowledge, phenomena, requirements, motivating scenarios and competency questions, subdomains | The customer (owner) says it, the agent records it | Zave and Jackson; OMG BMM; Grüninger and Fox; SKOS, schema.org; DDD |
+| Problem space | The world, without mentioning software. Contains: Ends, Influencers, Business Policies, domain knowledge, phenomena, requirements, motivating scenarios and competency questions, subdomains | The customer says it, the owner confirms it, the agent records it | Zave and Jackson; OMG BMM; Grüninger and Fox; SKOS, schema.org; DDD |
 | Solution space | What you choose to reach the problem space. The Specification is the promise at the door (system requirements, known limitations). The Design is the inside of the machine (architecture characteristics, bounded contexts, decisions, design constraints) | The agent chooses. The owner only answers A/B questions about intent | Zave and Jackson; INCOSE; DDD; ADR |
 | Checks (`checks/`) | Real cases, characteristics and conventions written as tests a machine runs | The machine | |
 
@@ -82,7 +82,7 @@ Zave and Jackson (section 6.3) give five conditions for requirements engineering
 
 | Zave and Jackson's condition | In the framework | Who does it |
 |---|---|---|
-| 1. Every R is confirmed by the customer | "Confirmed by" column in Requirements | the owner, once |
+| 1. Every R is confirmed by the owner | "Confirmed by" column in Requirements | the owner, once |
 | 2. Every K is verified against the environment | "Verified by" column in Domain knowledge | the agent looks it up or measures it |
 | 3. S uses only phenomena the software sees, does not constrain the environment, does not speak about the future | "Phenomena" column in System requirements | the machine |
 | 4. S, K ⊢ R can be proven | The S, K ⊢ R table and the checks in `checks/` | the machine |
