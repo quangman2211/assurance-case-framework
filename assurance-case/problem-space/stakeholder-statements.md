@@ -61,3 +61,5 @@ Lời chủ dự án và các bên liên quan, ghi nguyên văn (C-100 tới C-1
 | ST-55 | 14/12/2026 | owner | approval | A: cờ và khoá | C-138 |
 | ST-56 | 14/12/2026 | owner | approval | A | C-139 |
 | ST-57 | 14/12/2026 | owner | approval | A | C-140 |
+| ST-58 | 14/12/2026 | owner | approval | Chọn D | C-141 |
+| ST-59 | 14/12/2026 | owner | approval | Chọn B | C-142 |
