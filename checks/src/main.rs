@@ -15,6 +15,7 @@ mod slices;
 mod snapshots;
 mod sources;
 mod sr4;
+mod statements;
 mod table;
 #[cfg(test)]
 mod testutil;
@@ -131,6 +132,9 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
     findings.extend(slices::sr24(&dossier));
     findings.extend(decision::sr44(root, &dossier));
     findings.extend(decision::sr52(root, &dossier));
+    findings.extend(statements::sr45(root, &dossier, None));
+    findings.extend(statements::sr48(&dossier));
+    findings.extend(statements::sr49(&dossier, None));
     findings.extend(trace::sr53(root, &dossier));
     findings.extend(trace::sr12(root, &dossier));
     findings.sort_by(|a, b| (a.level, &a.file, a.line).cmp(&(b.level, &b.file, b.line)));
