@@ -161,10 +161,8 @@ pub fn sr53_base(root: &Path, mb: &str) -> Vec<Finding> {
 
 /// SR-21 với `--base`: dòng SR của Specification `spec` đổi từ merge-base `mb` mà không trỏ
 /// về lựa chọn C nào thì chỉ báo. Gọi khi không commit nào có dòng `Choice: C-n`.
-pub fn sr21_base(root: &Path, mb: &str, spec: &str) -> Vec<Finding> {
-    let before = git(root, &["show", &format!("{mb}:{spec}")]).unwrap_or_default();
-    let after = std::fs::read_to_string(root.join(spec)).unwrap_or_default();
-    spec_without_choice(&before, &after)
+pub fn sr21_base(spec: &str, before: &str, after: &str) -> Vec<Finding> {
+    spec_without_choice(before, after)
         .into_iter()
         .map(|id| Finding {
             sr: "SR-21",

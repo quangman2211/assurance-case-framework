@@ -71,20 +71,15 @@ fn toml_changes(toml_before: &Config, cfg: &Config) -> Vec<(&'static str, String
     changes
 }
 
-/// Chạy cho các commit từ điểm rẽ với `base` tới HEAD.
-pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String> {
-    let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
-    // So theo dòng: trên Windows git có thể đổi LF thành CRLF khi checkout (core.autocrlf),
-    // nên bản trên đĩa khác bản trong git dù nội dung không đổi.
-    let lf = |s: String| s.replace("\r\n", "\n");
-    let before = |p: &str| lf(git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default());
-    let after = |p: &str| lf(std::fs::read_to_string(root.join(p)).unwrap_or_default());
-    let mut changes: Vec<(&'static str, String, String)> = Vec::new();
-    for f in &cfg.owner_files {
-        if before(f) != after(f) {
-            changes.push(("SR-4", f.clone(), format!("{f} changed")));
-        }
-    }
+/// Các bảng trong hồ sơ mà đổi thì cần lựa chọn của chủ dự án: quyết định (SR-28, SR-46,
+/// SR-52) và bảng Bounded contexts (SR-47). `old` đọc bản ở nhánh gốc theo đường dẫn tương
+/// đối trong hồ sơ; `after` đọc bản trên đĩa theo đường dẫn từ gốc repo.
+fn dossier_changes(
+    cfg: &Config,
+    old: &dyn Fn(&str) -> String,
+    after: &dyn Fn(&str) -> String,
+) -> Vec<(&'static str, String, String)> {
+    let mut changes = Vec::new();
     for rel in [
         "problem-space/domain-knowledge.md",
         "problem-space.md",
@@ -92,26 +87,23 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
         "solution-space.md",
     ] {
         let p = in_dossier(cfg, rel);
-        for k in decisions_changed(&p, &before(&p), &after(&p)) {
+        for k in decisions_changed(&p, &old(rel), &after(&p)) {
             changes.push(("SR-28", p.clone(), format!("{k} changed")));
         }
     }
     // SR-46: quyết định cũ không bị xoá hay sửa đè.
     for rel in crate::decision::DESIGN_FILES {
         let p = in_dossier(cfg, rel);
-        for msg in crate::decision::sr46_changes(&p, &before(&p), &after(&p)) {
+        for msg in crate::decision::sr46_changes(&p, &old(rel), &after(&p)) {
             changes.push(("SR-46", p.clone(), msg));
         }
-        for msg in crate::decision::sr52_changes(&p, &before(&p), &after(&p)) {
+        for msg in crate::decision::sr52_changes(&p, &old(rel), &after(&p)) {
             changes.push(("SR-52", p.clone(), msg));
         }
     }
-    // C-88: bật hay bỏ một gói phương pháp là lựa chọn của chủ dự án.
-    let toml_before = crate::config::parse(&before("acf.toml")).unwrap_or_default();
-    changes.extend(toml_changes(&toml_before, cfg));
     for rel in crate::decision::DESIGN_FILES {
         let p = in_dossier(cfg, rel);
-        if crate::partitioning::bc_rows(&p, &before(&p))
+        if crate::partitioning::bc_rows(&p, &old(rel))
             != crate::partitioning::bc_rows(&p, &after(&p))
         {
             changes.push((
@@ -121,6 +113,38 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
             ));
         }
     }
+    changes
+}
+
+/// Chạy cho các commit từ điểm rẽ với `base` tới HEAD.
+pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String> {
+    let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
+    // So theo dòng: trên Windows git có thể đổi LF thành CRLF khi checkout (core.autocrlf),
+    // nên bản trên đĩa khác bản trong git dù nội dung không đổi.
+    let lf = |s: String| s.replace("\r\n", "\n");
+    let before = |p: &str| lf(git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default());
+    let after = |p: &str| lf(std::fs::read_to_string(root.join(p)).unwrap_or_default());
+    // Bản cũ của một tệp trong hồ sơ đọc theo `dossier` của nhánh gốc: dời hồ sơ thì tệp
+    // vẫn so với chính nó, không thành tệp mới (SR-50).
+    // Tệp không có ở chỗ cũ (nhánh gốc chưa có tệp, hay chưa có `acf.toml`) thì đọc chỗ mới.
+    let toml_before = crate::config::parse(&before("acf.toml")).unwrap_or_default();
+    let old = |rel: &str| {
+        let t = before(&in_dossier(&toml_before, rel));
+        if t.is_empty() {
+            before(&in_dossier(cfg, rel))
+        } else {
+            t
+        }
+    };
+    let mut changes: Vec<(&'static str, String, String)> = Vec::new();
+    for f in &cfg.owner_files {
+        if before(f) != after(f) {
+            changes.push(("SR-4", f.clone(), format!("{f} changed")));
+        }
+    }
+    // C-88: bật hay bỏ một gói phương pháp là lựa chọn của chủ dự án.
+    changes.extend(toml_changes(&toml_before, cfg));
+    changes.extend(dossier_changes(cfg, &old, &after));
     let cited = cited(&git(root, &["log", "--format=%B", &format!("{mb}..HEAD")])?);
     let choices_path = in_dossier(cfg, "choices.md");
     let f = |sr, file: &str, msg: String| Finding {
@@ -148,7 +172,7 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
         }
     }
     let ledger = in_dossier(cfg, crate::statements::LEDGER);
-    let (cb, lb) = (before(&choices_path), before(&ledger));
+    let (cb, lb) = (old("choices.md"), old(crate::statements::LEDGER));
     let (ca, la) = (after(&choices_path), after(&ledger));
     for (sr, file, msg) in crate::statements::base_changes(
         root,
@@ -167,9 +191,9 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
     }
     if cited.is_empty() {
         out.extend(crate::sr4::sr21_base(
-            root,
-            &mb,
             &in_dossier(cfg, crate::sr4::SPEC),
+            &old(crate::sr4::SPEC),
+            &after(&in_dossier(cfg, crate::sr4::SPEC)),
         ));
     }
     // SR-53 (C-109 D) là luật riêng của repo có chính code `acf`.
@@ -213,6 +237,37 @@ mod tests {
         g(&d, &["add", "-A"]);
         g(&d, &["commit", "-q", "-m", msg]);
         run(&d, &cfg(), "base").unwrap()
+    }
+
+    #[test]
+    fn doi_cho_ho_so_thi_so_voi_cho_cu() {
+        let d = repo(&[
+            ("choices.md", CH),
+            ("solution-space/design.md", DD),
+            ("problem-space/domain-knowledge.md", SD),
+        ]);
+        g(&d, &["checkout", "-q", "-b", "pr"]);
+        std::fs::create_dir_all(d.join("docs")).unwrap();
+        for f in ["choices.md", "solution-space", "problem-space"] {
+            g(&d, &["mv", f, &format!("docs/{f}")]);
+        }
+        write(&d, &[("acf.toml", "dossier = \"docs\"\n")]);
+        g(&d, &["add", "-A"]);
+        g(&d, &["commit", "-q", "-m", "dời"]);
+        let cfg = crate::config::load(&d).unwrap();
+        let f = run(&d, &cfg, "base").unwrap();
+        assert!(f.is_empty(), "nội dung không đổi thì không báo: {f:?}");
+        // Sửa đè D-1 khi dời thì vẫn bị bắt (SR-46).
+        write(
+            &d,
+            &[(
+                "docs/solution-space/design.md",
+                &DD.replace("dùng A", "dùng B"),
+            )],
+        );
+        g(&d, &["commit", "-q", "-am", "sửa"]);
+        let f = run(&d, &cfg, "base").unwrap();
+        assert!(f.iter().any(|x| x.sr == "SR-46"), "{f:?}");
     }
 
     #[test]

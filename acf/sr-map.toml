@@ -141,7 +141,7 @@ checks = ["acf/src/statements.rs#sr48", "acf/src/statements.rs#sr48_so_loi", "ac
 checks = ["acf/src/statements.rs#sr49", "acf/src/statements.rs#sr49_cot_statement", "acf/src/statements.rs#so_nhanh_dich"]
 
 [SR-50]
-checks = ["acf/src/scaffold.rs#init", "acf/src/scaffold.rs#init_ghi_du_tep_va_khong_ghi_de", "acf/src/bin/acf.rs#run_init", "acf/tests/acf_cli.rs#init_roi_check_roi_init_lai", "acf/tests/acf_cli.rs#init_method_va_method_add"]
+checks = ["acf/src/scaffold.rs#init", "acf/src/scaffold.rs#init_ghi_du_tep_va_khong_ghi_de", "acf/src/bin/acf.rs#run_init", "acf/tests/acf_cli.rs#init_roi_check_roi_init_lai", "acf/tests/acf_cli.rs#init_method_va_method_add", "acf/src/ownerguard.rs#doi_cho_ho_so_thi_so_voi_cho_cu"]
 
 [SR-51]
 checks = ["acf/guard/main.rs#danh_sach_tu_acf_toml", "acf/guard/main.rs#acf_toml_hong_thi_do", "acf/guard/srmap.rs#doc_acf_toml", "acf/guard/acftoml.rs#doc_ba_khoa"]
