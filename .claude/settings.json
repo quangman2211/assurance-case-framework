@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cargo run --quiet --offline --manifest-path \"$CLAUDE_PROJECT_DIR/checks/Cargo.toml\" --bin guard -- hook"
+            "command": "cargo run --quiet --offline --manifest-path \"$CLAUDE_PROJECT_DIR/acf/Cargo.toml\" --bin guard -- hook"
           }
         ]
       }

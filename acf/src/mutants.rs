@@ -1,6 +1,6 @@
 //! SR-11 (C-18, C-20): mutation testing trên code thực hiện SR. Code thực hiện SR là các
-//! tệp `.rs` có trong bảng ánh xạ `checks/sr-map.toml` (SR-18). Mỗi mutant sống phải bị giết
-//! bằng test mới, hoặc có trong `checks/mutants.toml` kèm lý do. Lời xác nhận của phiên khác
+//! tệp `.rs` có trong bảng ánh xạ `acf/sr-map.toml` (SR-18). Mỗi mutant sống phải bị giết
+//! bằng test mới, hoặc có trong `acf/mutants.toml` kèm lý do. Lời xác nhận của phiên khác
 //! chỉ báo (C-36).
 
 use crate::proof1::{Finding, Level};

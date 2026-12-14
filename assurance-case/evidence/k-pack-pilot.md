@@ -7,7 +7,7 @@ Làm thử theo câu anh hỏi ("Làm thử gói 10 K đi"), để đo chi phí 
 | Bước | Ai làm | Kết quả |
 |---|---|---|
 | Chọn 10 chủ đề | agent | theo các R hay gặp khi giao việc cho agent viết code |
-| Tra, đọc, viết câu K | một agent (tra) | 10 K, mỗi K 2–3 nguồn độc lập về tác giả |
+| Tìm, đọc, viết câu K | một agent (tìm nguồn) | 10 K, mỗi K 2–3 nguồn độc lập về tác giả |
 | Kiểm chữ (`kiem_doan`) | agent tra; agent chính kiểm lại 3 câu ngẫu nhiên | 37/37 câu trích khớp nguyên văn; 3/3 kiểm lại khớp |
 | Kiểm nghĩa | một agent mới, chỉ thấy câu K và câu trích | **8/10 K nói mạnh hơn nguồn**; 2/10 đạt nguyên |
 | Sửa câu K | agent chính | thu hẹp theo câu trích; chưa chạy kiểm nghĩa lần hai |

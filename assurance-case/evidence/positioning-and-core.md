@@ -77,7 +77,7 @@ Liệt kê theo kiến thức sẵn có; riêng Problem Frames và ADD đã tra 
 
 ### 7.5 Framework đổi những gì
 
-![Vòng đời khi ghép mô hình 4 ô và bộ não](../figures/lifecycle-four-quadrants.svg)
+![Vòng đời khi ghép mô hình 4 ô và bộ não](../../figures/lifecycle-four-quadrants.svg)
 
 **Vòng đời:**
 - ~~Thêm cổng 4 ô ở các bước 1, 2, 4, 6, 8~~: xong, README mục Lifecycle.

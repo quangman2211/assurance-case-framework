@@ -1,6 +1,6 @@
 //! SR-4: một thay đổi đổi mục được bảo vệ phải trỏ về một dòng `choices.md` đủ trường, bằng
 //! dòng `Choice: C-n` trong commit (D-3). So bản ở nhánh gốc với bản hiện tại theo mục, không
-//! theo tệp: Assessment (C-42) và lớp giữ của `checks/` (C-41) được miễn.
+//! theo tệp: Assessment (C-42) và lớp giữ của `acf/` (C-41) được miễn.
 //!
 //! SR-21 (C-52, ranh giới ② và ④): một SR thêm, đổi hay bỏ mà dòng SR không trỏ về một
 //! lựa chọn C nào và không commit nào có dòng `Choice:` thì báo (không chặn), để chủ dự án
@@ -137,7 +137,7 @@ pub fn sr53_base(root: &Path, mb: &str) -> Vec<Finding> {
     let mut out = Vec::new();
     // SR-53: check mới không được vào chương trình đang bị thay.
     if let Ok(d) = crate::proof1::Dossier::load(root) {
-        let map = "checks/sr-map.toml";
+        let map = "acf/sr-map.toml";
         let before = git(root, &["show", &format!("{mb}:{map}")]).unwrap_or_default();
         let now =
             crate::trace::parse_map(&std::fs::read_to_string(root.join(map)).unwrap_or_default());

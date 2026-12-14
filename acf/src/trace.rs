@@ -1,5 +1,5 @@
 //! SR-7 (mỗi tệp truy được về một R hay một Goal, C-38, D-4) và SR-18 (mỗi SR có check
-//! trong bảng ánh xạ `checks/sr-map.toml`, C-41). Chạy trong job proof1 (D-8).
+//! trong bảng ánh xạ `acf/sr-map.toml`, C-41). Chạy trong job proof1 (D-8).
 
 use crate::proof1::{codes, Dossier, Finding, Level};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -284,7 +284,7 @@ pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
     out
 }
 
-/// SR-53: tệp mà `acf check` chạy, tức `checks/src/bin/acf.rs` cùng các tệp nó nạp bằng
+/// SR-53: tệp mà `acf check` chạy, tức `acf/src/bin/acf.rs` cùng các tệp nó nạp bằng
 /// `#[path = "../x.rs"]` (crate không có lib, D-21).
 pub fn acf_files(acf_rs: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::from([ACF_RS.to_string()]);
@@ -294,21 +294,21 @@ pub fn acf_files(acf_rs: &str) -> BTreeSet<String> {
             .strip_prefix("#[path = \"../")
             .and_then(|x| x.strip_suffix("\"]"))
         {
-            out.insert(format!("checks/src/{p}"));
+            out.insert(format!("acf/src/{p}"));
         }
     }
     out
 }
 
 /// Tệp chạy `acf` (SR-53).
-pub const ACF_RS: &str = "checks/src/bin/acf.rs";
+pub const ACF_RS: &str = "acf/src/bin/acf.rs";
 
 /// Chỗ SR-53 miễn: cổng R-2, workflow, cấu hình hook (SR-3), test tích hợp gọi tệp chạy.
 const SR53_EXEMPT: &[&str] = &[
-    "checks/src/bin/guard/",
+    "acf/guard/",
     ".github/",
     ".claude/settings.json",
-    "checks/tests/",
+    "acf/tests/",
 ];
 
 /// Đường dẫn `target` (bỏ `#hàm`) khớp `prefix` theo từng phần đường dẫn.
@@ -369,7 +369,7 @@ pub fn sr53_new(
 /// SR-53 trên repo này (không `--base`): đích ngoài code `acf` mà khớp Replacee của dòng PC
 /// `open` thì chỉ báo; còn lại thì đỏ.
 pub fn sr53(root: &Path, d: &Dossier) -> Vec<Finding> {
-    let map_path = Path::new("checks/sr-map.toml");
+    let map_path = Path::new("acf/sr-map.toml");
     let map = parse_map(&std::fs::read_to_string(root.join(map_path)).unwrap_or_default());
     let acf = acf_files(&std::fs::read_to_string(root.join(ACF_RS)).unwrap_or_default());
     let reps = crate::decision::open_replacees(d);
@@ -479,11 +479,11 @@ pub fn impact(
             }
         }
     }
-    if let Ok(text) = std::fs::read_to_string(root.join("checks/sr-map.toml")) {
+    if let Ok(text) = std::fs::read_to_string(root.join("acf/sr-map.toml")) {
         for (id, (line, targets)) in parse_map(&text) {
             if via.contains(&id) {
                 for x in targets {
-                    out.push(format!("check checks/sr-map.toml:{line}  {id} → {x}"));
+                    out.push(format!("check acf/sr-map.toml:{line}  {id} → {x}"));
                 }
             }
         }
@@ -516,11 +516,7 @@ mod tests {
         let acf = acf_files("mod x;\n#[path = \"../a.rs\"]\nmod a;\n  #[path = \"../b/c.rs\"]\n#[path = \"x.rs\"]\n");
         assert_eq!(
             acf.into_iter().collect::<Vec<_>>(),
-            vec![
-                "checks/src/a.rs",
-                "checks/src/b/c.rs",
-                "checks/src/bin/acf.rs"
-            ]
+            vec!["acf/src/a.rs", "acf/src/b/c.rs", "acf/src/bin/acf.rs"]
         );
         assert!(
             path_under("old/x.rs#f", "old")
@@ -532,23 +528,23 @@ mod tests {
 
     #[test]
     fn sr53_dich_ngoai_acf() {
-        let map = parse_map("[SR-1]\nchecks = [\"checks/src/a.rs#f\", \"checks/src/bin/acf.rs#g\", \"checks/src/old.rs#h\", \"checks/src/new.rs\", \"checks/src/bin/guard/main.rs#k\", \".github/workflows/c.yml\", \".claude/settings.json\", \"checks/tests/t.rs#m\"]\n");
+        let map = parse_map("[SR-1]\nchecks = [\"acf/src/a.rs#f\", \"acf/src/bin/acf.rs#g\", \"acf/src/old.rs#h\", \"acf/src/new.rs\", \"acf/guard/main.rs#k\", \".github/workflows/c.yml\", \".claude/settings.json\", \"acf/tests/t.rs#m\"]\n");
         let acf = acf_files("#[path = \"../a.rs\"]\n");
-        let reps = vec!["checks/src/old.rs".to_string()];
+        let reps = vec!["acf/src/old.rs".to_string()];
         assert_eq!(
             sr53_outside(&map, &acf, &reps),
             vec![
-                (1, "checks/src/old.rs#h".to_string(), true),
-                (1, "checks/src/new.rs".to_string(), false)
+                (1, "acf/src/old.rs#h".to_string(), true),
+                (1, "acf/src/new.rs".to_string(), false)
             ]
         );
         // Với --base: chỉ đích mới trong Replacee là đỏ.
         assert_eq!(
             sr53_new("", &map, &acf, &reps),
-            vec![(1, "checks/src/old.rs#h".to_string())]
+            vec![(1, "acf/src/old.rs#h".to_string())]
         );
         assert!(sr53_new(
-            "[SR-1]\nchecks = [\"checks/src/old.rs#h\"]\n",
+            "[SR-1]\nchecks = [\"acf/src/old.rs#h\"]\n",
             &map,
             &acf,
             &reps
@@ -558,10 +554,13 @@ mod tests {
 
     #[test]
     fn sr53_tren_ho_so() {
-        let pc = "| ID | Replacee | Replacer | Rationale | Closes with | Status |\n|---|---|---|---|---|---|\n| PC-1 | `checks/src/old.rs` | x | C-1 | SL-1 | open |\n| PC-2 | checks/src/new.rs | x | C-1 | SL-1 | closed |\n";
+        let pc = "| ID | Replacee | Replacer | Rationale | Closes with | Status |\n|---|---|---|---|---|---|\n| PC-1 | `acf/src/old.rs` | x | C-1 | SL-1 | open |\n| PC-2 | acf/src/new.rs | x | C-1 | SL-1 | closed |\n";
         let root = crate::testutil::dir(&[
-            ("checks/sr-map.toml", "[SR-1]\nchecks = [\"checks/src/old.rs#h\", \"checks/src/new.rs\", \"checks/src/a.rs\"]\n"),
-            ("checks/src/bin/acf.rs", "#[path = \"../a.rs\"]\n"),
+            (
+                "acf/sr-map.toml",
+                "[SR-1]\nchecks = [\"acf/src/old.rs#h\", \"acf/src/new.rs\", \"acf/src/a.rs\"]\n",
+            ),
+            ("acf/src/bin/acf.rs", "#[path = \"../a.rs\"]\n"),
         ]);
         let d = Dossier::from_texts(&[("solution-space/design.md", pc)]);
         let got: Vec<(Level, String)> = sr53(&root, &d)
@@ -571,8 +570,8 @@ mod tests {
         assert_eq!(
             got,
             vec![
-                (Level::Exempt, "`checks/src/old.rs#h` is in a program being replaced (an open Parallel changes row)".to_string()),
-                (Level::Red, "`checks/src/new.rs` is not code that `acf check` runs".to_string()),
+                (Level::Exempt, "`acf/src/old.rs#h` is in a program being replaced (an open Parallel changes row)".to_string()),
+                (Level::Red, "`acf/src/new.rs` is not code that `acf check` runs".to_string()),
             ]
         );
     }
@@ -590,8 +589,8 @@ mod tests {
 
     #[test]
     fn tep_truy_duoc() {
-        assert!(exempt(".github/x") && exempt("drafts/a.md") && exempt("checks/Cargo.lock"));
-        assert!(!exempt("a.rs") && !exempt("checks/src/x.rs"));
+        assert!(exempt(".github/x") && exempt("drafts/a.md") && exempt("acf/Cargo.lock"));
+        assert!(!exempt("a.rs") && !exempt("acf/src/x.rs"));
         let g = Graph::new(&dossier());
         let lone = vec![file("figures/t.svg", "R-1 figures/t.svg")];
         assert_eq!(sr7(&g, &lone).len(), 1, "hình tự nhắc tên mình không tính");
@@ -601,7 +600,7 @@ mod tests {
     fn bang_anh_xa_tren_thu_muc() {
         let d = crate::testutil::dir(&[
             ("a.rs", "fn f() {}"),
-            ("checks/sr-map.toml", "[SR-1]\nchecks = [\"a.rs#f\"]\n[SR-2]\nchecks = [\"a.rs#g\", \"b.rs\"]\n[SR-9]\nchecks = []\n[AC-1]\nchecks = []\n"),
+            ("acf/sr-map.toml", "[SR-1]\nchecks = [\"a.rs#f\"]\n[SR-2]\nchecks = [\"a.rs#g\", \"b.rs\"]\n[SR-9]\nchecks = []\n[AC-1]\nchecks = []\n"),
         ]);
         assert!(target_ok(&d, "a.rs#f").is_ok());
         assert!(target_ok(&d, "a.rs").is_ok());
@@ -611,7 +610,7 @@ mod tests {
             "s.md",
             "| ID | X | Trace |\n|---|---|---|\n| SR-1 | y | R-1 |\n| SR-2 | z | R-1 |\n| SR-3 | z | R-1 |\n| SR-9 | z | R-1 |\n| AC-1 | a | R-1 |\n| AC-2 | a | R-1 |\n\n| Codes | Unknown (TBD/TBR) | Answered by |\n|---|---|---|\n| SR-3, AC-2 | x | y |\n",
         )]);
-        let f18 = sr18_at(&d, &ds, Path::new("checks/sr-map.toml"));
+        let f18 = sr18_at(&d, &ds, Path::new("acf/sr-map.toml"));
         let red: Vec<&str> = f18
             .iter()
             .filter(|f| f.level == Level::Red)
@@ -623,13 +622,13 @@ mod tests {
             .any(|m| m.contains("SR-2") && m.contains("function `g`")));
         assert!(red.iter().any(|m| m.contains("SR-9 has no check yet")));
         assert_eq!(f18.iter().filter(|f| f.level == Level::Exempt).count(), 1);
-        let f12 = sr12_at(&d, &ds, Path::new("checks/sr-map.toml"));
+        let f12 = sr12_at(&d, &ds, Path::new("acf/sr-map.toml"));
         assert_eq!(f12.iter().filter(|f| f.level == Level::Red).count(), 1);
         assert_eq!(f12.iter().filter(|f| f.level == Level::Exempt).count(), 1);
         let ok = crate::testutil::dir(&[
             ("a.rs", "fn f() {}"),
             (
-                "checks/sr-map.toml",
+                "acf/sr-map.toml",
                 "[SR-1]\nchecks = [\"a.rs#f\"]\n[AC-1]\nchecks = [\"a.rs#f\"]\n",
             ),
         ]);
@@ -637,12 +636,11 @@ mod tests {
             "s.md",
             "| ID | X | Trace |\n|---|---|---|\n| SR-1 | y | R-1 |\n| AC-1 | a | R-1 |\n",
         )]);
-        assert!(sr18_at(&ok, &ds1, Path::new("checks/sr-map.toml")).is_empty());
-        assert!(sr12_at(&ok, &ds1, Path::new("checks/sr-map.toml")).is_empty());
-        let missing =
-            crate::testutil::dir(&[("checks/sr-map.toml", "[AC-1]\nchecks = [\"x.rs\"]\n")]);
+        assert!(sr18_at(&ok, &ds1, Path::new("acf/sr-map.toml")).is_empty());
+        assert!(sr12_at(&ok, &ds1, Path::new("acf/sr-map.toml")).is_empty());
+        let missing = crate::testutil::dir(&[("acf/sr-map.toml", "[AC-1]\nchecks = [\"x.rs\"]\n")]);
         assert_eq!(
-            sr12_at(&missing, &ds1, Path::new("checks/sr-map.toml")).len(),
+            sr12_at(&missing, &ds1, Path::new("acf/sr-map.toml")).len(),
             1
         );
     }
@@ -662,7 +660,7 @@ mod tests {
             file("figures/z.svg", "<svg/>"),
             file("drafts/n.md", "figures/z.svg"),
             file("examples/vd/p.md", "R-1"),
-            file("checks/Cargo.lock", ""),
+            file("acf/Cargo.lock", ""),
         ];
         let out = sr7(&g, &files);
         let red: Vec<_> = out

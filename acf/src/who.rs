@@ -2,7 +2,7 @@
 //! được quyết, và agent tự sửa được hay phải hỏi chủ dự án (CQ-1, CQ-5, C-45). Câu hỏi viết
 //! bằng câu tự do đi qua adapter agent và chỉ báo (C-30), không nằm ở đây.
 
-#[path = "bin/guard/codeowners.rs"]
+#[path = "../guard/codeowners.rs"]
 #[allow(dead_code)]
 mod codeowners;
 

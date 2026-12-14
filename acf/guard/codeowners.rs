@@ -88,10 +88,7 @@ mod tests {
         assert!(!matches("/choices.md", "x/choices.md"));
         assert!(matches("/.github/", ".github/CODEOWNERS"));
         assert!(!matches("/.github/", ".githubx/a"));
-        assert!(matches(
-            "/checks/src/bin/guard/",
-            "checks/src/bin/guard/main.rs"
-        ));
+        assert!(matches("/acf/guard/", "acf/guard/main.rs"));
         assert!(matches("docs", "a/docs/x.md"));
         assert!(matches("*.md", "a/b.md"));
         assert!(matches("*", "bất kỳ"));

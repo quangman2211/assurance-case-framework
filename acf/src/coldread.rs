@@ -1,7 +1,7 @@
 //! Phạm vi đọc của một lần cold read (SR-15, C-27; viết lại bằng Rust theo C-39).
 //!
 //! Đọc nhật ký (JSONL) của phiên agent cold read, lấy mọi lần gọi công cụ, so tệp được
-//! chạm với `checks/cold-read-allow.txt`. Chạm ngoài danh sách thì lần cold read đó không
+//! chạm với `acf/cold-read-allow.txt`. Chạm ngoài danh sách thì lần cold read đó không
 //! được tính. Đỏ ở đây chỉ báo, không chặn merge (C-30).
 
 use crate::json::{self, Value};
@@ -284,14 +284,14 @@ mod tests {
     #[test]
     fn pham_vi() {
         let pats = vec!["README.md".to_string(), "choices.md".to_string()];
-        let files = vec!["README.md".to_string(), "checks/src/main.rs".to_string()];
+        let files = vec!["README.md".to_string(), "acf/src/main.rs".to_string()];
         let log = [
             call("Read", r#"{"file_path": "C:\\r\\README.md"}"#),
             call("Read", r#"{"file_path": "C:\\r\\checks\\src\\main.rs"}"#),
             call("Grep", r#"{"pattern": "x"}"#),
             call(
                 "Bash",
-                r#"{"command": "git log -p && cat checks/src/main.rs"}"#,
+                r#"{"command": "git log -p && cat acf/src/main.rs"}"#,
             ),
             call("Bash", r#"{"command": "gh api repos/o/r/contents/x"}"#),
             call("Write", r#"{"file_path": "x"}"#),
@@ -302,7 +302,7 @@ mod tests {
         assert!(b[0].contains("main.rs"));
         assert!(b[1].contains("'.'"));
         assert!(b[2].contains("log"));
-        assert!(b[3].contains("touches checks/src/main.rs"));
+        assert!(b[3].contains("touches acf/src/main.rs"));
         assert!(b[4].contains("contents"));
         assert!(b[5].contains("may only read"));
     }

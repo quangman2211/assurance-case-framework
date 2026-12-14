@@ -874,7 +874,7 @@ mod tests {
             ("choices.md", "x\n"),
             ("problem-space.md", "# P\n"),
             ("solution-space.md", "# S\n"),
-            ("checks/sr-map.toml", "[SR-1]\nchecks = [\"other/x.rs\"]\n"),
+            ("acf/sr-map.toml", "[SR-1]\nchecks = [\"other/x.rs\"]\n"),
         ];
         let sr53 = |d: &Path| {
             let (f, _) = check(d, &config::Config::default(), None).unwrap();

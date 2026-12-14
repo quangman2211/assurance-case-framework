@@ -9,7 +9,7 @@ use std::path::Path;
 
 /// Bảng ánh xạ SR → check: khoá `sr_map` của `acf.toml`, mặc định như repo này (SR-18).
 fn sr_map(root: &Path, cfg: &Config) -> String {
-    let p = cfg.sr_map.as_deref().unwrap_or("checks/sr-map.toml");
+    let p = cfg.sr_map.as_deref().unwrap_or("acf/sr-map.toml");
     std::fs::read_to_string(root.join(p)).unwrap_or_default()
 }
 
@@ -88,8 +88,7 @@ mod tests {
 
     const SPEC: &str = "# S\n\n| SR | Text | Trace |\n|---|---|---|\n| SR-1 | a | R-1 |\n";
     const REQ: &str = "# R\n\n| R | Text |\n|---|---|\n| R-1 | b |\n";
-    const MAP: &str =
-        "[SR-1]\nchecks = [\"checks/src/x.rs#f\", \"checks/src/x.rs#g\", \"README.md\"]\n";
+    const MAP: &str = "[SR-1]\nchecks = [\"acf/src/x.rs#f\", \"acf/src/x.rs#g\", \"README.md\"]\n";
 
     fn cfg() -> Config {
         crate::config::parse("").unwrap()
@@ -105,7 +104,7 @@ mod tests {
             ("solution-space/specification.md", SPEC),
             ("problem-space/requirements.md", REQ),
             ("choices.md", ""),
-            ("checks/sr-map.toml", MAP),
+            ("acf/sr-map.toml", MAP),
             ("README.md", "x"),
             (
                 "report.txt",
@@ -131,7 +130,7 @@ mod tests {
         let (out, code) = call(&d, &c, &["project", "read", "SR-1"]).unwrap();
         assert_eq!(code, 0);
         assert!(out.contains("specification.md#SR-1"), "{out}");
-        assert!(out.contains("checks/src/x.rs#f"), "{out}");
+        assert!(out.contains("acf/src/x.rs#f"), "{out}");
         let (out, code) = call(&d, &c, &["project", "read", "SR-9"]).unwrap();
         assert_eq!(
             (out.as_str(), code),
@@ -172,7 +171,7 @@ mod tests {
     fn mutants_files_tron() {
         let d = repo();
         let (out, code) = call(&d, &cfg(), &["mutants", "files"]).unwrap();
-        assert_eq!((out.as_str(), code), ("README.md\nchecks/src/x.rs\n", 0));
+        assert_eq!((out.as_str(), code), ("README.md\nacf/src/x.rs\n", 0));
     }
 
     #[test]

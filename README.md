@@ -21,9 +21,9 @@ The field calls this software assurance: having enough grounds to trust that sof
 
 The owner touches only the claim. The machine checks the rest.
 
-Templates for both layers are in [templates/](templates/), with an example from the bo-nao project in [examples/bo-nao/](examples/bo-nao/). Which requirements already have a check is in [checks/sr-map.toml](checks/sr-map.toml); which slices are open is in the Slices table of [solution-space/specification.md](solution-space/specification.md).
+Templates for both layers are in [acf/templates/](acf/templates/). This repo's own assurance case is in [assurance-case/](assurance-case/). Which requirements already have a check is in [acf/sr-map.toml](acf/sr-map.toml); which slices are open is in the Slices table of [assurance-case/solution-space/specification.md](assurance-case/solution-space/specification.md).
 
-Unsettled draft: [drafts/positioning-and-core.md](drafts/positioning-and-core.md). It covers what kind of framework this is, the core, which box each of the nine steps fills, and open work.
+Analysis: [assurance-case/evidence/positioning-and-core.md](assurance-case/evidence/positioning-and-core.md). It covers what kind of framework this is, the core, which box each of the nine steps fills, and open work.
 
 ## Overview
 
@@ -349,7 +349,3 @@ The sources below were read verbatim through the reference corpus on 11/12/2026,
 | schema.org (`ChooseAction`, `Recommendation`, `DefinedTerm`, `isBasedOn`) | https://schema.org/ChooseAction: "The act of expressing a preference from a set of options or a large or unbounded set of choices/options."; https://schema.org/Recommendation: "Recommendation is a type of Review that suggests or proposes something as the best option or best course of action."; https://schema.org/DefinedTerm: "A word, name, acronym, phrase, etc. with a formal definition."; https://schema.org/isBasedOn: "A resource from which this work is derived or from which it is a modification or adaptation."; looked up on 11/12/2026 |
 
 Originals downloaded and read on 11/12/2026: see `sources.md`.
-
-## Examples
-
-`examples/bo-nao/problem-space.md` is the problem space of bo-nao, the owner's book-corpus software, rewritten from the 11/12/2026 trial using the template. [examples/bo-nao/solution-space.md](examples/bo-nao/solution-space.md) is its solution space, written backwards from the existing code.

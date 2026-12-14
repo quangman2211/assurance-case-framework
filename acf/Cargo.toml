@@ -1,11 +1,16 @@
 [package]
-name = "checks"
+name = "acf"
 version = "0.4.0"
 edition = "2021"
 description = "Bộ kiểm của Assurance Case Framework (C-43): lõi CLI, adapter gọi vào"
 publish = false
 
 # Chỉ dùng thư viện chuẩn: không phải tải crate từ ngoài, build được khi không có mạng.
+# Tệp chạy `guard` nằm ngoài `src/` (C-122): một thư mục riêng để CODEOWNERS khoá.
+[[bin]]
+name = "guard"
+path = "guard/main.rs"
+
 [dependencies]
 
 # Nợ thiết kế (SR-13, D-14): hàm quá dài, quá rối là design smell (Long Method).

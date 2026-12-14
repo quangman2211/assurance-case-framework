@@ -1,11 +1,11 @@
 //! Check giữ R-2 (C-31, C-41, D-5). Là một tệp chạy riêng, không dùng mã nào ngoài thư mục
-//! này, để chỉ cần khoá thư mục này (cùng `checks/Cargo.toml`) là agent không sửa được nó
+//! này, để chỉ cần khoá thư mục này (cùng `acf/Cargo.toml`) là agent không sửa được nó
 //! mà không qua chủ dự án duyệt.
 //!
 //! - `guard check [gốc]`: fitness function của AC-1 và SR-17. Đỏ thì mã thoát 1.
 //! - `guard write <gốc> <đường dẫn>`: lõi của SR-3, cảnh báo khi agent sắp ghi vào tệp khoá.
 //!   Chỉ cảnh báo, luôn thoát 0 (C-29).
-//! - `guard sr-map <nhánh gốc> [gốc]`: `checks/sr-map.toml` chỉ được thêm, không được bỏ,
+//! - `guard sr-map <nhánh gốc> [gốc]`: `acf/sr-map.toml` chỉ được thêm, không được bỏ,
 //!   trừ khi có lựa chọn của chủ dự án (C-55).
 //!
 //! Có `acf.toml` thì danh sách tệp phải khoá, bảng SR → check và hồ sơ đọc từ đó (SR-51).
@@ -27,15 +27,15 @@ const MUST_BE_LOCKED: &[&str] = &[
     "problem-space/requirements.md",
     "architecture-characteristics.md",
     ".github/",
-    "checks/mutants.toml",
-    "checks/src/bin/guard/",
-    "checks/Cargo.toml",
+    "acf/mutants.toml",
+    "acf/guard/",
+    "acf/Cargo.toml",
     ".claude/settings.json",
 ];
 
 /// Gốc tin cậy của guard (SR-51): luôn phải khoá, kể cả khi có `acf.toml`, vì đổi một trong
 /// ba chỗ này là đổi chính danh sách hay chính check. Các tệp còn lại lấy từ `owner_files`.
-const TRUST_ROOTS: &[&str] = &[acftoml::FILE, ".github/", "checks/src/bin/guard/"];
+const TRUST_ROOTS: &[&str] = &[acftoml::FILE, ".github/", "acf/guard/"];
 
 /// Tệp phải khoá: không có `acf.toml` thì như cũ; có thì gốc tin cậy cộng `owner_files`.
 fn must_be_locked(cfg: Option<&acftoml::AcfToml>) -> Vec<String> {
@@ -368,7 +368,7 @@ mod tests {
     use super::*;
 
     const GOOD: &str = "/choices.md @chu\n/problem-space/requirements.md @chu\n/architecture-characteristics.md @chu\n\
-                        /checks/sr-map.toml @chu\n/checks/mutants.toml @chu\n/checks/src/bin/guard/ @chu\n/checks/Cargo.toml @chu\n/.claude/settings.json @chu\n/.github/ @chu\n";
+                        /acf/sr-map.toml @chu\n/acf/mutants.toml @chu\n/acf/guard/ @chu\n/acf/Cargo.toml @chu\n/.claude/settings.json @chu\n/.github/ @chu\n";
 
     fn old() -> Vec<String> {
         must_be_locked(None)
@@ -378,16 +378,8 @@ mod tests {
     fn danh_sach_tu_acf_toml() {
         let c = acftoml::parse("owner_files = [\"docs/choices.md\", \".github/\"]\n").unwrap();
         let v = must_be_locked(Some(&c));
-        assert_eq!(
-            v,
-            [
-                "acf.toml",
-                ".github/",
-                "checks/src/bin/guard/",
-                "docs/choices.md"
-            ]
-        );
-        let t = "/docs/choices.md @chu\n/checks/src/bin/guard/ @chu\n/.github/ @chu\n";
+        assert_eq!(v, ["acf.toml", ".github/", "acf/guard/", "docs/choices.md"]);
+        let t = "/docs/choices.md @chu\n/acf/guard/ @chu\n/.github/ @chu\n";
         let red = check_codeowners(t, &v);
         assert_eq!(red.len(), 1, "{red:?}");
         assert!(red[0].contains("`acf.toml`"));
@@ -413,10 +405,10 @@ mod tests {
 
     #[test]
     fn codeowners_thieu_mot_tep_thi_do() {
-        let t = GOOD.replace("/checks/Cargo.toml @chu\n", "");
+        let t = GOOD.replace("/acf/Cargo.toml @chu\n", "");
         let red = check_codeowners(&t, &old());
         assert_eq!(red.len(), 1);
-        assert!(red[0].contains("checks/Cargo.toml"));
+        assert!(red[0].contains("acf/Cargo.toml"));
     }
 
     #[test]

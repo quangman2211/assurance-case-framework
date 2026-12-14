@@ -1,19 +1,19 @@
 # Mục được bảo vệ (BP-1, SR-2): thay đổi chạm các tệp này phải được chủ dự án duyệt.
 # Trace: R-2; C-7, C-23, C-25, C-26, C-27, C-31, C-41; K-8.
 
-/choices.md        @quangman2211
-/problem-space/requirements.md  @quangman2211
-/architecture-characteristics.md  @quangman2211
+/assurance-case/choices.md        @quangman2211
+/assurance-case/problem-space/requirements.md  @quangman2211
+/assurance-case/architecture-characteristics.md  @quangman2211
 
 # Sổ lời (SR-48, C-100): chỉ thêm dòng; khoá như kho (SR-42), không vào owner_files.
-/problem-space/stakeholder-statements.md  @quangman2211
+/assurance-case/problem-space/stakeholder-statements.md  @quangman2211
 
-# Lớp giữ của checks/ (C-31, C-41): cấu hình mutation testing,
-# (bảng ánh xạ checks/sr-map.toml không khoá ở đây: guard sr-map giữ, chỉ cho thêm, C-55),
+# Lớp giữ của acf/ (C-31, C-41): cấu hình mutation testing,
+# (bảng ánh xạ acf/sr-map.toml không khoá ở đây: guard sr-map giữ, chỉ cho thêm, C-55),
 # các check của R-2 (tên ở solution-space/design.md, D-5).
-/checks/mutants.toml  @quangman2211
-/checks/src/bin/guard/  @quangman2211
-/checks/Cargo.toml     @quangman2211
+/acf/mutants.toml  @quangman2211
+/acf/guard/  @quangman2211
+/acf/Cargo.toml     @quangman2211
 
 # Hook SR-3 (C-48): agent không tắt được hook cảnh báo của chính mình.
 /acf.toml  @quangman2211

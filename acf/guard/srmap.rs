@@ -1,4 +1,4 @@
-//! `guard sr-map <nhánh gốc> [gốc]` (C-55): bảng `checks/sr-map.toml` không còn khoá bằng
+//! `guard sr-map <nhánh gốc> [gốc]` (C-55): bảng `acf/sr-map.toml` không còn khoá bằng
 //! CODEOWNERS, mà do check này giữ. Thay đổi chỉ siết thì xanh: thêm mục, thêm đích. Bỏ một
 //! mục hay một đích thì đỏ, trừ khi một commit trong PR có dòng `Choice: C-n` và C-n có
 //! trong `choices.md` (tệp khoá, nên dòng đó đã qua chủ dự án duyệt). Có `acf.toml` thì
@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::Command;
 
-pub const SR_MAP: &str = "checks/sr-map.toml";
+pub const SR_MAP: &str = "acf/sr-map.toml";
 
 /// Mục → các đích. Chỉ đọc dạng mà tệp đang dùng: `[MÃ]` rồi `checks = ["…", "…"]`.
 pub fn parse(text: &str) -> BTreeMap<String, BTreeSet<String>> {
@@ -156,7 +156,7 @@ mod tests {
             msg.len() + after.len()
         ));
         let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(d.join("checks")).unwrap();
+        std::fs::create_dir_all(d.join("acf")).unwrap();
         let g = |a: &[&str]| {
             assert!(Command::new("git")
                 .arg("-C")

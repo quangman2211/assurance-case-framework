@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 const OWNERS: &str = "/choices.md @chu\n/problem-space/requirements.md @chu\n/architecture-characteristics.md @chu\n\
-/checks/sr-map.toml @chu\n/checks/mutants.toml @chu\n/checks/src/bin/guard/ @chu\n/checks/Cargo.toml @chu\n/.claude/settings.json @chu\n/.github/ @chu\n";
+/acf/sr-map.toml @chu\n/acf/mutants.toml @chu\n/acf/guard/ @chu\n/acf/Cargo.toml @chu\n/.claude/settings.json @chu\n/.github/ @chu\n";
 const PROTECTION: &str = r#"{"required_status_checks": {"contexts": ["unit-tests", "guard", "proof1", "mutants"]}, "enforce_admins": true,
 "require_code_owner_reviews": true, "dismiss_stale_reviews": true, "allow_force_pushes": false, "allow_deletions": false}"#;
 
@@ -100,12 +100,8 @@ fn sr_map_them_va_bo() {
             .status
             .success())
     };
-    std::fs::create_dir_all(d.join("checks")).unwrap();
-    std::fs::write(
-        d.join("checks/sr-map.toml"),
-        "[SR-1]\nchecks = [\"a.rs\"]\n",
-    )
-    .unwrap();
+    std::fs::create_dir_all(d.join("acf")).unwrap();
+    std::fs::write(d.join("acf/sr-map.toml"), "[SR-1]\nchecks = [\"a.rs\"]\n").unwrap();
     git(&["-c", "user.email=t@t", "-c", "user.name=t", "add", "-A"]);
     git(&[
         "-c",
@@ -121,7 +117,7 @@ fn sr_map_them_va_bo() {
     let (code, out, _) = guard(&["sr-map", "base", root], &d, "");
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("sr-map: green"));
-    std::fs::write(d.join("checks/sr-map.toml"), "[SR-1]\nchecks = []\n").unwrap();
+    std::fs::write(d.join("acf/sr-map.toml"), "[SR-1]\nchecks = []\n").unwrap();
     git(&[
         "-c",
         "user.email=t@t",

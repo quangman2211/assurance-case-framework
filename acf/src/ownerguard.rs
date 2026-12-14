@@ -225,22 +225,22 @@ mod tests {
 
     #[test]
     fn sr21_sr53_nhu_checks_sr4() {
-        let pc = "| ID | Replacee | Replacer | Rationale | Closes with | Status |\n|---|---|---|---|---|---|\n| PC-1 | checks/src/old.rs | x | C-1 | SL-1 | open |\n";
+        let pc = "| ID | Replacee | Replacer | Rationale | Closes with | Status |\n|---|---|---|---|---|---|\n| PC-1 | acf/src/old.rs | x | C-1 | SL-1 | open |\n";
         let spec = "| ID | System requirement | Trace |\n|---|---|---|\n| SR-1 | a | R-1 |\n";
         let d = repo(&[
             ("choices.md", CH),
             ("problem-space.md", ""),
             ("solution-space.md", pc),
             ("solution-space/specification.md", spec),
-            ("checks/sr-map.toml", "[SR-1]\nchecks = []\n"),
+            ("acf/sr-map.toml", "[SR-1]\nchecks = []\n"),
         ]);
         g(&d, &["checkout", "-q", "-b", "pr"]);
         write(
             &d,
             &[
                 (
-                    "checks/sr-map.toml",
-                    "[SR-1]\nchecks = [\"checks/src/old.rs#f\"]\n",
+                    "acf/sr-map.toml",
+                    "[SR-1]\nchecks = [\"acf/src/old.rs#f\"]\n",
                 ),
                 (
                     "solution-space/specification.md",
