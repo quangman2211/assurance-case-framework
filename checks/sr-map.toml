@@ -144,7 +144,7 @@ checks = ["checks/src/statements.rs#sr49", "checks/src/statements.rs#sr49_cot_st
 checks = ["checks/src/scaffold.rs#init", "checks/src/scaffold.rs#init_ghi_du_tep_va_khong_ghi_de", "checks/src/bin/acf.rs#run_init", "checks/tests/acf_cli.rs#init_roi_check_roi_init_lai", "checks/tests/acf_cli.rs#init_method_va_method_add"]
 
 [SR-51]
-checks = []
+checks = ["checks/src/bin/guard/main.rs#danh_sach_tu_acf_toml", "checks/src/bin/guard/main.rs#acf_toml_hong_thi_do", "checks/src/bin/guard/srmap.rs#doc_acf_toml", "checks/src/bin/guard/acftoml.rs#doc_ba_khoa"]
 
 [SR-52]
 checks = ["checks/src/decision.rs#sr52", "checks/src/decision.rs#sr52_changes", "checks/src/decision.rs#sr52_dong_pc", "checks/src/decision.rs#sr52_d_bi_thay_can_dong_pc", "checks/src/decision.rs#sr52_base", "checks/src/ownerguard.rs#sr52_dong_pc_mo"]

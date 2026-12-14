@@ -7,7 +7,10 @@
 //!   Chỉ cảnh báo, luôn thoát 0 (C-29).
 //! - `guard sr-map <nhánh gốc> [gốc]`: `checks/sr-map.toml` chỉ được thêm, không được bỏ,
 //!   trừ khi có lựa chọn của chủ dự án (C-55).
+//!
+//! Có `acf.toml` thì danh sách tệp phải khoá, bảng SR → check và hồ sơ đọc từ đó (SR-51).
 
+mod acftoml;
 mod codeowners;
 mod srmap;
 
@@ -16,9 +19,9 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, ExitCode};
 
-/// Các tệp chứa mục được bảo vệ (Specification, định nghĩa "Mục được bảo vệ"; BP-1).
-/// Danh sách nằm ở đây, trong thư mục khoá, nên agent không thu hẹp được nó một mình.
-/// Đường dẫn kết thúc bằng `/` là cả thư mục.
+/// Các tệp chứa mục được bảo vệ (Specification, định nghĩa "Mục được bảo vệ"; BP-1), khi
+/// repo không có `acf.toml`. Danh sách nằm ở đây, trong thư mục khoá, nên agent không thu
+/// hẹp được nó một mình. Đường dẫn kết thúc bằng `/` là cả thư mục.
 const MUST_BE_LOCKED: &[&str] = &[
     "choices.md",
     "problem-space/requirements.md",
@@ -29,6 +32,26 @@ const MUST_BE_LOCKED: &[&str] = &[
     "checks/Cargo.toml",
     ".claude/settings.json",
 ];
+
+/// Gốc tin cậy của guard (SR-51): luôn phải khoá, kể cả khi có `acf.toml`, vì đổi một trong
+/// ba chỗ này là đổi chính danh sách hay chính check. Các tệp còn lại lấy từ `owner_files`.
+const TRUST_ROOTS: &[&str] = &[acftoml::FILE, ".github/", "checks/src/bin/guard/"];
+
+/// Tệp phải khoá: không có `acf.toml` thì như cũ; có thì gốc tin cậy cộng `owner_files`.
+fn must_be_locked(cfg: Option<&acftoml::AcfToml>) -> Vec<String> {
+    match cfg {
+        None => MUST_BE_LOCKED.iter().map(|s| s.to_string()).collect(),
+        Some(c) => {
+            let mut v: Vec<String> = TRUST_ROOTS.iter().map(|s| s.to_string()).collect();
+            for f in &c.owner_files {
+                if !v.contains(f) {
+                    v.push(f.clone());
+                }
+            }
+            v
+        }
+    }
+}
 
 /// Cấu hình bảo vệ nhánh mà R-2 cần (K-8, SR-2). Thiếu một dòng là có đường vượt cổng.
 const PROTECTION: &[(&str, &str)] = &[
@@ -85,8 +108,15 @@ fn main() -> ExitCode {
 
 fn check(root: &Path) -> ExitCode {
     let mut red = Vec::new();
+    let locked = match acftoml::load(root) {
+        Ok(cfg) => must_be_locked(cfg.as_ref()),
+        Err(e) => {
+            red.push(format!("SR-51: {e}"));
+            must_be_locked(None)
+        }
+    };
     match fs::read_to_string(root.join(".github/CODEOWNERS")) {
-        Ok(text) => red.extend(check_codeowners(&text)),
+        Ok(text) => red.extend(check_codeowners(&text, &locked)),
         Err(e) => red.push(format!("AC-1: cannot read .github/CODEOWNERS: {e}")),
     }
     match fs::read_to_string(root.join(".github/branch-protection.json")) {
@@ -120,7 +150,7 @@ fn check(root: &Path) -> ExitCode {
 
 /// AC-1: mọi tệp chứa mục được bảo vệ đều do chủ dự án giữ, theo luật khớp cuối cùng.
 /// Chủ dự án là người giữ `/.github/` (dòng tự bảo vệ).
-fn check_codeowners(text: &str) -> Vec<String> {
+fn check_codeowners(text: &str, locked: &[String]) -> Vec<String> {
     let rules = codeowners::parse(text);
     let mut red = Vec::new();
     for r in rules.iter().filter(|r| !codeowners::supported(&r.pattern)) {
@@ -136,7 +166,7 @@ fn check_codeowners(text: &str) -> Vec<String> {
             return red;
         }
     };
-    for path in MUST_BE_LOCKED {
+    for path in locked {
         // Với thư mục, xét một tệp bên trong: luật khớp tệp đó mới là luật GitHub dùng.
         let probe = if path.ends_with('/') {
             format!("{path}x")
@@ -340,15 +370,51 @@ mod tests {
     const GOOD: &str = "/choices.md @chu\n/problem-space/requirements.md @chu\n/architecture-characteristics.md @chu\n\
                         /checks/sr-map.toml @chu\n/checks/mutants.toml @chu\n/checks/src/bin/guard/ @chu\n/checks/Cargo.toml @chu\n/.claude/settings.json @chu\n/.github/ @chu\n";
 
+    fn old() -> Vec<String> {
+        must_be_locked(None)
+    }
+
+    #[test]
+    fn danh_sach_tu_acf_toml() {
+        let c = acftoml::parse("owner_files = [\"docs/choices.md\", \".github/\"]\n").unwrap();
+        let v = must_be_locked(Some(&c));
+        assert_eq!(
+            v,
+            [
+                "acf.toml",
+                ".github/",
+                "checks/src/bin/guard/",
+                "docs/choices.md"
+            ]
+        );
+        let t = "/docs/choices.md @chu\n/checks/src/bin/guard/ @chu\n/.github/ @chu\n";
+        let red = check_codeowners(t, &v);
+        assert_eq!(red.len(), 1, "{red:?}");
+        assert!(red[0].contains("`acf.toml`"));
+        assert!(check_codeowners(&format!("{t}/acf.toml @chu\n"), &v).is_empty());
+        // Tệp cũ ngoài owner_files không còn bắt buộc khi có acf.toml.
+        assert!(!v.contains(&"choices.md".to_string()));
+    }
+
+    #[test]
+    fn acf_toml_hong_thi_do() {
+        let d = std::env::temp_dir().join(format!("guard-sr51-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("acf.toml"), "owner_files = [x]\n").unwrap();
+        assert!(acftoml::load(&d).is_err());
+        assert_eq!(check(&d), ExitCode::FAILURE);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
     #[test]
     fn codeowners_du_thi_xanh() {
-        assert!(check_codeowners(GOOD).is_empty());
+        assert!(check_codeowners(GOOD, &old()).is_empty());
     }
 
     #[test]
     fn codeowners_thieu_mot_tep_thi_do() {
         let t = GOOD.replace("/checks/Cargo.toml @chu\n", "");
-        let red = check_codeowners(&t);
+        let red = check_codeowners(&t, &old());
         assert_eq!(red.len(), 1);
         assert!(red[0].contains("checks/Cargo.toml"));
     }
@@ -356,7 +422,7 @@ mod tests {
     #[test]
     fn codeowners_dong_cuoi_go_chu_du_an_thi_do() {
         let t = format!("{GOOD}/choices.md @agent\n");
-        assert!(check_codeowners(&t)
+        assert!(check_codeowners(&t, &old())
             .iter()
             .any(|r| r.contains("choices.md")));
     }
@@ -364,13 +430,13 @@ mod tests {
     #[test]
     fn codeowners_khong_giu_github_thi_do() {
         let t = GOOD.replace("/.github/ @chu\n", "");
-        assert!(check_codeowners(&t)[0].contains("`.github/` has no owner"));
+        assert!(check_codeowners(&t, &old())[0].contains("`.github/` has no owner"));
     }
 
     #[test]
     fn codeowners_mau_la_thi_do() {
         let t = format!("{GOOD}/docs/**/x @chu\n");
-        assert!(check_codeowners(&t)
+        assert!(check_codeowners(&t, &old())
             .iter()
             .any(|r| r.contains("cannot reliably interpret")));
     }
