@@ -160,12 +160,13 @@ fn check(
         .map(|v| v.into_iter().map(|(p, _)| p).collect())
         .unwrap_or_else(|_| files.iter().map(|(p, _)| p.clone()).collect());
     all.extend(partitioning::sr47(cfg, &d, &names, &public));
-    // SR-7 cần có chỗ để truy về: hồ sơ chưa có R hay Goal thì chưa xét (SR-27, SR-29).
+    // SR-7 bật bằng `require_trace = true` (C-125) và cần có chỗ để truy về: hồ sơ chưa có R
+    // hay Goal thì chưa xét (SR-27, SR-29).
     let has_goal = d
         .defined()
         .iter()
         .any(|c| c.starts_with("R-") || c.starts_with("G-"));
-    if cfg.present && has_goal {
+    if cfg.require_trace && has_goal {
         // Tệp cấu hình của framework không cần truy về R.
         let own: Vec<&str> = ["acf.toml"]
             .into_iter()
@@ -776,7 +777,7 @@ mod tests {
         let d = testutil::dir(&[
             (
                 "acf.toml",
-                "dossier = \"docs\"\nsr_map = \"map.toml\"\npublic_names = \"names.txt\"\n",
+                "dossier = \"docs\"\nsr_map = \"map.toml\"\npublic_names = \"names.txt\"\nrequire_trace = true\n",
             ),
             ("docs/choices.md", "x\n"),
             ("docs/problem-space.md", req),
@@ -804,6 +805,14 @@ mod tests {
         assert!(has("SR-18", "SR-2"), "{red:?}");
         assert!(!has("SR-18", "SR-1 "), "{red:?}");
         assert!(has("SR-17", "`extra.md`"), "{red:?}");
+        // `require_trace` tắt: không chạy SR-7, các luật khác vẫn chạy (C-125).
+        let off = config::Config {
+            require_trace: false,
+            ..cfg.clone()
+        };
+        let (f, _) = check(&d, &off, None).unwrap();
+        assert!(f.iter().all(|x| x.sr != "SR-7"));
+        assert!(f.iter().any(|x| x.sr == "SR-17"));
         // Không có acf.toml: không chạy SR-7, SR-17, SR-18.
         let (f, _) = check(
             &d,
@@ -822,7 +831,7 @@ mod tests {
     #[test]
     fn sr7_chay_khi_moi_co_goal() {
         let d = testutil::dir(&[
-            ("acf.toml", ""),
+            ("acf.toml", "require_trace = true\n"),
             ("choices.md", "x\n"),
             (
                 "problem-space.md",
