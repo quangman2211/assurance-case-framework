@@ -22,3 +22,30 @@ Lời chủ dự án và các bên liên quan, ghi nguyên văn (C-100 tới C-1
 | ST-16 | 14/12/2026 | owner | approval | B | C-132 |
 | ST-17 | 14/12/2026 | owner | approval | Closes with | C-133 |
 | ST-18 | 14/12/2026 | owner | approval | no parallel change | C-134 |
+| ST-19 | 13/12/2026 | owner | proposal | Anh thấy choice.md đang bị lẫn lộn giữa lời anh và 1 quyết định thực sự. Điều này xảy ra thường xuyên. Anh cần em cho biện pháp | C-100 |
+| ST-20 | 13/12/2026 | owner | proposal | Phân tích hướng B. Phân tích thêm 1 vấn đề quyết định có bao nhiêu loại. Và khi nào thì dùng loại nào Hiện tại anh thấy vừa có adr, vừa có choice | C-100 |
+| ST-21 | 13/12/2026 | owner | approval | B1: problem-space | C-100, C-101 |
+| ST-22 | 13/12/2026 | owner | proposal | Vừa có lời của chủ dự án vừa có lời của khách hàng thì sao | C-102 |
+| ST-23 | 13/12/2026 | owner | approval | X: chung một sổ | C-102 |
+| ST-24 | 13/12/2026 | owner | approval | A: stakeholder statement | C-103 |
+| ST-25 | 13/12/2026 | owner | proposal | Cách chia cấp và tên thư mục anh nghĩ cũng phải đưa vào acf. Điều này anh hưởng tới quyết định về việc. Thư mục cấp là thuộc về nghiệp vụ, hay là kỹ thuật. Điều này rất quan trọng. | C-104 |
+| ST-26 | 13/12/2026 | owner | approval | Q: luật cho từng cấp | C-104 |
+| ST-27 | 13/12/2026 | owner | approval | Nhận bộ đề xuất | C-105 |
+| ST-28 | 13/12/2026 | owner | approval | C: có tiền tố | C-106 |
+| ST-29 | 13/12/2026 | owner | approval | Y: thư mục, cả hai | C-107 |
+| ST-30 | 13/12/2026 | owner | approval | A: assurance-case | C-108 |
+| ST-31 | 13/12/2026 | owner | proposal | vậy về bản chất là repo này đang vi phạm nguyên tắc quan trọng nhất là không được phép dùng code cũ. | C-109 |
+| ST-32 | 13/12/2026 | owner | proposal | anh muốn làm cách nào đưa luật này vào hệ thống acf | C-109 |
+| ST-33 | 13/12/2026 | owner | approval | C, thêm D | C-109 |
+| ST-34 | 13/12/2026 | owner | approval | A: parallel change | C-110 |
+| ST-35 | 13/12/2026 | owner | approval | A: đổi thành acf/ | C-111 |
+| ST-36 | 13/12/2026 | owner | approval | bỏ khỏi dự án cho đỡ rối. | C-113 |
+| ST-37 | 13/12/2026 | owner | approval | A: giữ figures/ | C-114 |
+| ST-38 | 13/12/2026 | owner | proposal | Draft nó là gì, nếu không cần thì xóa luôn | C-115 |
+| ST-39 | 13/12/2026 | owner | approval | Bỏ drafts, giữ bằng chứng | C-115 |
+| ST-40 | 13/12/2026 | owner | approval | A: giữ cả hai | C-116 |
+| ST-41 | 13/12/2026 | owner | approval | P2: khai acf/src | C-117 |
+| ST-42 | 13/12/2026 | owner | approval | A: partitioning_roots | C-118 |
+| ST-43 | 13/12/2026 | owner | approval | A: lát mới trước SL-3 | C-119 |
+| ST-44 | 13/12/2026 | owner | approval | A: thêm customer | C-120 |
+| ST-45 | 13/12/2026 | owner | approval | A: để tới SL-2e | C-121 |
