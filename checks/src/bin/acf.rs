@@ -7,6 +7,9 @@ mod config;
 #[allow(dead_code)]
 #[path = "../corpus.rs"]
 mod corpus;
+
+#[path = "../decision.rs"]
+mod decision;
 #[allow(dead_code)]
 #[path = "../install.rs"]
 mod install;
@@ -135,6 +138,7 @@ fn check(
     all.extend(quadrant::sr19(&d));
     all.extend(quadrant::sr20(&d));
     all.extend(slices::sr24(&d));
+    all.extend(decision::sr44(root, &d));
     // SR-7 cần có chỗ để truy về: hồ sơ chưa có R hay Goal thì chưa xét (SR-27, SR-29).
     let has_goal = d
         .defined()
