@@ -9,28 +9,8 @@
 //! Phần so câu trích với nguồn qua bộ não chỉ báo (C-40) và không nằm ở đây.
 
 use crate::proof1::{Finding, Level};
-use crate::table::{self, Table};
+use crate::table::Table;
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
-use std::process::Command;
-
-/// Các tệp `.md` git theo dõi, trừ `drafts/` (SR-16).
-pub fn tracked_md(root: &Path) -> Result<Vec<PathBuf>, String> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(["ls-files", "-z", "--", "*.md"])
-        .output()
-        .map_err(|e| e.to_string())?;
-    if !out.status.success() {
-        return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
-    }
-    Ok(String::from_utf8_lossy(&out.stdout)
-        .split('\0')
-        .filter(|p| !p.is_empty() && !p.starts_with("drafts/"))
-        .map(PathBuf::from)
-        .collect())
-}
 
 fn items(cell: &str) -> impl Iterator<Item = String> + '_ {
     cell.split([',', ';']).map(|x| {
@@ -106,10 +86,6 @@ pub fn unknown_items(tables: &[Table]) -> BTreeSet<String> {
         .collect()
 }
 
-pub fn sr16(tables: &[Table], unknown: &BTreeSet<String>) -> Vec<Finding> {
-    sr16_with(tables, unknown, &BTreeSet::new())
-}
-
 /// Địa chỉ trong kho cục bộ (SR-16, SR-39): `<mã> section <số>` với mã là tài liệu trong kho.
 fn has_local_source(line: &str, local: &BTreeSet<String>) -> bool {
     local.iter().any(|id| {
@@ -181,16 +157,6 @@ pub fn sr16_with(
     out
 }
 
-pub fn load(root: &Path) -> Result<Vec<Table>, String> {
-    let mut tables = Vec::new();
-    for f in tracked_md(root)? {
-        let text =
-            std::fs::read_to_string(root.join(&f)).map_err(|e| format!("{}: {e}", f.display()))?;
-        tables.extend(table::parse(&f, &text));
-    }
-    Ok(tables)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,10 +164,11 @@ mod tests {
     const UNK: &str = "| Codes | Unknown (TBD/TBR) | Answered by |\n|---|---|---|\n| K-6, owner | tra nguồn | agent, tra |\n";
 
     fn run(text: &str) -> Vec<Finding> {
-        let mut tables = table::parse(Path::new("a.md"), text);
-        tables.extend(table::parse(Path::new("u.md"), UNK));
+        let p = |f: &str, t: &str| crate::table::parse(std::path::Path::new(f), t);
+        let mut tables = p("a.md", text);
+        tables.extend(p("u.md", UNK));
         let unk = unknown_items(&tables);
-        sr16(&tables, &unk)
+        sr16_with(&tables, &unk, &std::collections::BTreeSet::new())
     }
 
     #[test]
@@ -227,17 +194,6 @@ mod tests {
         assert!(has_source("https://a.b \"abc\""));
         assert!(!has_source("https://a.b \"ab\""));
         assert!(!has_source("\"abc\" không có url"));
-    }
-
-    #[test]
-    fn doc_tep_git() {
-        let d = crate::testutil::repo(&[
-            ("a.md", "| ID | X |\n|---|---|\n| K-1 | tra |\n"),
-            ("drafts/n.md", "| ID | X |\n|---|---|\n| K-2 | tra |\n"),
-        ]);
-        let t = load(&d).unwrap();
-        assert_eq!(t.len(), 1);
-        assert_eq!(t[0].rows[0].cells[0], "K-1");
     }
 
     #[test]
@@ -315,6 +271,6 @@ mod tests {
             "| ID | K | Source |\n|---|---|---|\n| K-1 | k | tra; ddd section 2 paragraph 1 |\n",
         );
         assert!(sr16_with(&t, &BTreeSet::new(), &ids).is_empty());
-        assert_eq!(sr16(&t, &BTreeSet::new()).len(), 1);
+        assert_eq!(sr16_with(&t, &BTreeSet::new(), &BTreeSet::new()).len(), 1);
     }
 }

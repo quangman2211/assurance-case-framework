@@ -195,10 +195,6 @@ pub fn parse_map(text: &str) -> BTreeMap<String, (usize, Vec<String>)> {
     out
 }
 
-pub fn sr18(root: &Path, d: &Dossier) -> Vec<Finding> {
-    sr18_at(root, d, Path::new("checks/sr-map.toml"))
-}
-
 /// SR-18 với bảng SR → check ở `map_path` (tương đối với `root`; SR-29).
 pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
     let map_path = map_path.to_path_buf();
@@ -414,12 +410,6 @@ pub fn load_files(root: &Path) -> Result<Vec<(String, Option<String>)>, String> 
         .collect())
 }
 
-/// SR-12: mỗi architecture characteristic đã chốt có fitness function, tức một mục `[AC-n]`
-/// có đích trong bảng ánh xạ (C-15). Chưa có mà AC có ở cột Codes của Unknowns thì chỉ báo.
-pub fn sr12(root: &Path, d: &Dossier) -> Vec<Finding> {
-    sr12_at(root, d, Path::new("checks/sr-map.toml"))
-}
-
 /// SR-12 với bảng ở `map_path` (SR-29).
 pub fn sr12_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
     let map_path = map_path.to_path_buf();
@@ -621,7 +611,7 @@ mod tests {
             "s.md",
             "| ID | X | Trace |\n|---|---|---|\n| SR-1 | y | R-1 |\n| SR-2 | z | R-1 |\n| SR-3 | z | R-1 |\n| SR-9 | z | R-1 |\n| AC-1 | a | R-1 |\n| AC-2 | a | R-1 |\n\n| Codes | Unknown (TBD/TBR) | Answered by |\n|---|---|---|\n| SR-3, AC-2 | x | y |\n",
         )]);
-        let f18 = sr18(&d, &ds);
+        let f18 = sr18_at(&d, &ds, Path::new("checks/sr-map.toml"));
         let red: Vec<&str> = f18
             .iter()
             .filter(|f| f.level == Level::Red)
@@ -633,7 +623,7 @@ mod tests {
             .any(|m| m.contains("SR-2") && m.contains("function `g`")));
         assert!(red.iter().any(|m| m.contains("SR-9 has no check yet")));
         assert_eq!(f18.iter().filter(|f| f.level == Level::Exempt).count(), 1);
-        let f12 = sr12(&d, &ds);
+        let f12 = sr12_at(&d, &ds, Path::new("checks/sr-map.toml"));
         assert_eq!(f12.iter().filter(|f| f.level == Level::Red).count(), 1);
         assert_eq!(f12.iter().filter(|f| f.level == Level::Exempt).count(), 1);
         let ok = crate::testutil::dir(&[
@@ -647,11 +637,14 @@ mod tests {
             "s.md",
             "| ID | X | Trace |\n|---|---|---|\n| SR-1 | y | R-1 |\n| AC-1 | a | R-1 |\n",
         )]);
-        assert!(sr18(&ok, &ds1).is_empty());
-        assert!(sr12(&ok, &ds1).is_empty());
+        assert!(sr18_at(&ok, &ds1, Path::new("checks/sr-map.toml")).is_empty());
+        assert!(sr12_at(&ok, &ds1, Path::new("checks/sr-map.toml")).is_empty());
         let missing =
             crate::testutil::dir(&[("checks/sr-map.toml", "[AC-1]\nchecks = [\"x.rs\"]\n")]);
-        assert_eq!(sr12(&missing, &ds1).len(), 1);
+        assert_eq!(
+            sr12_at(&missing, &ds1, Path::new("checks/sr-map.toml")).len(),
+            1
+        );
     }
 
     #[test]

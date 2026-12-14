@@ -14,7 +14,7 @@ checks = ["checks/src/bin/guard/main.rs#check_codeowners", "checks/src/bin/guard
 checks = ["checks/src/bin/guard/main.rs#warning", "checks/src/bin/guard/main.rs#hook", ".claude/settings.json"]
 
 [SR-4]
-checks = ["checks/src/sr4.rs#sr4"]
+checks = ["checks/src/ownerguard.rs#run"]
 
 [SR-5]
 checks = ["checks/src/who.rs#for_sr", "checks/src/who.rs#for_path", "checks/src/tools.rs#run"]
@@ -38,7 +38,7 @@ checks = ["checks/src/proof1.rs#sr10"]
 checks = ["checks/src/mutants.rs#unexplained", ".github/workflows/checks.yml", "checks/src/mutants.rs#files", "checks/src/mutants.rs#sr11"]
 
 [SR-12]
-checks = ["checks/src/trace.rs#sr12"]
+checks = ["checks/src/trace.rs#sr12_at"]
 
 [SR-13]
 checks = [".github/workflows/checks.yml", "checks/src/links.rs#sr13_links", "checks/src/snapshots.rs#sr13_snapshots", "checks/src/bin/acf.rs#check"]
@@ -50,13 +50,13 @@ checks = ["checks/src/naming.rs#sr14", "checks/src/bin/acf.rs#check"]
 checks = ["checks/src/coldread.rs#breaches", "checks/src/coldread.rs#sr15"]
 
 [SR-16]
-checks = ["checks/src/sources.rs#sr16"]
+checks = ["checks/src/sources.rs#sr16_with"]
 
 [SR-17]
 checks = ["checks/src/bin/guard/main.rs#check_root_names"]
 
 [SR-18]
-checks = ["checks/src/trace.rs#sr18"]
+checks = ["checks/src/trace.rs#sr18_at"]
 
 [SR-19]
 checks = ["checks/src/quadrant.rs#sr19"]
@@ -65,7 +65,7 @@ checks = ["checks/src/quadrant.rs#sr19"]
 checks = ["checks/src/quadrant.rs#sr20"]
 
 [SR-21]
-checks = ["checks/src/sr4.rs#spec_without_choice", "checks/src/sr4.rs#sr4"]
+checks = ["checks/src/sr4.rs#spec_without_choice", "checks/src/ownerguard.rs#run"]
 
 [SR-22]
 checks = ["checks/src/corpus.rs#doc", "checks/src/corpus.rs#search", "checks/src/corpus.rs#verify"]
@@ -77,7 +77,7 @@ checks = ["checks/src/corpus.rs#citations", "checks/src/corpus.rs#sr23"]
 checks = ["checks/src/slices.rs#sr24"]
 
 [SR-28]
-checks = ["checks/src/sr4.rs#decision_items", "checks/src/sr4.rs#decisions_changed", "checks/src/sr4.rs#sr4"]
+checks = ["checks/src/sr4.rs#decision_items", "checks/src/sr4.rs#decisions_changed", "checks/src/ownerguard.rs#run"]
 
 # SL-2 (C-74, C-76): check viết ở bước 7 của lát; tới đó ghi Unknowns.
 [SR-29]
@@ -129,7 +129,7 @@ checks = ["checks/src/decision.rs#sr44", "checks/src/decision.rs#dem_phuong_an",
 checks = ["checks/src/statements.rs#sr45", "checks/src/statements.rs#sr45_phuong_an", "checks/src/statements.rs#sr45_design_constraint", "checks/src/statements.rs#base_changes", "checks/src/statements.rs#so_nhanh_dich"]
 
 [SR-46]
-checks = ["checks/src/decision.rs#sr46_changes", "checks/src/decision.rs#sr46_giu_quyet_dinh_cu", "checks/src/sr4.rs#sr46_tren_repo", "checks/src/ownerguard.rs#sr46_quyet_dinh_cu"]
+checks = ["checks/src/decision.rs#sr46_changes", "checks/src/decision.rs#sr46_giu_quyet_dinh_cu", "checks/src/ownerguard.rs#sr46_quyet_dinh_cu"]
 
 [SR-47]
 checks = ["checks/src/partitioning.rs#sr47", "checks/src/partitioning.rs#changed", "checks/src/partitioning.rs#ten_hop_le", "checks/src/partitioning.rs#ten_sai_loai", "checks/src/partitioning.rs#goc", "checks/src/partitioning.rs#doc_khoa_trong_acf_toml", "checks/src/ownerguard.rs#sr47_doi_luat_chia_thu_muc"]
@@ -147,10 +147,10 @@ checks = ["checks/src/scaffold.rs#init", "checks/src/scaffold.rs#init_ghi_du_tep
 checks = []
 
 [SR-52]
-checks = ["checks/src/decision.rs#sr52", "checks/src/decision.rs#sr52_changes", "checks/src/decision.rs#sr52_dong_pc", "checks/src/decision.rs#sr52_d_bi_thay_can_dong_pc", "checks/src/decision.rs#sr52_base", "checks/src/sr4.rs#sr52_tren_repo", "checks/src/ownerguard.rs#sr52_dong_pc_mo"]
+checks = ["checks/src/decision.rs#sr52", "checks/src/decision.rs#sr52_changes", "checks/src/decision.rs#sr52_dong_pc", "checks/src/decision.rs#sr52_d_bi_thay_can_dong_pc", "checks/src/decision.rs#sr52_base", "checks/src/ownerguard.rs#sr52_dong_pc_mo"]
 
 [SR-53]
-checks = ["checks/src/trace.rs#sr53", "checks/src/trace.rs#sr53_new", "checks/src/trace.rs#sr53_code_acf_chay", "checks/src/trace.rs#sr53_dich_ngoai_acf", "checks/src/trace.rs#sr53_tren_ho_so", "checks/src/sr4.rs#sr53_tren_repo", "checks/src/bin/acf.rs#check"]
+checks = ["checks/src/trace.rs#sr53", "checks/src/trace.rs#sr53_new", "checks/src/trace.rs#sr53_code_acf_chay", "checks/src/trace.rs#sr53_dich_ngoai_acf", "checks/src/trace.rs#sr53_tren_ho_so", "checks/src/ownerguard.rs#sr21_sr53_nhu_checks_sr4", "checks/src/bin/acf.rs#check"]
 
 [SR-33]
 checks = ["checks/src/docread.rs#prompt", "checks/src/docread.rs#stale_count", "checks/src/tools.rs#run"]
@@ -171,7 +171,7 @@ checks = ["checks/src/bin/acf.rs#check", "checks/src/bin/acf.rs#report"]
 checks = ["checks/src/bin/guard/main.rs#check_codeowners", "checks/src/bin/guard/main.rs#check_protection"]
 
 [AC-2]
-checks = ["checks/src/trace.rs#sr18", "checks/src/mutants.rs#unexplained"]
+checks = ["checks/src/trace.rs#sr18_at", "checks/src/mutants.rs#unexplained"]
 
 [AC-3]
 checks = [".github/workflows/checks.yml"]
