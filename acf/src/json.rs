@@ -1,5 +1,5 @@
-//! Bộ đọc JSON nhỏ, chỉ dùng thư viện chuẩn (D-1): đủ để đọc nhật ký phiên agent (SR-15)
-//! và dữ liệu hook gửi vào (SR-3, AC-3).
+//! Bộ đọc JSON nhỏ, chỉ dùng thư viện chuẩn: đủ để đọc nhật ký phiên agent
+//! và dữ liệu hook gửi vào.
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {

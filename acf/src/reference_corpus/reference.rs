@@ -1,4 +1,4 @@
-//! Gói nguồn (SL-2c; C-91 tới C-94): kho cục bộ (SR-39) và ba lệnh của giao kèo (SR-38).
+//! Gói nguồn: kho cục bộ và ba lệnh của giao kèo.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -59,7 +59,7 @@ fn fence(line: &str) -> Option<char> {
         .and_then(|f| f.chars().next())
 }
 
-/// Chia một tệp thành mục và đoạn (SR-39).
+/// Chia một tệp thành mục và đoạn.
 pub fn parse(text: &str) -> Sections {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut secs: Sections = vec![Vec::new()];
@@ -258,7 +258,7 @@ mod tests {
 
     #[test]
     fn kiem_cau_nfc() {
-        // C-95: sách dạng tổ hợp (NFD), câu dạng dựng sẵn (NFC), và ngược lại.
+        // Sách dạng tổ hợp (NFD), câu dạng dựng sẵn (NFC), và ngược lại.
         let mut docs = BTreeMap::new();
         docs.insert(
             "v".to_string(),

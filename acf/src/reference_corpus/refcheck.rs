@@ -1,4 +1,4 @@
-//! SR-41: câu trích có địa chỉ trong reference corpus được hỏi lại nguồn (C-92).
+//! Câu trích có địa chỉ trong reference corpus được hỏi lại nguồn.
 
 use crate::assurance_case::proof1::{Dossier, Finding, Level};
 use crate::reference_corpus::reference::Verdict;
@@ -75,7 +75,7 @@ pub fn citations(text: &str) -> Vec<Citation> {
     out
 }
 
-/// Từ ở cột Codes của Unknowns, để miễn (C-37).
+/// Từ ở cột Codes của Unknowns, để miễn.
 fn exempt_words(d: &Dossier) -> Vec<String> {
     d.tables
         .iter()
@@ -209,7 +209,7 @@ pub fn locks(codeowners: &str, refdir: &str) -> bool {
         .any(|p| p == a || p == b)
 }
 
-/// SR-42: có kho và có CODEOWNERS mà kho không bị khoá thì đỏ, trừ khi còn hạn mở khoá.
+/// Có kho và có CODEOWNERS mà kho không bị khoá thì đỏ, trừ khi còn hạn mở khoá.
 pub fn sr42(
     refdir: &str,
     owners: Option<(&str, &str)>,

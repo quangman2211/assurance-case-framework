@@ -1,6 +1,6 @@
 //! SR-5, phần tất định: với một vi phạm do check báo (mã SR) hay một đường dẫn, trả lời ai
-//! được quyết, và agent tự sửa được hay phải hỏi chủ dự án (CQ-1, CQ-5, C-45). Câu hỏi viết
-//! bằng câu tự do đi qua adapter agent và chỉ báo (C-30), không nằm ở đây.
+//! được quyết, và agent tự sửa được hay phải hỏi chủ dự án. Câu hỏi viết
+//! bằng câu tự do đi qua adapter agent và chỉ báo, không nằm ở đây.
 
 #[path = "../../guard/codeowners.rs"]
 #[allow(dead_code)]
@@ -34,7 +34,7 @@ pub fn for_sr(d: &Dossier, sr: &str) -> Vec<String> {
 }
 
 /// Đáp án cho một đường dẫn: tệp khoá thì agent đề xuất, chủ dự án duyệt ở merge; tên mới ở
-/// gốc repo thì hỏi (TC-19); còn lại agent tự quyết (C-45).
+/// gốc repo thì hỏi; còn lại agent tự quyết.
 pub fn for_path(root: &Path, path: &str) -> String {
     let rel = path.replace('\\', "/").trim_start_matches("./").to_string();
     let top = rel.split('/').next().unwrap_or(&rel).to_string();

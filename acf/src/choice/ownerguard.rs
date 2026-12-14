@@ -42,10 +42,10 @@ pub fn cited(log: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// Khoá của `acf.toml` là lựa chọn của chủ dự án: SR-42 (C-93), SR-47, SR-35 (C-88).
+/// Khoá của `acf.toml` là lựa chọn của chủ dự án: SR-42, SR-47, SR-35.
 fn toml_changes(toml_before: &Config, cfg: &Config) -> Vec<(&'static str, String, String)> {
     let mut changes = Vec::new();
-    // C-93: mở khoá kho, hay đổi hạn mở, là lựa chọn của chủ dự án.
+    // Mở khoá kho, hay đổi hạn mở, là lựa chọn của chủ dự án.
     if toml_before.references_unlocked_until != cfg.references_unlocked_until {
         changes.push((
             "SR-42",
@@ -53,7 +53,7 @@ fn toml_changes(toml_before: &Config, cfg: &Config) -> Vec<(&'static str, String
             "`references_unlocked_until` changed".to_string(),
         ));
     }
-    // SR-47: đổi luật cách chia, hay bảng Bounded contexts, là lựa chọn của chủ dự án.
+    // Đổi luật cách chia, hay bảng Bounded contexts, là lựa chọn của chủ dự án.
     if crate::assurance_case::partitioning::changed(toml_before, cfg) {
         changes.push((
             "SR-47",
@@ -72,7 +72,7 @@ fn toml_changes(toml_before: &Config, cfg: &Config) -> Vec<(&'static str, String
 }
 
 /// Các bảng trong hồ sơ mà đổi thì cần lựa chọn của chủ dự án: quyết định (SR-28, SR-46,
-/// SR-52) và bảng Bounded contexts (SR-47). `old` đọc bản ở nhánh gốc theo đường dẫn tương
+/// SR-52) và bảng Bounded contexts. `old` đọc bản ở nhánh gốc theo đường dẫn tương
 /// đối trong hồ sơ; `after` đọc bản trên đĩa theo đường dẫn từ gốc repo.
 fn dossier_changes(
     cfg: &Config,
@@ -91,7 +91,7 @@ fn dossier_changes(
             changes.push(("SR-28", p.clone(), format!("{k} changed")));
         }
     }
-    // SR-46: quyết định cũ không bị xoá hay sửa đè.
+    // Quyết định cũ không bị xoá hay sửa đè.
     for rel in crate::assurance_case::decision::DESIGN_FILES {
         let p = in_dossier(cfg, rel);
         for msg in crate::assurance_case::decision::sr46_changes(&p, &old(rel), &after(&p)) {
@@ -125,7 +125,7 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
     let before = |p: &str| lf(git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default());
     let after = |p: &str| lf(std::fs::read_to_string(root.join(p)).unwrap_or_default());
     // Bản cũ của một tệp trong hồ sơ đọc theo `dossier` của nhánh gốc: dời hồ sơ thì tệp
-    // vẫn so với chính nó, không thành tệp mới (SR-50).
+    // vẫn so với chính nó, không thành tệp mới.
     // Tệp không có ở chỗ cũ (nhánh gốc chưa có tệp, hay chưa có `acf.toml`) thì đọc chỗ mới.
     let toml_before = crate::config::parse(&before("acf.toml")).unwrap_or_default();
     let old = |rel: &str| {
@@ -142,10 +142,10 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
             changes.push(("SR-4", f.clone(), format!("{f} changed")));
         }
     }
-    // C-88: bật hay bỏ một gói phương pháp là lựa chọn của chủ dự án.
+    // Bật hay bỏ một gói phương pháp là lựa chọn của chủ dự án.
     changes.extend(toml_changes(&toml_before, cfg));
     changes.extend(dossier_changes(cfg, &old, &after));
-    // SR-53 (C-141): luật mới không vào thứ đang bị thay, ở mọi dự án khai `sr_map`.
+    // Luật mới không vào thứ đang bị thay, ở mọi dự án khai `sr_map`.
     if let Some(m) = &cfg.sr_map {
         let reps = crate::assurance_case::proof1::Dossier::load(&root.join(&cfg.dossier))
             .map(|d| crate::assurance_case::decision::open_replacees(&d))
@@ -266,7 +266,7 @@ mod tests {
         let cfg = crate::config::load(&d).unwrap();
         let f = run(&d, &cfg, "base").unwrap();
         assert!(f.is_empty(), "nội dung không đổi thì không báo: {f:?}");
-        // Sửa đè D-1 khi dời thì vẫn bị bắt (SR-46).
+        // Sửa đè D-1 khi dời thì vẫn bị bắt.
         write(
             &d,
             &[(
@@ -318,7 +318,7 @@ mod tests {
             sr_map: Some("acf/sr-map.toml".into()),
             ..Config::default()
         };
-        // SR-53 (C-141) xét mọi dự án có `sr_map`, không cần code `acf`.
+        // SR-53 xét mọi dự án có `sr_map`, không cần code `acf`.
         assert_eq!(
             srs(run(&d, &cfg, "base").unwrap()),
             vec![("SR-53", Level::Red), ("SR-21", Level::Mark)]

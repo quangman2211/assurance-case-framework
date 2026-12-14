@@ -1,6 +1,6 @@
-//! SR-33 (C-84, D-24): cold read tài liệu. Dựng lời giao cố định cho một phiên agent mới
-//! (C-32): đọc các tệp hướng dẫn, đối chiếu từng khẳng định về repo với tệp thật, báo câu
-//! đã cũ. Phần đọc hiểu là của agent nên không tất định; đỏ chỉ báo, không chặn merge (C-30),
+//! Cold read tài liệu. Dựng lời giao cố định cho một phiên agent mới
+//!: đọc các tệp hướng dẫn, đối chiếu từng khẳng định về repo với tệp thật, báo câu
+//! đã cũ. Phần đọc hiểu là của agent nên không tất định; đỏ chỉ báo, không chặn merge,
 //! như C-15 cho phần đo không tất định. Phần tất định ở đây: lời giao và danh sách tệp được
 //! đối chiếu, để mọi lần chạy giao cùng một việc.
 

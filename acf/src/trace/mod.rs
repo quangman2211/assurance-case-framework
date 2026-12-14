@@ -1,5 +1,5 @@
 //! SR-7 (mỗi tệp truy được về một R hay một Goal, C-38, C-142, D-4) và SR-18 (mỗi SR có check
-//! trong bảng ánh xạ `acf/sr-map.toml`, C-41). Chạy trong job proof1 (D-8).
+//! trong bảng ánh xạ `acf/sr-map.toml`, C-41). Chạy trong job proof1.
 
 #[allow(dead_code)]
 pub mod links;
@@ -8,7 +8,7 @@ use crate::assurance_case::proof1::{codes, Dossier, Finding, Level};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 
-/// Tệp cấu hình công cụ, miễn SR-7 (C-38, D-4).
+/// Tệp cấu hình công cụ, miễn SR-7.
 fn exempt(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     path.starts_with(".github/")
@@ -78,7 +78,7 @@ impl Graph {
 }
 
 /// Tệp con mà một tệp Rust nạp bằng `mod x;` hay `pub mod x;` ở đầu dòng: `x.rs`, hay
-/// `x/mod.rs` khi chỉ có tệp ấy, cạnh tệp khai (C-121). `exists` cho biết một đường dẫn có không.
+/// `x/mod.rs` khi chỉ có tệp ấy, cạnh tệp khai. `exists` cho biết một đường dẫn có không.
 pub fn mod_children(f: &str, text: &str, exists: &dyn Fn(&str) -> bool) -> Vec<String> {
     let dir = match f
         .strip_suffix("/main.rs")
@@ -104,12 +104,12 @@ pub fn mod_children(f: &str, text: &str, exists: &dyn Fn(&str) -> bool) -> Vec<S
 }
 
 /// Ô của một dòng hồ sơ nhắc đường dẫn `p` trong backtick (`p` hay `p#hàm`), như cột
-/// Compliance của D-n (C-142).
+/// Compliance của D-n.
 fn names_path(cell: &str, p: &str) -> bool {
     cell.contains(&format!("`{p}`")) || cell.contains(&format!("`{p}#"))
 }
 
-/// SR-7 (C-38, C-142). Một tệp truy được khi: bảng SR → check `map` có đích ở tệp ấy dưới một
+/// Một tệp truy được khi: bảng SR → check `map` có đích ở tệp ấy dưới một
 /// SR truy được; một dòng hồ sơ truy được nhắc đường dẫn của nó trong backtick; một tệp Rust
 /// truy được nạp nó bằng `mod`; hay chữ trong tệp nhắc một mã truy được. `files`: (đường dẫn,
 /// nội dung; None nếu không đọc được thành chữ).
@@ -208,7 +208,7 @@ pub fn sr7(
     out
 }
 
-/// C-142: những gì truy tệp `target` (hay `tệp#hàm`) về lời hứa, mỗi mục một dòng: đích của
+/// Những gì truy tệp `target` (hay `tệp#hàm`) về lời hứa, mỗi mục một dòng: đích của
 /// bảng SR → check `map` (ở `map_path`) kèm R, C, G mà SR ấy truy về; dòng hồ sơ nhắc đường
 /// dẫn tệp trong backtick; tệp Rust nạp nó bằng `mod`.
 pub fn by_path(
@@ -306,7 +306,7 @@ pub fn parse_map(text: &str) -> BTreeMap<String, (usize, Vec<String>)> {
     out
 }
 
-/// Bảng SR → check khai ở khoá `sr_map` (SR-29), đọc dưới `root`; không khai thì rỗng.
+/// Bảng SR → check khai ở khoá `sr_map`, đọc dưới `root`; không khai thì rỗng.
 pub fn map_at(root: &Path, sr_map: Option<&str>) -> BTreeMap<String, (usize, Vec<String>)> {
     sr_map
         .map(|m| parse_map(&std::fs::read_to_string(root.join(m)).unwrap_or_default()))
@@ -402,7 +402,7 @@ pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
     out
 }
 
-/// SR-53: tệp mà `acf check` chạy: `acf/src/main.rs` cùng mọi module nó khai, lần theo từng
+/// Tệp mà `acf check` chạy: `acf/src/main.rs` cùng mọi module nó khai, lần theo từng
 /// tầng (`mod x;` hay `pub mod x;` ở đầu dòng là `x.rs` hay `x/mod.rs` cạnh tệp khai; C-121,
 /// C-122). Module viết liền (`mod x {`) nằm trong chính tệp. `read` đọc một tệp theo đường dẫn
 /// từ gốc repo.
@@ -427,10 +427,10 @@ pub fn acf_files_at(root: &Path) -> BTreeSet<String> {
     acf_files(&|p: &str| std::fs::read_to_string(root.join(p)).ok())
 }
 
-/// Tệp chạy `acf` (D-28).
+/// Tệp chạy `acf`.
 pub const ACF_RS: &str = "acf/src/main.rs";
 
-/// Chỗ D-28 miễn: cổng R-2, workflow, cấu hình hook (SR-3), test tích hợp gọi tệp chạy.
+/// Chỗ D-28 miễn: cổng R-2, workflow, cấu hình hook, test tích hợp gọi tệp chạy.
 const D28_EXEMPT: &[&str] = &[
     "acf/guard/",
     ".github/",
@@ -449,7 +449,7 @@ pub fn path_under(target: &str, prefix: &str) -> bool {
     !p.is_empty() && (t == p || t.starts_with(&format!("{p}/")))
 }
 
-/// D-28: đích trong bảng ánh xạ nằm ngoài code `acf` chạy, không được miễn. Trả (dòng, đích,
+/// Đích trong bảng ánh xạ nằm ngoài code `acf` chạy, không được miễn. Trả (dòng, đích,
 /// có khớp Replacee của một dòng PC `open` không).
 pub fn d28_outside(
     map: &BTreeMap<String, (usize, Vec<String>)>,
@@ -470,7 +470,7 @@ pub fn d28_outside(
     out
 }
 
-/// SR-53 với `--base` (C-141), cho mọi dự án: đích mới trong bảng SR → check (`now` có mà
+/// Với `--base`, cho mọi dự án: đích mới trong bảng SR → check (`now` có mà
 /// `before` ở merge-base chưa có) nằm dưới Replacee của một dòng PC `open`. Luật mới không
 /// được vào thứ đang bị thay.
 pub fn sr53_new(before: &str, now: &str, replacees: &[String]) -> Vec<(usize, String)> {
@@ -489,7 +489,7 @@ pub fn sr53_new(before: &str, now: &str, replacees: &[String]) -> Vec<(usize, St
     out
 }
 
-/// D-28 (C-141): quy tắc riêng của repo này, không phải lời hứa của `acf`. Đích ngoài code
+/// Quy tắc riêng của repo này, không phải lời hứa của `acf`. Đích ngoài code
 /// `acf` mà khớp Replacee của dòng PC `open` thì chỉ báo; còn lại thì đỏ.
 pub fn d28(root: &Path, d: &Dossier) -> Vec<Finding> {
     let map_path = Path::new("acf/sr-map.toml");
@@ -533,7 +533,7 @@ pub fn load_files(root: &Path) -> Result<Vec<(String, Option<String>)>, String> 
         .collect())
 }
 
-/// SR-12 với bảng ở `map_path` (SR-29).
+/// SR-12 với bảng ở `map_path`.
 pub fn sr12_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
     let map_path = map_path.to_path_buf();
     let map = std::fs::read_to_string(root.join(&map_path))
@@ -576,7 +576,7 @@ pub fn sr12_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
     out
 }
 
-/// SR-8: mọi dòng hồ sơ, đích trong bảng ánh xạ và tệp truy về `r` (để xét lại khi R bị bỏ
+/// Mọi dòng hồ sơ, đích trong bảng ánh xạ và tệp truy về `r` (để xét lại khi R bị bỏ
 /// hay đổi). Trả về các dòng chữ để in.
 pub fn impact(
     root: &Path,
@@ -815,7 +815,7 @@ mod tests {
             .filter(|f| f.level == Level::Red)
             .map(|f| f.file.display().to_string())
             .collect();
-        // Hình chỉ tài liệu không truy được nhắc tới thì đỏ, như tài liệu đó (C-115).
+        // Hình chỉ tài liệu không truy được nhắc tới thì đỏ, như tài liệu đó.
         assert_eq!(red, vec!["b.rs", "figures/y.svg", "figures/z.svg", "n.md"]);
     }
 

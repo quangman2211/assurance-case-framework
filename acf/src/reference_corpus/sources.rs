@@ -1,12 +1,12 @@
-//! SR-16, phần tất định (C-40): một dòng bảng ghi "tra" phải có địa chỉ nguồn kiểm được;
+//! SR-16, phần tất định: một dòng bảng ghi "tra" phải có địa chỉ nguồn kiểm được;
 //! một dòng ghi "chưa tra" phải có mã ở cột Codes của Unknowns.
 //!
 //! Dấu "tra" là một mục riêng trong ô (các mục cách nhau bằng `,` hay `;`): đúng chữ "tra",
 //! có thể kèm ngày ("tra 11/12/2026", "tra ngày 11/12/2026"). Chữ "tra" trong câu văn
-//! ("agent tra hoặc đo") không phải dấu (D-7). Bảng Unknowns không xét: dòng ở đó là việc
+//! ("agent tra hoặc đo") không phải dấu. Bảng Unknowns không xét: dòng ở đó là việc
 //! còn phải tra, cột "Answered by" ghi ai sẽ tra.
 //!
-//! Phần so câu trích với nguồn qua bộ não chỉ báo (C-40) và không nằm ở đây.
+//! Phần so câu trích với nguồn qua bộ não chỉ báo và không nằm ở đây.
 
 use crate::assurance_case::proof1::{Finding, Level};
 use crate::table::Table;
@@ -20,7 +20,7 @@ fn items(cell: &str) -> impl Iterator<Item = String> + '_ {
     })
 }
 
-/// dd/mm/yyyy, or yyyy-mm-dd (ISO 8601) for English dossiers (C-67).
+/// dd/mm/yyyy, or yyyy-mm-dd (ISO 8601) for English dossiers.
 fn is_date(s: &str) -> bool {
     ['/', '-'].iter().any(|sep| {
         let p: Vec<&str> = s.split(*sep).collect();
@@ -86,7 +86,7 @@ pub fn unknown_items(tables: &[Table]) -> BTreeSet<String> {
         .collect()
 }
 
-/// Địa chỉ trong kho cục bộ (SR-16, SR-39): `<mã> section <số>` với mã là tài liệu trong kho.
+/// Địa chỉ trong kho cục bộ: `<mã> section <số>` với mã là tài liệu trong kho.
 fn has_local_source(line: &str, local: &BTreeSet<String>) -> bool {
     local.iter().any(|id| {
         line.match_indices(id.as_str()).any(|(i, _)| {

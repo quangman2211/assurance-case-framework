@@ -1,5 +1,5 @@
-//! `acf.toml` (SR-29, R-7; C-70): cấu hình của một dự án dùng `acf`.
-//! Chỉ đọc dạng `khoá = "chuỗi"` và `khoá = ["a", "b"]` trên một dòng; không cần thư viện ngoài (D-1).
+//! `acf.toml`: cấu hình của một dự án dùng `acf`.
+//! Chỉ đọc dạng `khoá = "chuỗi"` và `khoá = ["a", "b"]` trên một dòng; không cần thư viện ngoài.
 
 use crate::assurance_case::proof1::{Finding, Level};
 use std::collections::{BTreeMap, BTreeSet};
@@ -17,15 +17,15 @@ pub struct Config {
     pub references: String,
     pub reference_command: Option<Vec<String>>,
     pub references_unlocked_until: Option<String>,
-    /// SR-47: gốc đếm cấp, loại tên cho từng cấp, danh sách tên của ba loại có danh sách.
+    /// Gốc đếm cấp, loại tên cho từng cấp, danh sách tên của ba loại có danh sách.
     pub partitioning_roots: Vec<String>,
     pub partitioning_levels: BTreeMap<usize, Vec<String>>,
     pub partitioning_lists: BTreeMap<String, Vec<String>>,
-    /// SR-7 bật hay tắt (C-125, C-126); thiếu khoá là tắt.
+    /// SR-7 bật hay tắt; thiếu khoá là tắt.
     pub require_trace: bool,
-    /// SR-11 (C-138): tệp giải thích mutant tương đương.
+    /// Tệp giải thích mutant tương đương.
     pub mutants_explained: Option<String>,
-    /// SR-15 (C-139): danh sách tệp phiên cold read được đọc.
+    /// Danh sách tệp phiên cold read được đọc.
     pub cold_read_allow: Option<String>,
 }
 
@@ -66,7 +66,7 @@ fn array(v: &str) -> Option<Vec<String>> {
     inner.split(',').map(|x| string(x.trim())).collect()
 }
 
-/// Đường dẫn tương đối, không có `..` (SR-39).
+/// Đường dẫn tương đối, không có `..`.
 fn relative(v: &str) -> bool {
     let p = Path::new(v);
     !v.is_empty()
@@ -81,7 +81,7 @@ fn relative(v: &str) -> bool {
         })
 }
 
-/// Năm loại tên thư mục (C-105, K-27).
+/// Năm loại tên thư mục.
 pub const PARTITION_KINDS: &[&str] = &["domain", "technical", "feature", "element", "container"];
 
 /// Số cấp của khoá `partitioning_level_<n>`: n ≥ 1, không số 0 đứng đầu.
@@ -93,7 +93,7 @@ fn level_number(k: &str) -> Option<usize> {
     n.parse().ok()
 }
 
-/// Ngày dạng `YYYY-MM-DD` (SR-42).
+/// Ngày dạng `YYYY-MM-DD`.
 pub fn date(v: &str) -> bool {
     let b = v.as_bytes();
     if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {

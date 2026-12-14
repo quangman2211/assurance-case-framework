@@ -8,10 +8,10 @@ use std::path::Path;
 use crate::assurance_case::proof1::{at, codes, with_fix, Dossier, Finding, Level};
 use crate::table::{Row, Table};
 
-/// Cột của sổ lời (C-129).
+/// Cột của sổ lời.
 pub const ST_COLS: &[&str] = &["ID", "Date", "Attributed to", "Type", "Text", "Parent item"];
 
-/// Ô Text của dòng gom các lựa chọn có trước sổ lời (SR-49).
+/// Ô Text của dòng gom các lựa chọn có trước sổ lời.
 pub const NOT_COPIED: &str = "(chưa chép)";
 
 /// Mã `ST-n`.
@@ -72,7 +72,7 @@ fn red(sr: &'static str, t: &Table, r: &Row, msg: String, fix: String) -> Findin
     )
 }
 
-/// SR-48: mỗi dòng sổ lời đủ ô, Type đúng, `approval` có Parent item.
+/// Mỗi dòng sổ lời đủ ô, Type đúng, `approval` có Parent item.
 pub fn sr48(d: &Dossier) -> Vec<Finding> {
     let mut out = Vec::new();
     for t in ledger_tables(d) {
@@ -143,7 +143,7 @@ fn mark(sr: &'static str, file: &Path, line: usize, msg: String) -> Finding {
     }
 }
 
-/// SR-49: mỗi dòng `choices.md` trỏ về ít nhất một dòng sổ lời của chủ dự án. `old` là các mã
+/// Mỗi dòng `choices.md` trỏ về ít nhất một dòng sổ lời của chủ dự án. `old` là các mã
 /// C-n đã có ở nhánh đích (`--base`); `None` khi không so nhánh.
 pub fn sr49(d: &Dossier, old: Option<&BTreeSet<String>>) -> Vec<Finding> {
     let st = ledger(d);
@@ -228,7 +228,7 @@ pub fn sr49(d: &Dossier, old: Option<&BTreeSet<String>>) -> Vec<Finding> {
     out
 }
 
-/// Dòng cũ ghi lời chủ dự án tự nêu, chưa chuyển sang sổ lời (SR-45).
+/// Dòng cũ ghi lời chủ dự án tự nêu, chưa chuyển sang sổ lời.
 fn owner_stated(s: &str) -> bool {
     let s = s.trim().to_lowercase();
     s.starts_with("do chủ dự án nêu") || s.starts_with("owner-stated")
@@ -294,7 +294,7 @@ pub fn sr45(root: &Path, d: &Dossier, old: Option<&BTreeSet<String>>) -> Vec<Fin
             }
         }
     }
-    // Hồ sơ cũ chưa có cột (SR-50): chỉ đánh dấu, mỗi bảng một lần.
+    // Hồ sơ cũ chưa có cột: chỉ đánh dấu, mỗi bảng một lần.
     for (file, line, col) in lacking {
         out.push(mark(
             "SR-45",
@@ -306,7 +306,7 @@ pub fn sr45(root: &Path, d: &Dossier, old: Option<&BTreeSet<String>>) -> Vec<Fin
     out
 }
 
-/// Tệp sổ lời, tương đối với hồ sơ (SR-48).
+/// Tệp sổ lời, tương đối với hồ sơ.
 pub const LEDGER: &str = "problem-space/stakeholder-statements.md";
 
 /// Type của từng dòng C-n trong một văn bản `choices.md`.
@@ -334,7 +334,7 @@ pub fn ledger_rows(path: &str, text: &str) -> BTreeMap<String, Vec<String>> {
     out
 }
 
-/// Mã giả danh `[LOẠI-n]` (C-124): chữ hoa, gạch nối, số.
+/// Mã giả danh `[LOẠI-n]`: chữ hoa, gạch nối, số.
 fn token_at(s: &str) -> Option<usize> {
     let rest = s.strip_prefix('[')?;
     let end = rest.find(']')?;
@@ -347,7 +347,7 @@ fn token_at(s: &str) -> Option<usize> {
 }
 
 /// `after` là `before` với một hay nhiều đoạn khác rỗng thay bằng đúng một mã `[LOẠI-n]` mỗi
-/// đoạn, mọi chữ khác giữ nguyên (C-124).
+/// đoạn, mọi chữ khác giữ nguyên.
 pub fn pseudonymized(before: &str, after: &str) -> bool {
     // Tách `after` thành các phần chữ, xen giữa là mã.
     let mut pieces = vec![String::new()];
@@ -393,7 +393,7 @@ pub fn pseudonymized(before: &str, after: &str) -> bool {
     true
 }
 
-/// SR-48 với `--base`: dòng ST-n đã có không mất, không đổi; trừ ô Text che giả danh khi có
+/// Với `--base`: dòng ST-n đã có không mất, không đổi; trừ ô Text che giả danh khi có
 /// `Choice:`.
 pub fn sr48_changes(path: &str, before: &str, after: &str, has_choice: bool) -> Vec<String> {
     let (b, a) = (ledger_rows(path, before), ledger_rows(path, after));
@@ -423,7 +423,7 @@ pub fn sr48_changes(path: &str, before: &str, after: &str, has_choice: bool) -> 
     out
 }
 
-/// SR-45, SR-48, SR-49 với `--base`. `before`, `after`: (choices, sổ lời); `cited`: mã C ở các dòng
+/// Với `--base`. `before`, `after`: (choices, sổ lời); `cited`: mã C ở các dòng
 /// `Choice:`. Trả (SR, tệp, lời báo) cho các điều đỏ chỉ khi so với nhánh đích.
 pub fn base_changes(
     root: &Path,

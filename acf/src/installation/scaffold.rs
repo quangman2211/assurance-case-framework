@@ -1,12 +1,12 @@
-//! `acf init` (SR-26, SR-50, R-7): sinh hồ sơ thư mục từ mẫu nhúng vào `assurance-case/`, theo
+//! `acf init`: sinh hồ sơ thư mục từ mẫu nhúng vào `assurance-case/`, theo
 //! README mục Project layout, và ghi `acf.toml`.
 
 use std::path::Path;
 
-/// Thư mục hồ sơ `acf init` sinh (C-107, C-108).
+/// Thư mục hồ sơ `acf init` sinh.
 pub const DOSSIER: &str = "assurance-case";
 
-/// Các tên ở gốc: đã có một tên thì `acf init` không ghi gì (SR-50). Ba tên sau là bố cục cũ, hồ
+/// Các tên ở gốc: đã có một tên thì `acf init` không ghi gì. Ba tên sau là bố cục cũ, hồ
 /// sơ nằm thẳng ở gốc.
 pub const ROOT_NAMES: [&str; 5] = [
     DOSSIER,
@@ -16,7 +16,7 @@ pub const ROOT_NAMES: [&str; 5] = [
     "solution-space",
 ];
 
-/// `acf.toml` `acf init` ghi (SR-50): hồ sơ ở `assurance-case/`, SR-7 bật (C-125).
+/// `acf.toml` `acf init` ghi: hồ sơ ở `assurance-case/`, SR-7 bật.
 pub const TOML: &str = "dossier = \"assurance-case\"\nrequire_trace = true\n";
 
 /// Các mục của mẫu problem space thuộc `requirements.md` (phần chủ dự án đổi).

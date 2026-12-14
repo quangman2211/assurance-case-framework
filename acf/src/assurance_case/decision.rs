@@ -1,8 +1,8 @@
-//! SR-44: bảng quyết định của agent trong Design (C-98, R-10, R-5).
+//! Bảng quyết định của agent trong Design.
 //!
 //! Mỗi quyết định kiến trúc ghi bối cảnh, ít nhất hai phương án, được mất của từng phương án,
-//! lý do truy về chính dự án, cách giữ và trạng thái (K-21, K-22, K-23). Luật đọc bảng của
-//! hồ sơ, không cần mạng; phần so với nhánh đích (SR-46) nằm ở chỗ khác.
+//! lý do truy về chính dự án, cách giữ và trạng thái. Luật đọc bảng của
+//! hồ sơ, không cần mạng; phần so với nhánh đích nằm ở chỗ khác.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -10,7 +10,7 @@ use std::path::Path;
 use crate::assurance_case::proof1::{at, codes, with_fix, Dossier, Finding, Level};
 use crate::table::{Row, Table};
 
-/// Các cột bảng quyết định phải có (SR-44).
+/// Các cột bảng quyết định phải có.
 pub const DECISION_COLS: &[&str] = &[
     "Context",
     "Options",
@@ -26,7 +26,7 @@ pub fn blank(s: &str) -> bool {
     matches!(s.trim(), "" | "…" | "-")
 }
 
-/// Số phương án (SR-44): số phần khác rỗng, khác nhau (không phân biệt hoa thường) sau khi
+/// Số phương án: số phần khác rỗng, khác nhau (không phân biệt hoa thường) sau khi
 /// tách theo `;` nằm ngoài code span.
 pub fn option_count(s: &str) -> usize {
     let mut parts = Vec::new();
@@ -171,7 +171,7 @@ fn row_errors(
     out
 }
 
-/// SR-46: mục của một dòng D-n mà bản sau không được bỏ hay đổi: dòng còn, ô Decision, và ô
+/// Mục của một dòng D-n mà bản sau không được bỏ hay đổi: dòng còn, ô Decision, và ô
 /// Status khi nó đã là `superseded by D-m`. Khoá là mã D-n.
 fn kept_items(path: &str, text: &str) -> BTreeMap<String, (String, Option<String>)> {
     let mut out = BTreeMap::new();
@@ -196,7 +196,7 @@ fn kept_items(path: &str, text: &str) -> BTreeMap<String, (String, Option<String
     out
 }
 
-/// SR-46: các thay đổi bị cấm giữa bản ở merge-base (`before`) và bản đang xét (`after`) của
+/// Các thay đổi bị cấm giữa bản ở merge-base (`before`) và bản đang xét (`after`) của
 /// một tệp Design. Gọi nơi có `--base`; đỏ khi không commit nào có `Choice: C-n`.
 pub fn sr46_changes(path: &str, before: &str, after: &str) -> Vec<String> {
     let (a, b) = (kept_items(path, before), kept_items(path, after));
@@ -222,7 +222,7 @@ pub fn sr46_changes(path: &str, before: &str, after: &str) -> Vec<String> {
 /// Tệp Design mà SR-46 so, tính từ thư mục hồ sơ.
 pub const DESIGN_FILES: &[&str] = &["solution-space/design.md", "solution-space.md"];
 
-/// Đường dẫn tồn tại như đích của `sr_map` (SR-18): tệp hay thư mục; `tệp#hàm` thì tệp có hàm ấy.
+/// Đường dẫn tồn tại như đích của `sr_map`: tệp hay thư mục; `tệp#hàm` thì tệp có hàm ấy.
 fn path_exists(root: &Path, target: &str) -> bool {
     let (path, name) = match target.split_once('#') {
         Some((p, n)) => (p, Some(n)),
@@ -240,7 +240,7 @@ fn path_exists(root: &Path, target: &str) -> bool {
     }
 }
 
-/// Các cột bảng Parallel changes phải có (SR-52).
+/// Các cột bảng Parallel changes phải có.
 pub const PC_COLS: &[&str] = &["Replacee", "Replacer", "Rationale", "Closes with", "Status"];
 
 fn is_pc_id(s: &str) -> bool {
@@ -266,7 +266,7 @@ fn paths(cell: &str) -> Vec<String> {
         .collect()
 }
 
-/// Ô Consequences ghi `no parallel change` kèm ít nhất một chữ lý do (C-134).
+/// Ô Consequences ghi `no parallel change` kèm ít nhất một chữ lý do.
 fn no_pc_reason(consequences: &str) -> bool {
     consequences
         .split_once("no parallel change")
@@ -347,7 +347,7 @@ fn pc_row_errors(
     out
 }
 
-/// Đường dẫn Replacee của các dòng PC `open` (SR-53).
+/// Đường dẫn Replacee của các dòng PC `open`.
 pub fn open_replacees(d: &Dossier) -> Vec<String> {
     d.tables
         .iter()
@@ -361,7 +361,7 @@ pub fn open_replacees(d: &Dossier) -> Vec<String> {
         .collect()
 }
 
-/// SR-52. `root` là thư mục mà đường dẫn Replacee tính từ.
+/// `root` là thư mục mà đường dẫn Replacee tính từ.
 pub fn sr52(root: &Path, d: &Dossier) -> Vec<Finding> {
     let defined = d.defined();
     let slices = slice_status(d);
@@ -423,7 +423,7 @@ pub fn sr52(root: &Path, d: &Dossier) -> Vec<Finding> {
         if consequences.get(&m).is_some_and(|c| no_pc_reason(c)) {
             continue;
         }
-        // Hồ sơ cũ chưa có bảng Parallel changes thì chỉ đánh dấu (SR-50).
+        // Hồ sơ cũ chưa có bảng Parallel changes thì chỉ đánh dấu.
         let level = if pcs.is_empty() {
             Level::Mark
         } else {
@@ -443,7 +443,7 @@ pub fn sr52(root: &Path, d: &Dossier) -> Vec<Finding> {
     out
 }
 
-/// SR-52 với `--base`: dòng PC `open` ở bản trước (`before`) mà bản sau bỏ, hay đổi ô Replacee
+/// Với `--base`: dòng PC `open` ở bản trước (`before`) mà bản sau bỏ, hay đổi ô Replacee
 /// hoặc Closes with. Đỏ khi không commit nào có `Choice: C-n`.
 pub fn sr52_changes(path: &str, before: &str, after: &str) -> Vec<String> {
     let rows = |text: &str| {
@@ -483,7 +483,7 @@ pub fn sr52_changes(path: &str, before: &str, after: &str) -> Vec<String> {
     out
 }
 
-/// SR-44. `root` là thư mục mà đường dẫn trong ô Compliance tính từ.
+/// `root` là thư mục mà đường dẫn trong ô Compliance tính từ.
 pub fn sr44(root: &Path, d: &Dossier) -> Vec<Finding> {
     let defined = d.defined();
     let srs: BTreeSet<String> = defined

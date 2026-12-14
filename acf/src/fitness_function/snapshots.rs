@@ -1,4 +1,4 @@
-//! SR-13, documentation debt "tài liệu lỗi thời" (D-23, C-84): câu ảnh chụp trạng thái.
+//! SR-13, documentation debt "tài liệu lỗi thời": câu ảnh chụp trạng thái.
 //!
 //! Một mục tả tình hình repo lúc viết ("Status:", "## Trạng thái (11/12/2026)") đúng hôm viết
 //! rồi cũ đi mà không check nào đỏ: "Prose has no red state." (*Vibe Coding Architecture at
@@ -8,7 +8,7 @@
 //!
 //! Chỉ bắt nhãn trạng thái ở tiêu đề markdown hoặc nhãn in đậm đầu dòng, để không báo nhầm
 //! câu thường như "SR chưa có check thì…". Câu sai viết kiểu khác do cold read tài liệu bắt
-//! (SR-33). Không xét khối mã.
+//!. Không xét khối mã.
 
 use crate::assurance_case::proof1::{Finding, Level};
 

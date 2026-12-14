@@ -1,4 +1,4 @@
-//! Tiện ích cho test (AC-2, SR-11): thư mục tạm và repo git tạm.
+//! Tiện ích cho test: thư mục tạm và repo git tạm.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

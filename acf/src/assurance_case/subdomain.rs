@@ -1,4 +1,4 @@
-//! SR-37: luật của gói `ddd` cho bảng Subdomains (C-71, C-86, C-87).
+//! Luật của gói `ddd` cho bảng Subdomains.
 
 use std::path::Path;
 
@@ -68,7 +68,7 @@ fn contains_seq(hay: &[String], needle: &[String]) -> bool {
     !needle.is_empty() && hay.windows(needle.len()).any(|w| w == needle)
 }
 
-/// Mã ở cột Codes của Unknowns, kể cả mã SD (C-37).
+/// Mã ở cột Codes của Unknowns, kể cả mã SD.
 fn exempt_ids(d: &Dossier) -> Vec<String> {
     d.tables
         .iter()

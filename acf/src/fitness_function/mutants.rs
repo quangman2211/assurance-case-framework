@@ -1,7 +1,7 @@
-//! SR-11 (C-18, C-20): mutation testing trên code thực hiện SR. Code thực hiện SR là các
-//! tệp `.rs` có trong bảng ánh xạ `acf/sr-map.toml` (SR-18). Mỗi mutant sống phải bị giết
+//! Mutation testing trên code thực hiện SR. Code thực hiện SR là các
+//! tệp `.rs` có trong bảng ánh xạ `acf/sr-map.toml`. Mỗi mutant sống phải bị giết
 //! bằng test mới, hoặc có trong `acf/mutants.toml` kèm lý do. Lời xác nhận của phiên khác
-//! chỉ báo (C-36).
+//! chỉ báo.
 
 use crate::assurance_case::proof1::{Finding, Level};
 use crate::trace::parse_map;
@@ -66,7 +66,7 @@ pub fn unexplained(missed: &str, mutants_toml: &str) -> Vec<String> {
         .collect()
 }
 
-/// SR-11 trong `acf check --mutants <tệp>` (C-138): mỗi mutant sống chưa giải thích là một
+/// SR-11 trong `acf check --mutants <tệp>`: mỗi mutant sống chưa giải thích là một
 /// điều đỏ, chỉ về dòng của nó trong danh sách.
 pub fn sr11(path: &str, missed: &str, explained: &str) -> Vec<Finding> {
     let bad = unexplained(missed, explained);

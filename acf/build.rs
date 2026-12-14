@@ -1,4 +1,4 @@
-//! Nhúng mẫu vào bản build của `acf` (SR-26, R-7; D-21): `acf init` không đọc mạng.
+//! Nhúng mẫu vào bản build của `acf`: `acf init` không đọc mạng.
 //! Mẫu nằm trong crate (`acf/templates/`, C-112).
 
 use std::path::Path;
