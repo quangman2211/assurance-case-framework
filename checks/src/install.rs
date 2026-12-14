@@ -24,10 +24,16 @@ pub fn codeowners(account: &str, cfg: &Config) -> String {
         "# Owner files (acf guard install, SR-30): changes need the owner's approval.\n",
     );
     let refs = format!("{}/", cfg.references.trim_end_matches('/'));
+    // Sổ lời chỉ thêm, khoá như kho, không vào `owner_files` (SR-48).
+    let d = cfg.dossier.trim_end_matches('/').trim_start_matches("./");
+    let ledger = match d {
+        "" | "." => "problem-space/stakeholder-statements.md".to_string(),
+        d => format!("{d}/problem-space/stakeholder-statements.md"),
+    };
     for p in ["acf.toml", ".github/"]
         .into_iter()
         .chain(cfg.owner_files.iter().map(String::as_str))
-        .chain([refs.trim_start_matches("./")])
+        .chain([ledger.as_str(), refs.trim_start_matches("./")])
     {
         s += &format!("/{} {h}\n", p.trim_start_matches('/'));
     }
@@ -133,6 +139,7 @@ mod tests {
                 "/.github/ @an",
                 "/choices.md @an",
                 "/problem-space/requirements.md @an",
+                "/problem-space/stakeholder-statements.md @an",
                 "/references/ @an"
             ]
         );
@@ -141,6 +148,12 @@ mod tests {
             ..Config::default()
         };
         assert!(codeowners("an", &cfg).ends_with("\n/docs/refs/ @an\n"));
+        let cfg = Config {
+            dossier: "./docs/".into(),
+            ..Config::default()
+        };
+        assert!(codeowners("an", &cfg)
+            .contains("\n/docs/problem-space/stakeholder-statements.md @an\n"));
         assert!(s.starts_with('#'));
     }
 

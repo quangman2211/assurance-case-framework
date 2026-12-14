@@ -15,9 +15,24 @@ The owner's choices (quadrant ④). Only the owner edits this file: the agent ad
 - **Type:** Goal, Business Policy, Design Constraint, Suggestion.
 - **Rationale:** the code this choice traces to (G, BP, K, R or another C), or `root` when it is itself what the owner wants.
 - **Tradeoffs:** what each option gains and loses. **Recommendation:** the agent's advice, kept apart from the choice.
+- **Statement:** the ST-n rows of `problem-space/stakeholder-statements.md` this choice rests on; at least one is the owner's (SR-49).
+- **Context**, **Compliance:** required for Design Constraint rows only: what forced the decision, and how it is kept (an SR code, a path, or `manual: <reason>`).
 
-| ID | Choice | Type | Rationale | `actionOption` | Tradeoffs | `Recommendation` | `agent` | `endTime` |
-|---|---|---|---|---|---|---|---|---|
+| ID | Choice | Type | Rationale | `actionOption` | Tradeoffs | `Recommendation` | `agent` | `endTime` | Statement | Context | Compliance |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+";
+
+const STATEMENTS: &str = "# Stakeholder statements
+
+What the owner and other stakeholders said, word for word. Rows are only added, never changed (SR-48); the file is locked by CODEOWNERS.
+
+- **Attributed to:** `owner` or the name of another stakeholder.
+- **Type:** `proposal` (an idea, not yet a decision) or `approval` (the owner settles a choice after the agent read it back, or answers a question that laid out the options and their consequences).
+- **Parent item:** for an `approval`, the C code, gate or PR it settles.
+- A private detail in Text is replaced by a code such as `[NAME-1]`.
+
+| ID | Date | Attributed to | Type | Text | Parent item |
+|---|---|---|---|---|---|
 ";
 
 /// Dòng bảng là dòng phân cách `|---|`.
@@ -91,6 +106,10 @@ pub fn files(problem: &str, solution: &str) -> Vec<(&'static str, String)> {
     let (spec, design) = split_solution(solution);
     vec![
         ("choices.md", CHOICES.to_string()),
+        (
+            "problem-space/stakeholder-statements.md",
+            STATEMENTS.to_string(),
+        ),
         ("problem-space/requirements.md", strip_placeholders(&req)),
         ("problem-space/domain-knowledge.md", strip_placeholders(&dk)),
         ("solution-space/specification.md", strip_placeholders(&spec)),
@@ -176,7 +195,10 @@ mod tests {
             "# S\n# Design\nd\n",
         )
         .unwrap();
-        assert_eq!(w.len(), 5);
+        assert_eq!(w.len(), 6);
+        let st =
+            std::fs::read_to_string(d.join("problem-space/stakeholder-statements.md")).unwrap();
+        assert!(st.contains("| ID | Date | Attributed to | Type | Text | Parent item |"));
         let req = std::fs::read_to_string(d.join("problem-space/requirements.md")).unwrap();
         assert!(!req.contains("R-1"));
         assert_eq!(
@@ -185,7 +207,9 @@ mod tests {
         );
         assert!(std::fs::read_to_string(d.join("choices.md"))
             .unwrap()
-            .contains("`Recommendation`"));
+            .contains(
+                "`Recommendation` | `agent` | `endTime` | Statement | Context | Compliance |"
+            ));
         // Lần hai: không ghi gì, báo đủ ba tên.
         std::fs::write(d.join("choices.md"), "của anh").unwrap();
         assert_eq!(init(&d, "x", "y"), Err(ROOT_NAMES.to_vec()));
