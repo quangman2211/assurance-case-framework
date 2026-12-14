@@ -17,7 +17,7 @@ The field calls this software assurance: having enough grounds to trust that sof
 | claim | requirement (R), confirmed by the owner |
 | context, assumption | domain knowledge (K), verified by the agent |
 | argument | the S, K ⊢ R table (Proof 1) |
-| evidence | the checks in `checks/` running green (Proof 2) |
+| evidence | the checks running green (Proof 2) |
 
 The owner touches only the claim. The machine checks the rest.
 
@@ -33,13 +33,13 @@ The two layers carry DDD's standard names. Documents are written like code: star
 |---|---|---|---|
 | Problem space | The world, without mentioning software. Contains: Ends, Influencers, Business Policies, domain knowledge, phenomena, requirements, motivating scenarios and competency questions, subdomains | The customer says it, the owner confirms it, the agent records it | Zave and Jackson; OMG BMM; Grüninger and Fox; SKOS, schema.org; DDD |
 | Solution space | What you choose to reach the problem space. The Specification is the promise at the door (system requirements, known limitations). The Design is the inside of the machine (architecture characteristics, bounded contexts, decisions, design constraints) | The agent chooses. The owner only answers A/B questions about intent | Zave and Jackson; INCOSE; DDD; ADR |
-| Checks (`checks/`) | Real cases, characteristics and conventions written as tests a machine runs | The machine | |
+| Checks | Real cases, characteristics and conventions written as tests a machine runs | The machine | |
 
 The relation between the two layers (Zave and Jackson 1997) consists of two proofs:
 - **Proof 1: S, K ⊢ R.** The promise at the door (S, the Specification part of the solution space) plus the laws of the environment (K) must be enough for the requirements (R) to hold. Proof 1 does not need to know the inside of the machine.
-- **Proof 2: the software satisfies S.** These are the checks in `checks/`. Proof 2 does not need to know what the customer wants.
+- **Proof 2: the software satisfies S.** These are the checks. Proof 2 does not need to know what the customer wants.
 
-The promise at the door is the seam. While it stays still, the design can change freely and Proof 1 stays intact.
+The promise at the door is the seam. While it stays still, the design can change (each change a recorded decision, SR-44) and Proof 1 stays intact.
 
 ## Positioning and core
 
@@ -85,7 +85,7 @@ Zave and Jackson (section 6.3) give five conditions for requirements engineering
 | 1. Every R is confirmed by the owner | "Confirmed by" column in Requirements | the owner, once |
 | 2. Every K is verified against the environment | "Verified by" column in Domain knowledge | the agent looks it up or measures it |
 | 3. S uses only phenomena the software sees, does not constrain the environment, does not speak about the future | "Phenomena" column in System requirements | the machine |
-| 4. S, K ⊢ R can be proven | The S, K ⊢ R table and the checks in `checks/` | the machine |
+| 4. S, K ⊢ R can be proven | The S, K ⊢ R table and the checks | the machine |
 | 5. S and K are consistent | Checks run on real data | the machine |
 
 Only condition 1 needs the owner. The other four are work for the agent and the machine. The Cold read step is how the "no further information" part is checked.
@@ -100,9 +100,10 @@ According to Dorst and Cross, building a solution reveals surprises about the pr
 | Assessment (`requirements.md`) | The agent proposes via a PR, the owner approves (C-42) | Check there is an AC or KL |
 | Domain knowledge, Phenomena, Influencers | The agent adds, with evidence and who verified it | Rerun Proof 1 |
 | altLabel in the Glossary | The agent adds, with a source | Nothing to rerun |
-| Specification (the promise at the door) | The agent | Rerun Proof 1 and Proof 2 |
-| Design (inside the machine) | The agent, freely | Rerun Proof 2 |
-| `choices.md` | Only the owner | Check every design constraint has a rationale |
+| Specification (the promise at the door) | The agent writes; a changed SR points to the owner's C choice (SR-21, C-52) | Rerun Proof 1 and Proof 2 |
+| Design (inside the machine) | The agent, one decision row each with options, a source and how it is kept (SR-44); an old decision is superseded, never overwritten (SR-46); a trade-off between architecture characteristics is the owner's (gate 2) | Rerun Proof 2 |
+| `choices.md` | Only the owner; each row points to the owner's words in the statement ledger (SR-49) | Check every design constraint has a rationale |
+| Statement ledger (`stakeholder-statements.md`) | The agent copies what was said word for word; rows are only added (SR-48) | Rerun Proof 1 |
 
 When the agent meets a surprise:
 
@@ -284,7 +285,7 @@ The figure places the nine steps on three columns: problem space, Specification 
 | 6. Cold read | New agent | Reads both layers, touches real data, then raises only what changes an outcome in the problem space. Conventions do not go into the documents; they become checks. **Done when** each point has a status: fixed; recorded under Unknowns (with a code and an owner); or recorded as a KL. A point that makes a "pass" row wrong or changes what blocks a merge must be fixed. **When fixing:** fix as little as possible, add no new SR or rule unless the owner has just chosen it; a new session rereads only what just changed (C-44) | `drafts/` |
 | 7. Red checks | Agent | Writes the Proof 1 checks first (C-44). Then writes competency questions, promises and characteristics as checks before any code exists. A red check means stop, not edit the test. Red checks live on the branch and merge together with the code once green (SR-1) | `checks/` |
 | 8. Design and code | Agent | Writes the Design (architecture characteristics, bounded contexts, decisions, design constraints), then the code | Design part of `solution-space.md`, `src/` |
-| 9. Proof 2 | Machine | The checks in `checks/` run green | |
+| 9. Proof 2 | Machine | The checks run green | |
 
 Three loops back, all to the problem space:
 - **From step 5, the chain breaks:** an R lacks a link, or needs a K that is false. The agent records it under Unknowns and asks the owner (see Who edits what).
