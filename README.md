@@ -207,6 +207,7 @@ Then, in your project:
 | `acf status` | Prints where the work stands, one line per item with its place: the open slice, planned slices by order, SRs with no check yet, Unknowns waiting for the owner (quadrant ④), open parallel changes (SR-55) |
 | `acf gate` | Says which gate the open slice is at and what it still lacks (an R not confirmed, a Trace with no C row, an SR with no check); when gate 3 is ready, prints the question for the owner with three fixed options; exit code 1 while something is missing (SR-56) |
 | `acf slice show <SL-n>` | Prints one slice: its status, order and trace, then for each of its requirements the SRs that trace to it and whether each has a check (SR-57) |
+| `acf new <kind>` | Prints the next free code of a kind of row (`C`, `ST`, `K`, `KL`, `SR`, `D`, `SL`…), where the highest one sits, and an empty row with the columns of its table; writes no file (SR-58) |
 
 Optional `acf.toml` at the project root (SR-29):
 

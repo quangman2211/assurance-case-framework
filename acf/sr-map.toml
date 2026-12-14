@@ -184,3 +184,6 @@ checks = ["acf/src/vertical_slice/gate.rs#gate", "acf/src/vertical_slice/gate.rs
 
 [SR-57]
 checks = ["acf/src/vertical_slice/show.rs#show", "acf/src/vertical_slice/show.rs#sr57_in_mot_lat", "acf/src/vertical_slice/show.rs#sr57_khong_co_lat", "acf/src/vertical_slice/gate.rs#srs_of", "acf/src/installation/tools.rs#slice_show_in_lat"]
+
+[SR-58]
+checks = ["acf/src/assurance_case/next.rs#next", "acf/src/assurance_case/next.rs#sr58_ma_ke_tiep", "acf/src/assurance_case/next.rs#sr58_loai_la", "acf/src/installation/tools.rs#new_in_ma_ke_tiep"]
