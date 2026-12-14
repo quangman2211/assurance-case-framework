@@ -6,7 +6,7 @@
 //! lựa chọn C nào và không commit nào có dòng `Choice:` thì báo (không chặn), để chủ dự án
 //! thấy lời hứa ở cửa đổi mà không có lựa chọn của mình đứng sau.
 
-use crate::proof1::{codes, Finding, Level};
+use crate::assurance_case::proof1::{codes, Finding, Level};
 use crate::table;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -136,15 +136,13 @@ pub fn decisions_changed(path: &str, before: &str, after: &str) -> Vec<String> {
 pub fn sr53_base(root: &Path, mb: &str) -> Vec<Finding> {
     let mut out = Vec::new();
     // SR-53: check mới không được vào chương trình đang bị thay.
-    if let Ok(d) = crate::proof1::Dossier::load(root) {
+    if let Ok(d) = crate::assurance_case::proof1::Dossier::load(root) {
         let map = "acf/sr-map.toml";
         let before = git(root, &["show", &format!("{mb}:{map}")]).unwrap_or_default();
         let now =
             crate::trace::parse_map(&std::fs::read_to_string(root.join(map)).unwrap_or_default());
-        let acf = crate::trace::acf_files(
-            &std::fs::read_to_string(root.join(crate::trace::ACF_RS)).unwrap_or_default(),
-        );
-        let reps = crate::decision::open_replacees(&d);
+        let acf = crate::trace::acf_files_at(root);
+        let reps = crate::assurance_case::decision::open_replacees(&d);
         for (line, t) in crate::trace::sr53_new(&before, &now, &acf, &reps) {
             out.push(Finding {
                 sr: "SR-53",

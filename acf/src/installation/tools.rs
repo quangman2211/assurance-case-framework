@@ -3,8 +3,8 @@
 //! SR-33, SR-11); ở đây chỉ đọc đối số và ghép đầu ra, để `acf` thay được chương trình
 //! `checks` (PC-1).
 
+use crate::assurance_case::proof1::Dossier;
 use crate::config::Config;
-use crate::proof1::Dossier;
 use std::path::Path;
 
 /// Bảng ánh xạ SR → check: khoá `sr_map` của `acf.toml`, mặc định như repo này (SR-18).
@@ -28,9 +28,9 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
     let r = match a.as_slice() {
         ["rights", "show", what] => dossier(root, cfg).map(|d| {
             if what.starts_with("SR-") {
-                (lines(&crate::who::for_sr(&d, what)), 0)
+                (lines(&crate::choice::who::for_sr(&d, what)), 0)
             } else {
-                (format!("{}\n", crate::who::for_path(root, what)), 0)
+                (format!("{}\n", crate::choice::who::for_path(root, what)), 0)
             }
         }),
         ["trace", "show", r] => dossier(root, cfg).and_then(|d| {
@@ -41,42 +41,50 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
                 0,
             ))
         }),
-        ["project", "search", words] => {
-            dossier(root, cfg).map(|d| (lines(&crate::corpus::search(&d, words)), 0))
-        }
+        ["project", "search", words] => dossier(root, cfg).map(|d| {
+            (
+                lines(&crate::reference_corpus::corpus::search(&d, words)),
+                0,
+            )
+        }),
         ["project", "read", code] => dossier(root, cfg).map(|d| {
             let map = crate::trace::parse_map(&sr_map(root, cfg));
-            let out = crate::corpus::doc(&d, &map, code);
+            let out = crate::reference_corpus::corpus::doc(&d, &map, code);
             if out.is_empty() {
                 (format!("{code}: not in the project corpus\n"), 1)
             } else {
                 (lines(&out), 0)
             }
         }),
-        ["project", "verify", addr, quote] => {
-            dossier(root, cfg).map(|d| match crate::corpus::verify(&d, addr, quote) {
-                crate::corpus::Verdict::Match => ("match\n".into(), 0),
-                crate::corpus::Verdict::NoMatch => ("no match\n".into(), 1),
-                crate::corpus::Verdict::NoAddress => (format!("no such address: {addr}\n"), 2),
-            })
-        }
+        ["project", "verify", addr, quote] => dossier(root, cfg).map(|d| {
+            match crate::reference_corpus::corpus::verify(&d, addr, quote) {
+                crate::reference_corpus::corpus::Verdict::Match => ("match\n".into(), 0),
+                crate::reference_corpus::corpus::Verdict::NoMatch => ("no match\n".into(), 1),
+                crate::reference_corpus::corpus::Verdict::NoAddress => {
+                    (format!("no such address: {addr}\n"), 2)
+                }
+            }
+        }),
         ["docs", "prompt"] => {
-            let present: Vec<&str> = crate::docread::DOCS
+            let present: Vec<&str> = crate::fitness_function::docread::DOCS
                 .iter()
                 .copied()
                 .filter(|d| root.join(d).is_file())
                 .collect();
-            Ok((crate::docread::prompt(&present), 0))
+            Ok((crate::fitness_function::docread::prompt(&present), 0))
         }
         ["docs", "report", file] => match std::fs::read_to_string(root.join(file)) {
             Ok(text) => {
-                let n = crate::docread::stale_count(&text);
+                let n = crate::fitness_function::docread::stale_count(&text);
                 let word = if n == 0 { "green" } else { "red" };
                 Ok((format!("{word} ({n} stale)\n"), u8::from(n > 0)))
             }
             Err(_) => Err((format!("cannot read {file}\n"), 2)),
         },
-        ["mutants", "files"] => Ok((lines(&crate::mutants::files(&sr_map(root, cfg))), 0)),
+        ["mutants", "files"] => Ok((
+            lines(&crate::fitness_function::mutants::files(&sr_map(root, cfg))),
+            0,
+        )),
         _ => return None,
     };
     Some(r.unwrap_or_else(|e| e))

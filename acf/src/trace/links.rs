@@ -7,7 +7,7 @@
 //! chứa tệp đó; phần `#neo` phải khớp một tiêu đề của tệp `.md` đích (slug kiểu GitHub).
 //! Link trong khối mã hay trong backtick không xét.
 
-use crate::proof1::{Finding, Level};
+use crate::assurance_case::proof1::{Finding, Level};
 
 /// Các link (dòng, đích) của một văn bản markdown.
 pub fn links(text: &str) -> Vec<(usize, String)> {

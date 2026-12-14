@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use crate::method::column_key;
-use crate::proof1::{codes, Dossier, Finding, Level};
+use crate::assurance_case::method::column_key;
+use crate::assurance_case::proof1::{codes, Dossier, Finding, Level};
 use crate::table::{Row, Table};
 use crate::trace::Graph;
 

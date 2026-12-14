@@ -6,8 +6,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
+use crate::assurance_case::proof1::{Dossier, Finding, Level};
 use crate::config::Config;
-use crate::proof1::{Dossier, Finding, Level};
 
 /// So tên không phân biệt hoa thường; gạch nối, gạch dưới và dấu cách là một.
 pub fn norm(s: &str) -> String {

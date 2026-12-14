@@ -8,7 +8,7 @@
 //! SR-20 (C-52): bảng Unknowns là bản đồ khoảng trống. Mỗi dòng ghi ô và lý do; ô ③, ④
 //! do chủ dự án trả lời, ô ①, ② do agent.
 
-use crate::proof1::{Dossier, Finding, Level};
+use crate::assurance_case::proof1::{Dossier, Finding, Level};
 use crate::table::Table;
 
 /// Có một ngày dạng dd/mm/yyyy hoặc yyyy-mm-dd (ISO 8601, cho mẫu tiếng Anh, C-67)
@@ -155,7 +155,7 @@ pub fn sr20(d: &Dossier) -> Vec<Finding> {
                 )
             };
             if let Some(m) = msg {
-                let loc = crate::proof1::at(t, r);
+                let loc = crate::assurance_case::proof1::at(t, r);
                 let fix = gap_fix(&m, t.cell(r, "Quadrant").trim(), &loc);
                 out.push(Finding {
                     sr: "SR-20",

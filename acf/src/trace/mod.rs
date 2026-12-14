@@ -1,7 +1,10 @@
 //! SR-7 (mỗi tệp truy được về một R hay một Goal, C-38, D-4) và SR-18 (mỗi SR có check
 //! trong bảng ánh xạ `acf/sr-map.toml`, C-41). Chạy trong job proof1 (D-8).
 
-use crate::proof1::{codes, Dossier, Finding, Level};
+#[allow(dead_code)]
+pub mod links;
+
+use crate::assurance_case::proof1::{codes, Dossier, Finding, Level};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 
@@ -183,7 +186,7 @@ pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
         line,
         level,
         msg,
-        fix: Some(crate::proof1::fix_for(level, fix)),
+        fix: Some(crate::assurance_case::proof1::fix_for(level, fix)),
     };
     let text = match std::fs::read_to_string(root.join(&map_path)) {
         Ok(t) => t,
@@ -262,16 +265,47 @@ pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
     out
 }
 
-/// SR-53: tệp mà `acf check` chạy, tức `acf/src/main.rs` cùng các module nó khai ở đầu
-/// dòng (`mod x;` là `acf/src/x.rs`; C-122). Module viết liền (`mod x {`) nằm trong chính tệp.
-pub fn acf_files(main_rs: &str) -> BTreeSet<String> {
-    let mut out = BTreeSet::from([ACF_RS.to_string()]);
-    for l in main_rs.lines() {
-        if let Some(m) = l.strip_prefix("mod ").and_then(|x| x.strip_suffix(';')) {
-            out.insert(format!("acf/src/{}.rs", m.trim()));
+/// SR-53: tệp mà `acf check` chạy: `acf/src/main.rs` cùng mọi module nó khai, lần theo từng
+/// tầng (`mod x;` hay `pub mod x;` ở đầu dòng là `x.rs` hay `x/mod.rs` cạnh tệp khai; C-121,
+/// C-122). Module viết liền (`mod x {`) nằm trong chính tệp. `read` đọc một tệp theo đường dẫn
+/// từ gốc repo.
+pub fn acf_files(read: &dyn Fn(&str) -> Option<String>) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let mut todo = vec![ACF_RS.to_string()];
+    while let Some(f) = todo.pop() {
+        let Some(text) = read(&f) else {
+            out.insert(f);
+            continue;
+        };
+        if !out.insert(f.clone()) {
+            continue;
+        }
+        let dir = match f
+            .strip_suffix("/main.rs")
+            .or_else(|| f.strip_suffix("/mod.rs"))
+        {
+            Some(d) => d.to_string(),
+            None => f.trim_end_matches(".rs").to_string(),
+        };
+        for l in text.lines() {
+            let l = l.strip_prefix("pub ").unwrap_or(l);
+            if let Some(m) = l.strip_prefix("mod ").and_then(|x| x.strip_suffix(';')) {
+                let flat = format!("{dir}/{}.rs", m.trim());
+                let nested = format!("{dir}/{}/mod.rs", m.trim());
+                todo.push(if read(&flat).is_none() && read(&nested).is_some() {
+                    nested
+                } else {
+                    flat
+                });
+            }
         }
     }
     out
+}
+
+/// `acf_files` trên đĩa, dưới `root`.
+pub fn acf_files_at(root: &Path) -> BTreeSet<String> {
+    acf_files(&|p: &str| std::fs::read_to_string(root.join(p)).ok())
 }
 
 /// Tệp chạy `acf` (SR-53).
@@ -345,8 +379,8 @@ pub fn sr53_new(
 pub fn sr53(root: &Path, d: &Dossier) -> Vec<Finding> {
     let map_path = Path::new("acf/sr-map.toml");
     let map = parse_map(&std::fs::read_to_string(root.join(map_path)).unwrap_or_default());
-    let acf = acf_files(&std::fs::read_to_string(root.join(ACF_RS)).unwrap_or_default());
-    let reps = crate::decision::open_replacees(d);
+    let acf = acf_files_at(root);
+    let reps = crate::assurance_case::decision::open_replacees(d);
     sr53_outside(&map, &acf, &reps)
         .into_iter()
         .map(|(line, t, old)| Finding {
@@ -487,10 +521,24 @@ mod tests {
     use super::*;
     #[test]
     fn sr53_code_acf_chay() {
-        let acf = acf_files("mod x;\n#[cfg(test)]\nmod a;\n    mod b;\nmod tests {\n");
+        let files: BTreeMap<&str, &str> = BTreeMap::from([
+            (
+                ACF_RS,
+                "mod x;\n#[cfg(test)]\nmod a;\n    mod b;\nmod tests {\n",
+            ),
+            ("acf/src/a/mod.rs", "pub mod c;\n"),
+            ("acf/src/a/c.rs", "mod d;\n"),
+        ]);
+        let acf = acf_files(&|p: &str| files.get(p).map(|t| t.to_string()));
         assert_eq!(
             acf.into_iter().collect::<Vec<_>>(),
-            vec!["acf/src/a.rs", "acf/src/main.rs", "acf/src/x.rs"]
+            vec![
+                "acf/src/a/c.rs",
+                "acf/src/a/c/d.rs",
+                "acf/src/a/mod.rs",
+                "acf/src/main.rs",
+                "acf/src/x.rs"
+            ]
         );
         assert!(
             path_under("old/x.rs#f", "old")
@@ -503,7 +551,7 @@ mod tests {
     #[test]
     fn sr53_dich_ngoai_acf() {
         let map = parse_map("[SR-1]\nchecks = [\"acf/src/a.rs#f\", \"acf/src/main.rs#g\", \"acf/src/old.rs#h\", \"acf/src/new.rs\", \"acf/guard/main.rs#k\", \".github/workflows/c.yml\", \".claude/settings.json\", \"acf/tests/t.rs#m\"]\n");
-        let acf = acf_files("mod a;\n");
+        let acf = acf_files(&|p: &str| (p == ACF_RS).then(|| "mod a;\n".to_string()));
         let reps = vec!["acf/src/old.rs".to_string()];
         assert_eq!(
             sr53_outside(&map, &acf, &reps),

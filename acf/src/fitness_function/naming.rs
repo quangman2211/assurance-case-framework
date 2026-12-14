@@ -6,7 +6,7 @@
 //! khớp khi, bỏ một động từ đứng đầu trong `VERBS`, các từ còn lại đúng bằng một prefLabel
 //! (D-13). Phần comment đi qua adapter agent và chỉ báo (C-30), không nằm ở đây.
 
-use crate::proof1::{Finding, Level};
+use crate::assurance_case::proof1::{Finding, Level};
 use crate::table::Table;
 use std::collections::BTreeSet;
 use std::path::PathBuf;

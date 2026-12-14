@@ -8,7 +8,7 @@
 //!
 //! Phần so câu trích với nguồn qua bộ não chỉ báo (C-40) và không nằm ở đây.
 
-use crate::proof1::{Finding, Level};
+use crate::assurance_case::proof1::{Finding, Level};
 use crate::table::Table;
 use std::collections::BTreeSet;
 

@@ -3,7 +3,7 @@
 //! bằng test mới, hoặc có trong `acf/mutants.toml` kèm lý do. Lời xác nhận của phiên khác
 //! chỉ báo (C-36).
 
-use crate::proof1::{Finding, Level};
+use crate::assurance_case::proof1::{Finding, Level};
 use crate::trace::parse_map;
 use std::collections::BTreeSet;
 
