@@ -1,5 +1,5 @@
 //! Lệnh công cụ của `acf` (C-136, tên theo C-137): `rights show`, `trace show`, `project …`,
-//! `docs prompt|report`, `mutants files`. Mỗi lệnh dùng lại luật có sẵn (SR-5, SR-8, C-65,
+//! `docs prompt|report`, `mutants files`, `status`. Mỗi lệnh dùng lại luật có sẵn (SR-5, SR-8, C-65,
 //! SR-33, SR-11); ở đây chỉ đọc đối số và ghép đầu ra, để `acf` thay được chương trình
 //! `checks`.
 
@@ -54,6 +54,12 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
                 format!("{}\n{r}: {} items trace to it\n", lines(&l), l.len()),
                 0,
             ))
+        }),
+        ["status"] => dossier(root, cfg).map(|d| {
+            let mp = cfg.sr_map.as_deref().unwrap_or("acf/sr-map.toml");
+            let map = crate::trace::parse_map(&sr_map(root, cfg));
+            let l = crate::vertical_slice::status::status(&cfg.dossier, &d, mp, &map);
+            (lines(&l), 0)
         }),
         ["project", "search", words] => dossier(root, cfg).map(|d| {
             (
@@ -135,6 +141,24 @@ mod tests {
             ("ok.txt", "0 stale\n"),
             (".github/public-names.txt", "README.md\n"),
         ])
+    }
+
+    #[test]
+    fn status_in_tinh_hinh() {
+        let spec = "| ID | Slice | Requirements | Competency questions | Order | Status | Trace |\n|---|---|---|---|---|---|---|\n| SL-1 | a | R-1 | | 1 | open | C-1 |\n";
+        let d = crate::testutil::repo(&[
+            ("solution-space/specification.md", spec),
+            ("problem-space/requirements.md", REQ),
+            ("choices.md", ""),
+            ("acf/sr-map.toml", "[SR-1]\nchecks = []\n"),
+        ]);
+        let (out, code) = call(&d, &cfg(), &["status"]).unwrap();
+        assert_eq!(code, 0);
+        assert_eq!(
+            out,
+            "open slice solution-space/specification.md:3 SL-1 (R-1)\nno check acf/sr-map.toml:1 SR-1\n"
+        );
+        assert_eq!(call(&d, &cfg(), &["status", "x"]), None);
     }
 
     #[test]

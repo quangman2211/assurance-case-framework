@@ -175,3 +175,6 @@ checks = ["acf/src/trace/mod.rs#sr18_at", "acf/src/fitness_function/mutants.rs#u
 
 [AC-3]
 checks = [".github/workflows/checks.yml"]
+
+[SR-55]
+checks = ["acf/src/vertical_slice/status.rs#status", "acf/src/vertical_slice/status.rs#sr55_tinh_hinh", "acf/src/installation/tools.rs#run", "acf/src/installation/tools.rs#status_in_tinh_hinh"]
