@@ -34,16 +34,18 @@ const MUST_BE_LOCKED: &[&str] = &[
 ];
 
 /// Gốc tin cậy của guard: luôn phải khoá, kể cả khi có `acf.toml`, vì đổi một trong
-/// ba chỗ này là đổi chính danh sách hay chính check. Các tệp còn lại lấy từ `owner_files`.
+/// ba chỗ này là đổi chính danh sách hay chính check. Các tệp còn lại lấy từ `locked_files`.
 const TRUST_ROOTS: &[&str] = &[acftoml::FILE, ".github/", "acf/guard/"];
 
-/// Tệp phải khoá: không có `acf.toml` thì như cũ; có thì gốc tin cậy cộng `owner_files`.
+/// Tệp phải khoá: không có `acf.toml` thì như cũ; có thì gốc tin cậy cộng `locked_files`.
+/// Tệp của chủ dự án (`owner_files`) không phải khoá: lời chốt của chủ dự án ghi qua sổ lời
+/// là đủ, máy chỉ đòi dòng `Choice:`.
 fn must_be_locked(cfg: Option<&acftoml::AcfToml>) -> Vec<String> {
     match cfg {
         None => MUST_BE_LOCKED.iter().map(|s| s.to_string()).collect(),
         Some(c) => {
             let mut v: Vec<String> = TRUST_ROOTS.iter().map(|s| s.to_string()).collect();
-            for f in &c.owner_files {
+            for f in &c.locked_files {
                 if !v.contains(f) {
                     v.push(f.clone());
                 }
@@ -376,7 +378,10 @@ mod tests {
 
     #[test]
     fn danh_sach_tu_acf_toml() {
-        let c = acftoml::parse("owner_files = [\"docs/choices.md\", \".github/\"]\n").unwrap();
+        let c = acftoml::parse(
+            "owner_files = [\"x.md\"]\nlocked_files = [\"docs/choices.md\", \".github/\"]\n",
+        )
+        .unwrap();
         let v = must_be_locked(Some(&c));
         assert_eq!(v, ["acf.toml", ".github/", "acf/guard/", "docs/choices.md"]);
         let t = "/docs/choices.md @chu\n/acf/guard/ @chu\n/.github/ @chu\n";
@@ -384,15 +389,16 @@ mod tests {
         assert_eq!(red.len(), 1, "{red:?}");
         assert!(red[0].contains("`acf.toml`"));
         assert!(check_codeowners(&format!("{t}/acf.toml @chu\n"), &v).is_empty());
-        // Tệp cũ ngoài owner_files không còn bắt buộc khi có acf.toml.
+        // Tệp cũ ngoài locked_files, và tệp chỉ có trong owner_files, không phải khoá.
         assert!(!v.contains(&"choices.md".to_string()));
+        assert!(!v.contains(&"x.md".to_string()));
     }
 
     #[test]
     fn acf_toml_hong_thi_do() {
         let d = std::env::temp_dir().join(format!("guard-sr51-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
-        std::fs::write(d.join("acf.toml"), "owner_files = [x]\n").unwrap();
+        std::fs::write(d.join("acf.toml"), "locked_files = [x]\n").unwrap();
         assert!(acftoml::load(&d).is_err());
         assert_eq!(check(&d), ExitCode::FAILURE);
         std::fs::remove_dir_all(&d).unwrap();

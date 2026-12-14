@@ -96,13 +96,13 @@ According to Dorst and Cross, building a solution reveals surprises about the pr
 
 | Part | Who may edit | After editing |
 |---|---|---|
-| Ends, Requirements, Business Policies, prefLabel in the Glossary | Only the owner | Rerun Proof 1 |
+| Ends, Requirements, Business Policies, prefLabel in the Glossary | Only the owner decides; the agent writes the owner's words from chat into the statement ledger, and the pull request merges when the checks pass (the owner can revert it) | Rerun Proof 1 |
 | Assessment (`requirements.md`) | The agent proposes via a PR, the owner approves (C-42) | Check there is an AC or KL |
 | Domain knowledge, Phenomena, Influencers | The agent adds, with evidence and who verified it | Rerun Proof 1 |
 | altLabel in the Glossary | The agent adds, with a source | Nothing to rerun |
 | Specification (the promise at the door) | The agent writes; a changed SR points to the owner's C choice (SR-21, C-52) | Rerun Proof 1 and Proof 2 |
 | Design (inside the machine) | The agent, one decision row each with options, a source and how it is kept (SR-44); an old decision is superseded, never overwritten (SR-46); a trade-off between architecture characteristics is the owner's (gate 2) | Rerun Proof 2 |
-| `choices.md` | Only the owner; each row points to the owner's words in the statement ledger (SR-49) | Check every design constraint has a rationale |
+| `choices.md` | Only the owner decides; the agent writes the row, which points to the owner's words in the statement ledger (SR-49) | Check every design constraint has a rationale |
 | Statement ledger (`stakeholder-statements.md`) | The agent copies what was said word for word; rows are only added (SR-48) | Rerun Proof 1 |
 
 When the agent meets a surprise:
@@ -198,7 +198,7 @@ Then, in your project:
 | `acf check --base main` | Also checks that owner files changed only with a `Choice: C-n` line in some commit (SR-31) |
 | `acf check --mutants <file>` | Also reads the surviving mutants of one mutation testing run: each one not explained in the `mutants_explained` file is red (SR-11, C-138) |
 | `acf check --cold-read <log.jsonl>` | Also reads the log of a cold read session: each read outside the `cold_read_allow` list is reported, without blocking (SR-15, C-139) |
-| `acf guard install <owner account>` | Writes `.github/CODEOWNERS` and a CI workflow, and prints the branch protection command for the owner to run (SR-30) |
+| `acf guard install <owner account>` | Writes `.github/CODEOWNERS` (locks `acf.toml`, `.github/`, the files in `locked_files` and the reference folder; the owner's own files are not locked) and a CI workflow, and prints the branch protection command for the owner to run (SR-30) |
 | `acf rights show <SR-n\|path>` | Says who decides: whether the agent fixes it or asks the owner, and which protected item is touched (decision rights, SR-5) |
 | `acf trace show <R-n>` | Lists the assurance case rows, checks and files that trace to a requirement (SR-5, SR-8) |
 | `acf project search\|read\|verify` | Looks up the project corpus: search rows, read one row by code, check a quote word for word (SR-22) |
@@ -216,6 +216,7 @@ dossier = "."
 sr_map = "checks/sr-map.toml"
 public_names = "public-names.txt"
 owner_files = ["choices.md", "problem-space/requirements.md"]
+locked_files = ["checks/mutants.toml"]
 require_trace = true
 mutants_explained = "checks/mutants.toml"
 cold_read_allow = "checks/cold-read-allow.txt"

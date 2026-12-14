@@ -60,7 +60,7 @@ Nói bằng hiện tượng ở mục Phenomena (`domain-knowledge.md`). R-1 là
 | ID | Requirement | Confirmed by, date |
 |---|---|---|
 | R-1 | Chủ dự án tin được phần mềm agent làm ra đúng điều mình muốn, mà không đọc lại tài liệu hay code | chủ dự án, 11/12/2026 |
-| R-2 | Điều thuộc BP-1 không bị đổi nếu chủ dự án không tự đổi hay không duyệt (PH-2, PH-5) | chủ dự án, 11/12/2026 |
+| R-2 | Điều thuộc BP-1 chỉ đổi theo lời của chủ dự án, và mỗi lần đổi để lại dấu vết (lời gốc trong sổ lời, PR) để chủ dự án thấy và hoàn lại được. Bộ check giữ điều này và cấu hình của nó không bị đổi nếu chủ dự án không duyệt (PH-2, PH-5) | chủ dự án, 11/12/2026; viết lại 15/12/2026 (C-146) |
 | R-3 | Agent không tự quyết điều thuộc BP-1. Khi cần quyết, chủ dự án được hỏi kèm phương án, đánh đổi, lời khuyên (PH-7) | chủ dự án, 11/12/2026 |
 | R-4 | Code, test, tài liệu không còn truy được về một R còn hiệu lực thì không nằm lại | chủ dự án, 11/12/2026 |
 | R-5 | Codebase tuân thủ các architecture characteristics đã chốt | chủ dự án, 11/12/2026 (tách từ R-5 cũ) |

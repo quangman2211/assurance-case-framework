@@ -17,23 +17,18 @@ pub fn handle(account: &str) -> String {
     format!("@{}", account.trim_start_matches('@'))
 }
 
-/// CODEOWNERS khoá `acf.toml`, `.github/`, các tệp của chủ dự án và thư mục kho.
+/// CODEOWNERS khoá `acf.toml`, `.github/`, các tệp trong `locked_files` và thư mục kho.
+/// Tệp của chủ dự án không khoá: lời chốt ghi qua sổ lời là đủ.
 pub fn codeowners(account: &str, cfg: &Config) -> String {
     let h = handle(account);
     let mut s = String::from(
         "# Owner files (acf guard install, SR-30): changes need the owner's approval.\n",
     );
     let refs = format!("{}/", cfg.references.trim_end_matches('/'));
-    // Sổ lời chỉ thêm, khoá như kho, không vào `owner_files`.
-    let d = cfg.dossier.trim_end_matches('/').trim_start_matches("./");
-    let ledger = match d {
-        "" | "." => "problem-space/stakeholder-statements.md".to_string(),
-        d => format!("{d}/problem-space/stakeholder-statements.md"),
-    };
     for p in ["acf.toml", ".github/"]
         .into_iter()
-        .chain(cfg.owner_files.iter().map(String::as_str))
-        .chain([ledger.as_str(), refs.trim_start_matches("./")])
+        .chain(cfg.locked_files.iter().map(String::as_str))
+        .chain([refs.trim_start_matches("./")])
     {
         s += &format!("/{} {h}\n", p.trim_start_matches('/'));
     }
@@ -125,7 +120,8 @@ mod tests {
     #[test]
     fn noi_dung_codeowners() {
         let cfg = Config {
-            owner_files: vec!["choices.md".into(), "/problem-space/requirements.md".into()],
+            owner_files: vec!["choices.md".into()],
+            locked_files: vec!["acf/mutants.toml".into(), "/acf/Cargo.toml".into()],
             ..Config::default()
         };
         assert_eq!(handle("@an"), "@an");
@@ -137,9 +133,8 @@ mod tests {
             [
                 "/acf.toml @an",
                 "/.github/ @an",
-                "/choices.md @an",
-                "/problem-space/requirements.md @an",
-                "/problem-space/stakeholder-statements.md @an",
+                "/acf/mutants.toml @an",
+                "/acf/Cargo.toml @an",
                 "/references/ @an"
             ]
         );
@@ -148,12 +143,6 @@ mod tests {
             ..Config::default()
         };
         assert!(codeowners("an", &cfg).ends_with("\n/docs/refs/ @an\n"));
-        let cfg = Config {
-            dossier: "./docs/".into(),
-            ..Config::default()
-        };
-        assert!(codeowners("an", &cfg)
-            .contains("\n/docs/problem-space/stakeholder-statements.md @an\n"));
         assert!(s.starts_with('#'));
     }
 
