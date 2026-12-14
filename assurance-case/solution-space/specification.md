@@ -217,6 +217,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | KL-12 | SR-3 chỉ thấy lần ghi qua công cụ ghi tệp của agent; ghi qua lệnh shell (`sed`, `echo >`) thì không được cảnh báo. Cổng merge vẫn bắt | R-2 | K-7; cold read 2 (B6) |
 | KL-49 | `acf gate` chỉ xét SR đã viết: lát mà agent chưa viết hết SR vẫn báo cổng 3 sẵn. Máy không biết lát còn lệnh nào chưa có SR; agent đối chiếu cột Slice trước khi hỏi chủ dự án | R-3 | SR-56; C-68 |
 | KL-50 | Agent chép lời chốt của chủ dự án từ chat vào sổ lời; máy không đối chiếu được với lời thật, vì CI không thấy cuộc chat. Agent chép sai hay bịa thì PR vẫn merge; chủ dự án chỉ thấy qua thông báo PR và hoàn lại sau (C-146) | R-2 | C-146; K-1 |
+| KL-51 | SR-16 coi một mục "tra" đứng riêng trong ô là dấu "đã tra nguồn", ở bất kỳ cột nào, vì hồ sơ ghi dấu ấy ở nhiều cột (Evidence, Source, Rationale, Decision). Dự án mà "tra" là động từ của miền (ví dụ cột "Khi" của bảng kịch bản trong một công cụ tra cứu) thì bị báo nhầm. Thử trên một repo có sẵn 553 tệp: 4 dòng báo nhầm | R-6 | BP-4; SL-4 |
 
 ## 3. Slices
 
