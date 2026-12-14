@@ -98,7 +98,7 @@ mod tests {
 
     const REQ: &str = "| ID | Requirement | Confirmed by, date |\n|---|---|---|\n| R-1 | a | owner, 12/12/2026 |\n| R-2 | b | |\n";
     const HEAD: &str = "| ID | Slice | Requirements | Competency questions | Order | Status | Trace |\n|---|---|---|---|---|---|---|\n";
-    const SR: &str = "| ID | System requirement | Phenomena | Trace | Check |\n|---|---|---|---|---|\n| SR-1 | a | | R-1; C-1 | |\n| SR-2 | b | | R-1 | |\n";
+    const SR: &str = "| ID | System requirement | Phenomena | Trace | Check |\n|---|---|---|---|---|\n| SR-1 | a | | R-1; C-1 | |\n| SR-2 | b | | R-1 | |\n| SR-3 | c | | R-2 | |\n";
 
     fn run(slice: &str, map: &str) -> (Vec<String>, u8) {
         let spec = format!("{HEAD}{slice}\n\n{SR}");
