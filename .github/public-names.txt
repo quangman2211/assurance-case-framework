@@ -4,6 +4,7 @@
 .gitignore
 CLAUDE.md
 README.md
+acf.toml
 action.yml
 architecture-characteristics.md
 checks
