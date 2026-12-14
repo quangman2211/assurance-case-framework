@@ -302,6 +302,174 @@ pub fn sr45(root: &Path, d: &Dossier, old: Option<&BTreeSet<String>>) -> Vec<Fin
     out
 }
 
+/// Tệp sổ lời, tương đối với hồ sơ (SR-48).
+pub const LEDGER: &str = "problem-space/stakeholder-statements.md";
+
+/// Type của từng dòng C-n trong một văn bản `choices.md`.
+pub fn choice_types(path: &str, text: &str) -> BTreeMap<String, String> {
+    let d = Dossier {
+        tables: crate::table::parse(Path::new(path), text),
+    };
+    choice_rows(&d)
+        .into_iter()
+        .map(|(t, r, id)| (id, t.cell(r, "Type").trim().to_string()))
+        .collect()
+}
+
+/// Các dòng ST-n của sổ lời trong một văn bản, theo mã: các ô của dòng.
+pub fn ledger_rows(path: &str, text: &str) -> BTreeMap<String, Vec<String>> {
+    let d = Dossier {
+        tables: crate::table::parse(Path::new(path), text),
+    };
+    let mut out = BTreeMap::new();
+    for t in ledger_tables(&d) {
+        for r in t.rows.iter().filter(|r| is_st_id(t.cell(r, "ID").trim())) {
+            out.insert(t.cell(r, "ID").trim().to_string(), r.cells.clone());
+        }
+    }
+    out
+}
+
+/// Mã giả danh `[LOẠI-n]` (C-124): chữ hoa, gạch nối, số.
+fn token_at(s: &str) -> Option<usize> {
+    let rest = s.strip_prefix('[')?;
+    let end = rest.find(']')?;
+    let (kind, n) = rest[..end].rsplit_once('-')?;
+    let ok = !kind.is_empty()
+        && kind.chars().all(|c| c.is_uppercase() || c == '-')
+        && !n.is_empty()
+        && n.bytes().all(|c| c.is_ascii_digit());
+    ok.then_some(end + 2)
+}
+
+/// `after` là `before` với một hay nhiều đoạn khác rỗng thay bằng đúng một mã `[LOẠI-n]` mỗi
+/// đoạn, mọi chữ khác giữ nguyên (C-124).
+pub fn pseudonymized(before: &str, after: &str) -> bool {
+    // Tách `after` thành các phần chữ, xen giữa là mã.
+    let mut pieces = vec![String::new()];
+    let mut i = 0;
+    while i < after.len() {
+        let rest = &after[i..];
+        if let Some(len) = token_at(rest) {
+            pieces.push(String::new());
+            i += len;
+        } else {
+            let ch = rest.chars().next().unwrap_or(' ');
+            if let Some(p) = pieces.last_mut() {
+                p.push(ch);
+            }
+            i += ch.len_utf8();
+        }
+    }
+    if pieces.len() < 2 || !before.starts_with(pieces[0].as_str()) {
+        return false;
+    }
+    let mut pos = pieces[0].len();
+    for (k, piece) in pieces.iter().enumerate().skip(1) {
+        let last = k == pieces.len() - 1;
+        // Đoạn bị che phải khác rỗng: phần chữ kế tiếp bắt đầu sau ít nhất một ký tự.
+        let from = pos + before[pos..].chars().next().map_or(1, char::len_utf8);
+        if from > before.len() {
+            return false;
+        }
+        let found = if last {
+            before.ends_with(piece.as_str()) && before.len() - piece.len() >= from
+        } else {
+            match before[from..].find(piece.as_str()) {
+                Some(at) if !piece.is_empty() => {
+                    pos = from + at + piece.len();
+                    true
+                }
+                _ => false,
+            }
+        };
+        if !found {
+            return false;
+        }
+    }
+    true
+}
+
+/// SR-48 với `--base`: dòng ST-n đã có không mất, không đổi; trừ ô Text che giả danh khi có
+/// `Choice:`.
+pub fn sr48_changes(path: &str, before: &str, after: &str, has_choice: bool) -> Vec<String> {
+    let (b, a) = (ledger_rows(path, before), ledger_rows(path, after));
+    let text = crate::table::parse(Path::new(path), before)
+        .iter()
+        .find(|t| t.has_header(ST_COLS))
+        .and_then(|t| t.col("Text"));
+    let mut out = Vec::new();
+    for (id, old) in &b {
+        let Some(new) = a.get(id) else {
+            out.push(format!(
+                "{id} was removed from the statement ledger, which only grows"
+            ));
+            continue;
+        };
+        let diff: Vec<usize> = (0..old.len().max(new.len()))
+            .filter(|i| old.get(*i) != new.get(*i))
+            .collect();
+        let masked =
+            has_choice && text.is_some_and(|c| diff == [c] && pseudonymized(&old[c], &new[c]));
+        if !diff.is_empty() && !masked {
+            out.push(format!(
+                "{id} was changed; the statement ledger only grows (only masking Text with `[KIND-n]` under a `Choice: C-n` is allowed)"
+            ));
+        }
+    }
+    out
+}
+
+/// SR-45, SR-48, SR-49 với `--base`. `before`, `after`: (choices, sổ lời); `cited`: mã C ở các dòng
+/// `Choice:`. Trả (SR, tệp, lời báo) cho các điều đỏ chỉ khi so với nhánh đích.
+pub fn base_changes(
+    root: &Path,
+    paths: (&str, &str),
+    before: (&str, &str),
+    after: (&str, &str),
+    cited: &BTreeSet<String>,
+) -> Vec<(&'static str, String, String)> {
+    let mut out = Vec::new();
+    let (tb, ta) = (
+        choice_types(paths.0, before.0),
+        choice_types(paths.0, after.0),
+    );
+    for (id, ty) in &ta {
+        match tb.get(id) {
+            Some(old) if old != ty && !cited.contains(id) => out.push((
+                "SR-45",
+                paths.0.to_string(),
+                format!(
+                    "{id}: Type changed from `{old}` to `{ty}` but no commit has `Choice: {id}`"
+                ),
+            )),
+            _ => {}
+        }
+    }
+    for msg in sr48_changes(paths.1, before.1, after.1, !cited.is_empty()) {
+        out.push(("SR-48", paths.1.to_string(), msg));
+    }
+    // Dòng mới mất miễn trừ của dòng cũ: lấy các điều đỏ chỉ có khi biết nhánh đích.
+    let mut tables = crate::table::parse(Path::new(paths.0), after.0);
+    tables.extend(crate::table::parse(Path::new(paths.1), after.1));
+    let d = Dossier { tables };
+    let old: BTreeSet<String> = tb.keys().cloned().collect();
+    let plain: BTreeSet<String> = sr45(root, &d, None)
+        .into_iter()
+        .chain(sr49(&d, None))
+        .map(|f| f.msg)
+        .collect();
+    for f in sr45(root, &d, Some(&old))
+        .into_iter()
+        .chain(sr49(&d, Some(&old)))
+    {
+        if f.level == Level::Red && !plain.contains(&f.msg) {
+            out.push((f.sr, f.file.display().to_string(), f.msg));
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -462,5 +630,138 @@ mod tests {
             ]
         );
         assert_eq!(f[0].line, 3);
+    }
+
+    #[test]
+    fn gia_danh() {
+        assert_eq!(token_at("[NAME-1] x"), Some(8));
+        assert_eq!(token_at("[CÔNG-TY-12]"), Some("[CÔNG-TY-12]".len()));
+        for bad in [
+            "[name-1]",
+            "[NAME-]",
+            "[-1]",
+            "[NAME-1a]",
+            "NAME-1]",
+            "[NAME-1",
+            "[NAME]",
+        ] {
+            assert_eq!(token_at(bad), None, "{bad}");
+        }
+        let b = "Anh Lan ở Hà Nội nói có";
+        assert!(pseudonymized(b, "Anh [NAME-1] ở [CITY-1] nói có"));
+        assert!(pseudonymized(b, "[X-1] ở Hà Nội nói có"));
+        assert!(pseudonymized(b, "Anh Lan ở Hà Nội nói [X-1]"));
+        assert!(pseudonymized("ab", "[X-1]"));
+        assert!(pseudonymized("ab", "a[X-1]"));
+        assert!(!pseudonymized(b, b), "no token");
+        assert!(
+            !pseudonymized(b, "Anh [NAME-1] ở [CITY-1] nói không"),
+            "other words changed"
+        );
+        assert!(
+            !pseudonymized(b, "Bác [NAME-1] ở Hà Nội nói có"),
+            "prefix changed"
+        );
+        assert!(
+            !pseudonymized(b, "Anh [NAME-1][CITY-1] nói có"),
+            "two tokens, one segment"
+        );
+        assert!(
+            !pseudonymized(b, "Anh Lan [X-1]Anh Lan ở Hà Nội nói có"),
+            "empty segment"
+        );
+        assert!(
+            !pseudonymized("Anh Lan", "Anh Lan[X-1]"),
+            "nothing removed at end"
+        );
+        assert!(!pseudonymized("Anh", "Anh [X-1]"), "after is longer");
+        assert!(!pseudonymized("a b a", "a [X-1] c"), "suffix differs");
+    }
+
+    #[test]
+    fn so_chi_them() {
+        let p = "s.md";
+        let after_add = format!("{ST}| ST-5 | 1/1 | owner | proposal | mới | |\n");
+        assert!(sr48_changes(p, ST, &after_add, false).is_empty());
+        assert_eq!(
+            ledger_rows(p, ST)["ST-2"],
+            vec!["ST-2", "1/1", "owner", "proposal", "ý", ""]
+        );
+        let removed = ST.replace("| ST-2 | 1/1 | owner | proposal | ý | |\n", "");
+        assert_eq!(
+            sr48_changes(p, ST, &removed, true),
+            vec!["ST-2 was removed from the statement ledger, which only grows"]
+        );
+        let changed = ST.replace("| ST-3 | 1/1 | Lan |", "| ST-3 | 2/1 | Lan |");
+        let m = sr48_changes(p, ST, &changed, true);
+        assert_eq!(m.len(), 1);
+        assert!(m[0].starts_with("ST-3 was changed; the statement ledger only grows"));
+        let masked = ST.replace(
+            "| ST-3 | 1/1 | Lan | approval | được |",
+            "| ST-3 | 1/1 | Lan | approval | [WORD-1] |",
+        );
+        assert!(sr48_changes(p, ST, &masked, true).is_empty());
+        assert_eq!(sr48_changes(p, ST, &masked, false).len(), 1);
+        let both = masked.replace("| ST-3 | 1/1 |", "| ST-3 | 9/9 |");
+        assert_eq!(sr48_changes(p, ST, &both, true).len(), 1);
+        let rewritten = ST.replace("| được |", "| không [WORD-1] |");
+        assert_eq!(sr48_changes(p, ST, &rewritten, true).len(), 1);
+        let extra = ST.replace(
+            "| ST-3 | 1/1 | Lan | approval | được | C-3 |",
+            "| ST-3 | 1/1 | Lan | approval | được | C-3 | x |",
+        );
+        assert_eq!(sr48_changes(p, ST, &extra, true).len(), 1);
+    }
+
+    #[test]
+    fn so_nhanh_dich() {
+        let root = Path::new(".");
+        let paths = ("choices.md", "s.md");
+        let ch = |rows: &str| format!("{HEAD}{rows}");
+        let old = ch("| C-1 | a | Goal | x; y | ST-4 | | |\n| C-2 | a | Goal | do chủ dự án nêu | ST-1 | | |\n| C-3 | a | Goal | x; y | ST-1 | | |\n");
+        assert_eq!(choice_types("choices.md", &old)["C-1"], "Goal");
+        let none = BTreeSet::new();
+        assert!(base_changes(root, paths, (&old, ST), (&old, ST), &none).is_empty());
+        let new = old.replace("| C-1 | a | Goal |", "| C-1 | a | Suggestion |")
+            + "| C-4 | a | Goal | owner-stated | ST-4 | | |\n| C-5 | a | Goal | x; y | ST-1 | | |\n";
+        let got: Vec<(&str, String)> = base_changes(root, paths, (&old, ST), (&new, ST), &none)
+            .into_iter()
+            .map(|(sr, _, m)| (sr, m))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                (
+                    "SR-45",
+                    "C-1: Type changed from `Goal` to `Suggestion` but no commit has `Choice: C-1`"
+                        .to_string()
+                ),
+                (
+                    "SR-45",
+                    "C-4: a new row records an owner statement as a choice".to_string()
+                ),
+                (
+                    "SR-49",
+                    "C-5: a new choice points only to a `(chưa chép)` statement".to_string()
+                ),
+            ]
+        );
+        let cited = BTreeSet::from(["C-1".to_string()]);
+        let f = base_changes(root, paths, (&old, ST), (&new, ST), &cited);
+        assert_eq!(f.len(), 2);
+        assert_eq!(
+            (f[0].1.as_str(), f[1].1.as_str()),
+            ("choices.md", "choices.md")
+        );
+        let gone = ST.replace("| ST-2 | 1/1 | owner | proposal | ý | |\n", "");
+        let f = base_changes(root, paths, (&old, ST), (&old, &gone), &cited);
+        assert_eq!(
+            f,
+            vec![(
+                "SR-48",
+                "s.md".to_string(),
+                "ST-2 was removed from the statement ledger, which only grows".to_string()
+            )]
+        );
     }
 }

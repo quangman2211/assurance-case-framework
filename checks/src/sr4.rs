@@ -258,6 +258,30 @@ fn design_changes(root: &Path, mb: &str, no_choice: bool) -> Vec<Finding> {
     out
 }
 
+/// SR-45, SR-48, SR-49 với `--base` (sổ lời và `choices.md`).
+fn statement_changes(root: &Path, mb: &str, cited: &BTreeSet<String>) -> Vec<Finding> {
+    let paths = ("choices.md", crate::statements::LEDGER);
+    let before = |p: &str| git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default();
+    let after = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
+    let (cb, lb, ca, la) = (
+        before(paths.0),
+        before(paths.1),
+        after(paths.0),
+        after(paths.1),
+    );
+    crate::statements::base_changes(root, paths, (&cb, &lb), (&ca, &la), cited)
+        .into_iter()
+        .map(|(sr, file, msg)| Finding {
+            sr,
+            file: PathBuf::from(file),
+            line: 1,
+            level: Level::Red,
+            msg,
+            fix: None,
+        })
+        .collect()
+}
+
 /// Chạy SR-4 cho các commit `base..HEAD`.
 pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
     let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
@@ -309,6 +333,7 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
         }
     }
     out.extend(sr53_base(root, &mb));
+    out.extend(statement_changes(root, &mb, &cited));
     out.extend(design_changes(root, &mb, cited.is_empty()));
     if cited.is_empty() {
         let before = git(root, &["show", &format!("{mb}:{SPEC}")]).unwrap_or_default();
@@ -365,6 +390,31 @@ mod tests {
         crate::testutil::git(&d, &["add", "-A"]);
         crate::testutil::git(&d, &["commit", "-q", "-m", &format!("đổi\n\n{trailer}")]);
         sr4(&d, "base").unwrap()
+    }
+
+    #[test]
+    fn so_loi_tren_repo() {
+        let st = "| ID | Date | Attributed to | Type | Text | Parent item |\n|---|---|---|---|---|---|\n| ST-1 | 1/1 | owner | proposal | a | |\n| ST-2 | 1/1 | owner | proposal | b | |\n";
+        let d = crate::testutil::repo(&[("choices.md", CH), (crate::statements::LEDGER, st)]);
+        crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        crate::testutil::write(
+            &d,
+            &[(
+                crate::statements::LEDGER,
+                &st.replace("| ST-2 | 1/1 | owner | proposal | b | |\n", ""),
+            )],
+        );
+        crate::testutil::git(&d, &["commit", "-q", "-am", "x\n\nChoice: C-1"]);
+        let f = sr4(&d, "base").unwrap();
+        assert_eq!(f.len(), 1);
+        assert_eq!(
+            (f[0].sr, f[0].level, f[0].file.display().to_string()),
+            ("SR-48", Level::Red, crate::statements::LEDGER.to_string())
+        );
+        assert_eq!(
+            f[0].msg,
+            "ST-2 was removed from the statement ledger, which only grows"
+        );
     }
 
     #[test]
