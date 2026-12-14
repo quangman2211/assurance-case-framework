@@ -89,6 +89,8 @@ Codes (G, R, K…) stay the same in every language.
 | parallel change | PC | none | thay song song | Replacing a component by building the new one beside the old, moving every caller over, then deleting the old; also one row of the Parallel changes table in the Design | *Continuous Deployment*, `isbn-9781098146719` section 37 ("Expand and contract (or parallel change)"); C-110 |
 | replacee | | `schema:replacee` | cái bị thay | The old thing a parallel change replaces: a path in the repo; a column of the Parallel changes table | schema.org (`ReplaceAction`: "The act of editing a recipient by replacing an old object with a new object.") |
 | replacer | | `schema:replacer` | cái thay | The new thing a parallel change moves callers to; a column of the Parallel changes table | schema.org (`replacer`: "The object that replaces.") |
+| closes with | | none | đóng cùng lát | The slice by whose closing the replacee must be gone; a column of the Parallel changes table | coined (C-133) |
+| no parallel change | | none | không cần thay song song | Words written in the Consequences of a superseding decision, with a reason, when the replacement needs no Parallel changes row | coined (C-134) |
 | design constraint | CO | none | ràng buộc thiết kế | A place where the how must be stated; comes with a rationale | INCOSE `isbn-9781394152742` section 104; Wiegers `oreilly-0735622671` section 126 |
 | rationale | | none | vì sao, lý do | A sentence saying why a requirement or constraint exists | as above |
 | trace | | `schema:isBasedOn` | gốc | A solution-space row pointing to a problem-space row | schema.org (`isBasedOn`) |
