@@ -347,6 +347,20 @@ fn pc_row_errors(
     out
 }
 
+/// Đường dẫn Replacee của các dòng PC `open` (SR-53).
+pub fn open_replacees(d: &Dossier) -> Vec<String> {
+    d.tables
+        .iter()
+        .filter(|t| is_pc_table(t))
+        .flat_map(|t| {
+            t.rows
+                .iter()
+                .filter(|r| t.cell(r, "Status").trim() == "open")
+                .flat_map(|r| paths(t.cell(r, "Replacee")))
+        })
+        .collect()
+}
+
 /// SR-52. `root` là thư mục mà đường dẫn Replacee tính từ.
 pub fn sr52(root: &Path, d: &Dossier) -> Vec<Finding> {
     let defined = d.defined();

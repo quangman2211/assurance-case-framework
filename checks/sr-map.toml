@@ -150,7 +150,7 @@ checks = []
 checks = ["checks/src/decision.rs#sr52", "checks/src/decision.rs#sr52_changes", "checks/src/decision.rs#sr52_dong_pc", "checks/src/decision.rs#sr52_d_bi_thay_can_dong_pc", "checks/src/decision.rs#sr52_base", "checks/src/sr4.rs#sr52_tren_repo", "checks/src/ownerguard.rs#sr52_dong_pc_mo"]
 
 [SR-53]
-checks = []
+checks = ["checks/src/trace.rs#sr53", "checks/src/trace.rs#sr53_new", "checks/src/trace.rs#sr53_code_acf_chay", "checks/src/trace.rs#sr53_dich_ngoai_acf", "checks/src/trace.rs#sr53_tren_ho_so", "checks/src/sr4.rs#sr53_tren_repo"]
 
 [SR-33]
 checks = ["checks/src/docread.rs#prompt", "checks/src/docread.rs#stale_count"]
