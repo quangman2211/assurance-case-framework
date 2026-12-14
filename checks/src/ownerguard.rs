@@ -162,6 +162,17 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
             out.push(f("SR-4", &choices_path, p));
         }
     }
+    if cited.is_empty() {
+        out.extend(crate::sr4::sr21_base(
+            root,
+            &mb,
+            &in_dossier(cfg, crate::sr4::SPEC),
+        ));
+    }
+    // SR-53 (C-109 D) là luật riêng của repo có chính code `acf`.
+    if root.join(crate::trace::ACF_RS).is_file() {
+        out.extend(crate::sr4::sr53_base(root, &mb));
+    }
     Ok(out)
 }
 
@@ -199,6 +210,52 @@ mod tests {
         g(&d, &["add", "-A"]);
         g(&d, &["commit", "-q", "-m", msg]);
         run(&d, &cfg(), "base").unwrap()
+    }
+
+    #[test]
+    fn sr21_sr53_nhu_checks_sr4() {
+        let pc = "| ID | Replacee | Replacer | Rationale | Closes with | Status |\n|---|---|---|---|---|---|\n| PC-1 | checks/src/old.rs | x | C-1 | SL-1 | open |\n";
+        let spec = "| ID | System requirement | Trace |\n|---|---|---|\n| SR-1 | a | R-1 |\n";
+        let d = repo(&[
+            ("choices.md", CH),
+            ("problem-space.md", ""),
+            ("solution-space.md", pc),
+            ("solution-space/specification.md", spec),
+            ("checks/sr-map.toml", "[SR-1]\nchecks = []\n"),
+        ]);
+        g(&d, &["checkout", "-q", "-b", "pr"]);
+        write(
+            &d,
+            &[
+                (
+                    "checks/sr-map.toml",
+                    "[SR-1]\nchecks = [\"checks/src/old.rs#f\"]\n",
+                ),
+                (
+                    "solution-space/specification.md",
+                    &spec.replace("| a |", "| b |"),
+                ),
+            ],
+        );
+        g(&d, &["commit", "-q", "-am", "đổi"]);
+        let srs = |f: Vec<Finding>| f.iter().map(|x| (x.sr, x.level)).collect::<Vec<_>>();
+        let f = srs(run(&d, &Config::default(), "base").unwrap());
+        assert_eq!(
+            f,
+            vec![("SR-21", Level::Mark)],
+            "chưa có code acf thì không xét SR-53"
+        );
+        write(&d, &[(crate::trace::ACF_RS, "")]);
+        g(&d, &["add", "-A"]);
+        g(&d, &["commit", "-q", "-m", "acf"]);
+        let f = srs(run(&d, &Config::default(), "base").unwrap());
+        assert_eq!(f, vec![("SR-21", Level::Mark), ("SR-53", Level::Red)]);
+        g(
+            &d,
+            &["commit", "-q", "--allow-empty", "-m", "c\n\nChoice: C-1"],
+        );
+        let f = srs(run(&d, &Config::default(), "base").unwrap());
+        assert_eq!(f, vec![("SR-53", Level::Red)]);
     }
 
     #[test]

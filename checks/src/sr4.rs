@@ -203,7 +203,7 @@ pub fn decisions_changed(path: &str, before: &str, after: &str) -> Vec<String> {
 }
 
 /// SR-53 với `--base`: check mới không vào chương trình đang bị thay.
-fn sr53_base(root: &Path, mb: &str) -> Vec<Finding> {
+pub fn sr53_base(root: &Path, mb: &str) -> Vec<Finding> {
     let mut out = Vec::new();
     // SR-53: check mới không được vào chương trình đang bị thay.
     if let Ok(d) = crate::proof1::Dossier::load(root) {
@@ -336,22 +336,29 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
     out.extend(statement_changes(root, &mb, &cited));
     out.extend(design_changes(root, &mb, cited.is_empty()));
     if cited.is_empty() {
-        let before = git(root, &["show", &format!("{mb}:{SPEC}")]).unwrap_or_default();
-        let after = std::fs::read_to_string(root.join(SPEC)).unwrap_or_default();
-        for id in spec_without_choice(&before, &after) {
-            out.push(Finding {
-                sr: "SR-21",
-                file: PathBuf::from(SPEC),
-                line: 1,
-                level: Level::Mark,
-                msg: format!(
-                    "{id} changed without pointing to any C choice: a change to the promise at the door is quadrant ④ (C-52)"
-                ),
-                fix: None,
-            });
-        }
+        out.extend(sr21_base(root, &mb, SPEC));
     }
     Ok(out)
+}
+
+/// SR-21 với `--base`: dòng SR của Specification `spec` đổi từ merge-base `mb` mà không trỏ
+/// về lựa chọn C nào thì chỉ báo. Gọi khi không commit nào có dòng `Choice: C-n`.
+pub fn sr21_base(root: &Path, mb: &str, spec: &str) -> Vec<Finding> {
+    let before = git(root, &["show", &format!("{mb}:{spec}")]).unwrap_or_default();
+    let after = std::fs::read_to_string(root.join(spec)).unwrap_or_default();
+    spec_without_choice(&before, &after)
+        .into_iter()
+        .map(|id| Finding {
+            sr: "SR-21",
+            file: PathBuf::from(spec),
+            line: 1,
+            level: Level::Mark,
+            msg: format!(
+                "{id} changed without pointing to any C choice: a change to the promise at the door is quadrant ④ (C-52)"
+            ),
+            fix: None,
+        })
+        .collect()
 }
 
 #[cfg(test)]
