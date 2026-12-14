@@ -149,7 +149,6 @@ fn check(
         store.iter().flat_map(|s| s.docs.keys().cloned()).collect();
     let tables: Vec<_> = files
         .iter()
-        .filter(|(p, _)| !p.starts_with("drafts/"))
         .filter_map(|(p, t)| t.as_ref().map(|t| table::parse(Path::new(p), t)))
         .flatten()
         .collect();
@@ -818,7 +817,6 @@ mod tests {
             ("choices.md", "x\n"),
             ("problem-space.md", "| ID | Requirement | Confirmed by, date |\n|---|---|---|\n| R-1 | a | owner, 12/12/2026 |\n| R-2 | b | owner, 12/12/2026 |\n"),
             ("solution-space.md", "| Requirement | System requirements | Domain knowledge | Status |\n|---|---|---|---|\n| R-1 | | | met |\n"),
-            ("drafts/x.md", "| a | b |\n|---|---|\n| c | tra |\n"),
             ("target/y.md", "[x](nowhere.md)\n"),
         ]);
         let (f, reqs) = check(&d, &config::Config::default(), None).unwrap();
@@ -832,7 +830,6 @@ mod tests {
         );
         assert!(!text.contains("no requirements yet"));
         assert!(!text.contains("nowhere"), "{text}");
-        assert!(!text.contains("drafts"), "{text}");
     }
 
     #[test]
