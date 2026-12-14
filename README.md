@@ -192,7 +192,7 @@ Then, in your project:
 
 | Command | What it does |
 |---|---|
-| `acf init` | Writes an empty dossier from the templates: `choices.md`, `problem-space/`, `solution-space/` (SR-26) |
+| `acf init` | Writes an empty dossier from the templates into `assurance-case/` (`choices.md`, `problem-space/`, `solution-space/`) and an `acf.toml` that points to it (SR-26, SR-50) |
 | `acf check` | Runs Proof 1 and the dossier rules; exit code 1 when something blocks (SR-27, SR-29) |
 | `acf check --base main` | Also checks that owner files changed only with a `Choice: C-n` line in some commit (SR-31) |
 | `acf guard install <owner account>` | Writes `.github/CODEOWNERS` and a CI workflow, and prints the branch protection command for the owner to run (SR-30) |
@@ -224,17 +224,21 @@ The merge gate keeps the owner's rights only if the agent works under its own ac
 
 ```
 project/
-  problem-space.md     one file until it must be split; when split, a folder:
-    requirements.md      the part the owner changes (Ends, BP, R, Scope, Glossary, Assessments)
-    domain-knowledge.md  the part the agent adds (K, PH, scenarios, Unknowns)
-    stakeholder-statements.md  what the owner and others said, word for word; rows only added
-  solution-space.md    one file until it must be split; when split, a folder:
-    specification.md
-    design.md
-  choices.md           the owner's choices; only the owner edits
+  acf.toml             where the dossier is, and which rules run (SR-29)
+  assurance-case/      the dossier (C-107, C-108)
+    problem-space.md     one file until it must be split; when split, a folder:
+      requirements.md      the part the owner changes (Ends, BP, R, Scope, Glossary, Assessments)
+      domain-knowledge.md  the part the agent adds (K, PH, scenarios, Unknowns)
+      stakeholder-statements.md  what the owner and others said, word for word; rows only added
+    solution-space.md    one file until it must be split; when split, a folder:
+      specification.md
+      design.md
+    choices.md           the owner's choices; only the owner edits
   checks/              checks: real cases, characteristics, conventions
   src/
 ```
+
+`acf init` writes this layout (SR-50). A project whose dossier sits at the root, without `acf.toml`, is still read there (SR-29).
 
 History (who asked what, which round, why something changed) lives in git, not in the documents.
 

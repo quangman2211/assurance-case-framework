@@ -399,20 +399,12 @@ fn run_init(here: &Path, pack: Option<&str>) -> ExitCode {
             );
             return ExitCode::from(2);
         }
-        if here.join("acf.toml").exists() {
-            let mut names: Vec<&str> = scaffold::ROOT_NAMES
-                .into_iter()
-                .filter(|n| here.join(n).exists())
-                .collect();
-            names.push("acf.toml");
-            eprintln!(
-                "acf init: already exists, nothing written: {}",
-                names.join(", ")
-            );
-            return ExitCode::from(1);
-        }
     }
-    let written = match scaffold::init(here, PROBLEM, SOLUTION) {
+    let toml = match pack {
+        Some(p) => method::toml_with(Some(scaffold::TOML), p).unwrap_or_default(),
+        None => scaffold::TOML.to_string(),
+    };
+    let written = match scaffold::init(here, PROBLEM, SOLUTION, &toml) {
         Ok(w) => w,
         Err(names) => {
             eprintln!(
@@ -423,17 +415,14 @@ fn run_init(here: &Path, pack: Option<&str>) -> ExitCode {
         }
     };
     written.iter().for_each(|p| println!("created {p}"));
-    if let Some(p) = pack {
-        let dk = here.join("problem-space/domain-knowledge.md");
+    if pack.is_some() {
+        let dk = here
+            .join(scaffold::DOSSIER)
+            .join("problem-space/domain-knowledge.md");
         let text = std::fs::read_to_string(&dk).unwrap_or_default();
         if let Some(t) = method::add_columns(&text) {
             let _ = std::fs::write(&dk, t);
         }
-        let _ = std::fs::write(
-            here.join("acf.toml"),
-            method::toml_with(None, p).unwrap_or_default(),
-        );
-        println!("created acf.toml");
     }
     ExitCode::SUCCESS
 }
@@ -696,10 +685,10 @@ mod tests {
             return; // crate bị chép riêng (cargo mutants): không có mẫu
         }
         let d = testutil::dir(&[]);
-        scaffold::init(&d, PROBLEM, SOLUTION).unwrap();
+        scaffold::init(&d, PROBLEM, SOLUTION, scaffold::TOML).unwrap();
         for cfg in [
-            config::Config::default(),
-            config::parse("owner_files = [\"choices.md\"]").unwrap(),
+            config::load(&d).unwrap(),
+            config::parse("dossier = \"assurance-case\"\nowner_files = [\"choices.md\"]").unwrap(),
         ] {
             let (f, reqs) = check(&d, &cfg, None).unwrap();
             let red: Vec<_> = f
