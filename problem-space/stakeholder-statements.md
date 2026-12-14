@@ -51,3 +51,10 @@ Lời chủ dự án và các bên liên quan, ghi nguyên văn (C-100 tới C-1
 | ST-45 | 13/12/2026 | owner | approval | A: để tới SL-2e | C-121 |
 | ST-46 | 14/12/2026 | owner | approval | Đóng, phát hành | C-135 |
 | ST-47 | 14/12/2026 | owner | approval | C: luật vào check | C-136 |
+| ST-48 | 14/12/2026 | owner | approval | B | C-137 |
+| ST-49 | 14/12/2026 | owner | approval | D | C-137 |
+| ST-50 | 14/12/2026 | owner | approval | A | C-137 |
+| ST-51 | 14/12/2026 | owner | approval | a | C-137 |
+| ST-52 | 14/12/2026 | owner | approval | a | C-137 |
+| ST-53 | 14/12/2026 | owner | approval | a | C-137 |
+| ST-54 | 14/12/2026 | owner | approval | a | C-137 |
