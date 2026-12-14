@@ -262,24 +262,20 @@ pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
     out
 }
 
-/// SR-53: tệp mà `acf check` chạy, tức `acf/src/bin/acf.rs` cùng các tệp nó nạp bằng
-/// `#[path = "../x.rs"]` (crate không có lib, D-21).
-pub fn acf_files(acf_rs: &str) -> BTreeSet<String> {
+/// SR-53: tệp mà `acf check` chạy, tức `acf/src/main.rs` cùng các module nó khai ở đầu
+/// dòng (`mod x;` là `acf/src/x.rs`; C-122). Module viết liền (`mod x {`) nằm trong chính tệp.
+pub fn acf_files(main_rs: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::from([ACF_RS.to_string()]);
-    for l in acf_rs.lines() {
-        if let Some(p) = l
-            .trim()
-            .strip_prefix("#[path = \"../")
-            .and_then(|x| x.strip_suffix("\"]"))
-        {
-            out.insert(format!("acf/src/{p}"));
+    for l in main_rs.lines() {
+        if let Some(m) = l.strip_prefix("mod ").and_then(|x| x.strip_suffix(';')) {
+            out.insert(format!("acf/src/{}.rs", m.trim()));
         }
     }
     out
 }
 
 /// Tệp chạy `acf` (SR-53).
-pub const ACF_RS: &str = "acf/src/bin/acf.rs";
+pub const ACF_RS: &str = "acf/src/main.rs";
 
 /// Chỗ SR-53 miễn: cổng R-2, workflow, cấu hình hook (SR-3), test tích hợp gọi tệp chạy.
 const SR53_EXEMPT: &[&str] = &[
@@ -491,10 +487,10 @@ mod tests {
     use super::*;
     #[test]
     fn sr53_code_acf_chay() {
-        let acf = acf_files("mod x;\n#[path = \"../a.rs\"]\nmod a;\n  #[path = \"../b/c.rs\"]\n#[path = \"x.rs\"]\n");
+        let acf = acf_files("mod x;\n#[cfg(test)]\nmod a;\n    mod b;\nmod tests {\n");
         assert_eq!(
             acf.into_iter().collect::<Vec<_>>(),
-            vec!["acf/src/a.rs", "acf/src/b/c.rs", "acf/src/bin/acf.rs"]
+            vec!["acf/src/a.rs", "acf/src/main.rs", "acf/src/x.rs"]
         );
         assert!(
             path_under("old/x.rs#f", "old")
@@ -506,8 +502,8 @@ mod tests {
 
     #[test]
     fn sr53_dich_ngoai_acf() {
-        let map = parse_map("[SR-1]\nchecks = [\"acf/src/a.rs#f\", \"acf/src/bin/acf.rs#g\", \"acf/src/old.rs#h\", \"acf/src/new.rs\", \"acf/guard/main.rs#k\", \".github/workflows/c.yml\", \".claude/settings.json\", \"acf/tests/t.rs#m\"]\n");
-        let acf = acf_files("#[path = \"../a.rs\"]\n");
+        let map = parse_map("[SR-1]\nchecks = [\"acf/src/a.rs#f\", \"acf/src/main.rs#g\", \"acf/src/old.rs#h\", \"acf/src/new.rs\", \"acf/guard/main.rs#k\", \".github/workflows/c.yml\", \".claude/settings.json\", \"acf/tests/t.rs#m\"]\n");
+        let acf = acf_files("mod a;\n");
         let reps = vec!["acf/src/old.rs".to_string()];
         assert_eq!(
             sr53_outside(&map, &acf, &reps),
@@ -538,7 +534,7 @@ mod tests {
                 "acf/sr-map.toml",
                 "[SR-1]\nchecks = [\"acf/src/old.rs#h\", \"acf/src/new.rs\", \"acf/src/a.rs\"]\n",
             ),
-            ("acf/src/bin/acf.rs", "#[path = \"../a.rs\"]\n"),
+            ("acf/src/main.rs", "mod a;\n"),
         ]);
         let d = Dossier::from_texts(&[("solution-space/design.md", pc)]);
         let got: Vec<(Level, String)> = sr53(&root, &d)

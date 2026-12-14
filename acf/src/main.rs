@@ -1,91 +1,61 @@
 //! Lệnh `acf` cho người dùng framework (SR-25, SR-26, SR-27; R-7; D-21).
-//! Dùng lại các luật của `checks` bằng `#[path]`: crate chỉ có tệp chạy, không có lib (KL-20).
+//! Tệp chạy mặc định của crate (`src/main.rs`, C-122); các luật là module của nó.
 
 #[allow(dead_code)]
-#[path = "../coldread.rs"]
 mod coldread;
 #[allow(dead_code)]
-#[path = "../config.rs"]
 mod config;
 #[allow(dead_code)]
-#[path = "../corpus.rs"]
 mod corpus;
 
-#[path = "../decision.rs"]
 mod decision;
-#[path = "../docread.rs"]
 mod docread;
 
 #[allow(dead_code)]
-#[path = "../install.rs"]
 mod install;
 #[allow(dead_code)]
-#[path = "../json.rs"]
 mod json;
 #[allow(dead_code)]
-#[path = "../links.rs"]
 mod links;
 #[allow(dead_code)]
-#[path = "../method.rs"]
 mod method;
 #[allow(dead_code)]
-#[path = "../mutants.rs"]
 mod mutants;
 #[allow(dead_code)]
-#[path = "../naming.rs"]
 mod naming;
 #[allow(dead_code)]
-#[path = "../nfc.rs"]
 mod nfc;
 #[allow(dead_code)]
-#[path = "../ownerguard.rs"]
 mod ownerguard;
-#[path = "../partitioning.rs"]
 mod partitioning;
 
 #[allow(dead_code)]
-#[path = "../proof1.rs"]
 mod proof1;
 #[allow(dead_code)]
-#[path = "../quadrant.rs"]
 mod quadrant;
 #[allow(dead_code)]
-#[path = "../refcheck.rs"]
 mod refcheck;
-#[path = "../reference.rs"]
 mod reference;
 #[allow(dead_code)]
-#[path = "../scaffold.rs"]
 mod scaffold;
 #[allow(dead_code)]
-#[path = "../slices.rs"]
 mod slices;
-#[path = "../snapshots.rs"]
 mod snapshots;
 #[allow(dead_code)]
-#[path = "../sources.rs"]
 mod sources;
 #[allow(dead_code)]
-#[path = "../sr4.rs"]
 mod sr4;
-#[path = "../statements.rs"]
 mod statements;
 #[allow(dead_code)]
-#[path = "../subdomain.rs"]
 mod subdomain;
 #[allow(dead_code)]
-#[path = "../table.rs"]
 mod table;
 #[cfg(test)]
 #[allow(dead_code)]
-#[path = "../testutil.rs"]
 mod testutil;
-#[path = "../tools.rs"]
 mod tools;
 #[allow(dead_code)]
-#[path = "../trace.rs"]
 mod trace;
-#[path = "../who.rs"]
 mod who;
 
 use proof1::{Dossier, Finding, Level};
