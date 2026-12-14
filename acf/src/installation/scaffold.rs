@@ -114,6 +114,16 @@ pub fn split_solution(text: &str) -> (String, String) {
     }
 }
 
+/// Đường dẫn trong hồ sơ của các tệp `acf init` ghi.
+pub const DOSSIER_FILES: [&str; 6] = [
+    "choices.md",
+    "problem-space/stakeholder-statements.md",
+    "problem-space/requirements.md",
+    "problem-space/domain-knowledge.md",
+    "solution-space/specification.md",
+    "solution-space/design.md",
+];
+
 /// Các tệp `acf init` ghi: (đường dẫn, nội dung).
 pub fn files(problem: &str, solution: &str) -> Vec<(&'static str, String)> {
     let (req, dk) = split_problem(problem);
@@ -216,6 +226,8 @@ mod tests {
         .unwrap();
         assert_eq!(w.len(), 7);
         assert_eq!(w[0], "assurance-case/choices.md");
+        let names: Vec<&str> = files("", "").iter().map(|(p, _)| *p).collect();
+        assert_eq!(names, DOSSIER_FILES);
         assert_eq!(w[6], "acf.toml");
         assert_eq!(
             std::fs::read_to_string(d.join("acf.toml")).unwrap(),

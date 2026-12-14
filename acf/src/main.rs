@@ -132,15 +132,10 @@ fn check(
         .iter()
         .any(|c| c.starts_with("R-") || c.starts_with("G-"));
     if cfg.require_trace && has_goal {
-        // Tệp cấu hình của framework không cần truy về R.
-        let own: Vec<&str> = ["acf.toml", debt::FILE]
-            .into_iter()
-            .chain(cfg.sr_map.as_deref())
-            .chain(cfg.public_names.as_deref())
-            .collect();
+        let own = own_files(cfg);
         let rest: Vec<_> = tracked
             .iter()
-            .filter(|(p, _)| !own.contains(&p.as_str()))
+            .filter(|(p, _)| !own.contains(p))
             .cloned()
             .collect();
         let map = trace::map_at(root, cfg.sr_map.as_deref());
@@ -180,6 +175,27 @@ fn check(
     all.sort_by(|a, b| (a.level, &a.file, a.line).cmp(&(b.level, &b.file, b.line)));
     let reqs = d.defined().iter().filter(|c| c.starts_with("R-")).count();
     Ok((all, reqs))
+}
+
+/// Tệp không cần truy về R (SR-7): cấu hình của framework, và các tệp hồ sơ `acf init`
+/// sinh, vì chúng là chính chuỗi truy.
+fn own_files(cfg: &config::Config) -> Vec<String> {
+    let d = cfg.dossier.replace('\\', "/");
+    let d = d.trim_end_matches('/');
+    let d = d.strip_prefix("./").unwrap_or(d);
+    ["acf.toml", debt::FILE]
+        .into_iter()
+        .chain(cfg.sr_map.as_deref())
+        .chain(cfg.public_names.as_deref())
+        .map(str::to_string)
+        .chain(scaffold::DOSSIER_FILES.iter().map(|f| {
+            if d.is_empty() || d == "." {
+                f.to_string()
+            } else {
+                format!("{d}/{f}")
+            }
+        }))
+        .collect()
 }
 
 /// Thư mục kho dạng đường dẫn `/`, không `./` đầu, không `/` cuối.
@@ -740,6 +756,33 @@ mod tests {
     }
 
     #[test]
+    fn tep_rieng_khong_can_truy() {
+        let c = config::parse("dossier = \"./hs/\"\nsr_map = \"m.toml\"\npublic_names = \"p.txt\"")
+            .unwrap();
+        let own = own_files(&c);
+        for f in [
+            "acf.toml",
+            "acf-debt.txt",
+            "m.toml",
+            "p.txt",
+            "hs/choices.md",
+            "hs/solution-space/design.md",
+        ] {
+            assert!(own.iter().any(|x| x == f), "{f}: {own:?}");
+        }
+        assert_eq!(own.len(), 10);
+        let own = own_files(&config::parse("dossier = \".\"").unwrap());
+        assert!(own.iter().any(|x| x == "choices.md"), "{own:?}");
+        assert!(
+            !own.iter()
+                .any(|x| x.starts_with('/') || x.starts_with("./")),
+            "{own:?}"
+        );
+        let own = own_files(&config::parse("dossier = \"hs\\x\"").unwrap());
+        assert!(own.iter().any(|x| x == "hs/x/choices.md"), "{own:?}");
+    }
+
+    #[test]
     fn dong_phien_ban() {
         assert_eq!(version_line(), format!("acf {}", env!("CARGO_PKG_VERSION")));
         assert!(version_line().starts_with("acf 0."));
@@ -949,7 +992,7 @@ mod tests {
         let (f, _) = check(&d, &config::load(&d).unwrap(), None).unwrap();
         assert!(
             f.iter()
-                .any(|x| x.sr == "SR-7" && x.file == Path::new("choices.md")),
+                .any(|x| x.sr == "SR-7" && x.file == Path::new("solution-space.md")),
             "{f:?}"
         );
         // Trong repo git: chỉ xét tệp git theo dõi.
@@ -970,7 +1013,7 @@ mod tests {
             .map(|x| &x.file)
             .collect();
         assert!(
-            sr7.contains(&&std::path::PathBuf::from("choices.md")),
+            sr7.contains(&&std::path::PathBuf::from("solution-space.md")),
             "{sr7:?}"
         );
         assert!(
