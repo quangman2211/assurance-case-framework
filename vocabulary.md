@@ -82,7 +82,13 @@ Codes (G, R, K…) stay the same in every language.
 | bounded context | BC | none | ngữ cảnh ràng buộc | A boundary within which a model and its shared language have one consistent meaning | DDD |
 | ubiquitous language | | `schema:DefinedTermSet` | ngôn ngữ chung | The terms inside one bounded context | DDD |
 | decision | D | none | quyết định | An architecture or technology decision, with the options recorded | ADR |
+| context | | none | bối cảnh | The forces that make a decision necessary; a column of the decision table | *Fundamentals of Software Architecture* 2e, `isbn-9781098175504` section 205 ("The Context section of an ADR specifies the forces at play.") |
+| consequences | | none | hệ quả | What each option gains and loses; a column of the decision table | as above, section 207 ("The Consequences section of an ADR forces an architect to describe the overall impact of an architectural decision") |
+| compliance | | none | cách giữ | How a decision is kept: an SR, a check, or `manual:` with a reason; a column of the decision table and, for design constraints, of `choices.md` (C-130) | as above, section 208 ("The Compliance section states how the architectural decision will be measured and governed.") |
+| decision status | | `schema:creativeWorkStatus` | trạng thái | `accepted`, or `superseded by D-m`; a column of the decision table | as above, section 204 ("Every ADR has one of three statuses: Proposed, Accepted, or Superseded.") |
 | parallel change | PC | none | thay song song | Replacing a component by building the new one beside the old, moving every caller over, then deleting the old; also one row of the Parallel changes table in the Design | *Continuous Deployment*, `isbn-9781098146719` section 37 ("Expand and contract (or parallel change)"); C-110 |
+| replacee | | `schema:replacee` | cái bị thay | The old thing a parallel change replaces: a path in the repo; a column of the Parallel changes table | schema.org (`ReplaceAction`: "The act of editing a recipient by replacing an old object with a new object.") |
+| replacer | | `schema:replacer` | cái thay | The new thing a parallel change moves callers to; a column of the Parallel changes table | schema.org (`replacer`: "The object that replaces.") |
 | design constraint | CO | none | ràng buộc thiết kế | A place where the how must be stated; comes with a rationale | INCOSE `isbn-9781394152742` section 104; Wiegers `oreilly-0735622671` section 126 |
 | rationale | | none | vì sao, lý do | A sentence saying why a requirement or constraint exists | as above |
 | trace | | `schema:isBasedOn` | gốc | A solution-space row pointing to a problem-space row | schema.org (`isBasedOn`) |
@@ -116,6 +122,10 @@ Codes (G, R, K…) stay the same in every language.
 | date | | `schema:endTime`; PROV-O `generatedAtTime` | khi nào | The day a row was said, settled or checked | schema.org; PROV-O |
 | verified by | | none | đã kiểm là đúng bởi | Who checked that a K is true, how and when | Zave and Jackson 1997 |
 | confirmed by | | none | khách đã xác nhận | The owner confirming an R, and when | coined |
+| stakeholder statement | ST | `schema:Quotation` | lời | What someone said, kept verbatim (or pseudonymized, C-124); one row of `problem-space/stakeholder-statements.md`. Columns: date, attributed to, type, text, parent item | schema.org (`Quotation`: "A quotation."; `text`: "The textual content of this CreativeWork."); C-103 |
+| proposal | | none | đề xuất | A stakeholder statement that is not yet a decision (C-123); was called `statement` before C-129 | Wiegers, *Software Requirements* 3e, `isbn-9780735679658` section 300 (status Proposed) |
+| approval | | `schema:AcceptAction` | lời chốt | The owner adopting a decision the agent read back, or answering a question that already gave options and consequences (C-123) | as above (status Approved); schema.org (`AcceptAction`: "The act of committing to/adopting an object.") |
+| parent item | | `schema:parentItem` | trả lời cho | The C row, gate or PR a stakeholder statement answers | schema.org (`parentItem`: "The parent of a question, answer or item in general.") |
 
 ## Lifecycle
 
