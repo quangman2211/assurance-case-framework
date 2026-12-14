@@ -88,9 +88,11 @@ These are public choices (quadrant ②, C-52): the agent decides on its own, but
 
 A decision that trades one architecture characteristic against another (for example the architecture quantum: how many independently deployable parts, trading cost and operations against independent scaling) is the owner's at gate 2. Its Trace must hold the C row that settled it, not only a source.
 
-| ID | Context | Options | Sources for options | Decision | Trace | Consequences |
-|---|---|---|---|---|---|---|
-| D-1 | | A; B | | | | |
+Every row needs (SR-44): a Context; at least two Options separated by `;`; a Decision; a Trace holding an R, AC or C code of this dossier; Consequences giving what each option gains and loses; a Compliance cell saying how the decision is kept (an SR code, a path such as `file#function`, or `manual: <reason>`); and a Status, `accepted` or `superseded by D-m`. An old decision is never deleted or overwritten: add a new row and mark the old one superseded (SR-46).
+
+| ID | Context | Options | Sources for options | Decision | Trace | Consequences | Compliance | Status |
+|---|---|---|---|---|---|---|---|---|
+| D-1 | | A; B | | | | | | |
 
 ## 7. Design constraints
 

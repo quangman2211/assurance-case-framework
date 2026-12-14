@@ -3,6 +3,7 @@
 
 mod coldread;
 mod corpus;
+mod decision;
 mod docread;
 mod json;
 mod links;
@@ -128,6 +129,7 @@ fn run_proof1(root: &std::path::Path) -> ExitCode {
     findings.extend(quadrant::sr19(&dossier));
     findings.extend(quadrant::sr20(&dossier));
     findings.extend(slices::sr24(&dossier));
+    findings.extend(decision::sr44(root, &dossier));
     findings.extend(trace::sr12(root, &dossier));
     findings.sort_by(|a, b| (a.level, &a.file, a.line).cmp(&(b.level, &b.file, b.line)));
     for f in &findings {
