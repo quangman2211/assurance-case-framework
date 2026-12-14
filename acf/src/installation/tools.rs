@@ -117,6 +117,9 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
             }
             Err(_) => Err((format!("cannot read {file}\n"), 2)),
         },
+        ["debt", "record"] => crate::check(root, cfg, None)
+            .map(|(f, _)| crate::assurance_case::debt::write_record(root, &f))
+            .map_err(|e| (format!("acf debt record: {e}\n"), 2)),
         ["mutants", "files"] => Ok((
             lines(&crate::fitness_function::mutants::files(&sr_map(root, cfg))),
             0,
@@ -203,6 +206,22 @@ mod tests {
             "{out}"
         );
         assert_eq!(call(&d, &cfg(), &["new"]), None);
+    }
+
+    #[test]
+    fn debt_record_ghi_lan_dau() {
+        let d = repo();
+        let c = crate::config::parse("dossier = \".\"").unwrap();
+        let (out, code) = call(&d, &c, &["debt", "record"]).unwrap();
+        assert_eq!(code, 0, "{out}");
+        assert!(out.starts_with("wrote "), "{out}");
+        assert!(d.join("acf-debt.txt").is_file());
+        assert_eq!(call(&d, &c, &["debt", "record"]).unwrap().1, 1);
+        assert_eq!(call(&d, &c, &["debt"]), None);
+        let bad = crate::config::parse("dossier = \"nowhere\"").unwrap();
+        let (out, code) = call(&d, &bad, &["debt", "record"]).unwrap();
+        assert_eq!(code, 2);
+        assert!(out.starts_with("acf debt record: "), "{out}");
     }
 
     #[test]

@@ -354,26 +354,9 @@ fn main() -> ExitCode {
                 ExitCode::SUCCESS
             }
         },
-        Some("debt") if args.len() == 2 && args[1] == "record" => match config::load(here) {
-            Err((line, msg)) => {
-                eprintln!("acf.toml:{line}: {msg}");
-                ExitCode::from(2)
-            }
-            Ok(cfg) => match check(here, &cfg, None) {
-                Ok((f, _)) => {
-                    let (out, code) = debt::write_record(here, &f);
-                    print!("{out}");
-                    ExitCode::from(code)
-                }
-                Err(e) => {
-                    eprintln!("acf debt record: {e}");
-                    ExitCode::from(2)
-                }
-            },
-        },
         Some(
             "rights" | "trace" | "project" | "docs" | "mutants" | "status" | "gate" | "slice"
-            | "new",
+            | "new" | "debt",
         ) => run_tool(here, &args),
         _ => {
             eprintln!("{USAGE}");
