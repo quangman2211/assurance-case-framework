@@ -270,13 +270,7 @@ fn paths(cell: &str) -> Vec<String> {
 fn no_pc_reason(consequences: &str) -> bool {
     consequences
         .split_once("no parallel change")
-        .is_some_and(|(_, rest)| {
-            rest.trim_start_matches(|c: char| {
-                c.is_whitespace() || matches!(c, ':' | '-' | '—' | ',' | '.' | '`')
-            })
-            .chars()
-            .any(char::is_alphanumeric)
-        })
+        .is_some_and(|(_, rest)| rest.chars().any(char::is_alphanumeric))
 }
 
 /// Trạng thái của từng lát, theo bảng Slices.
