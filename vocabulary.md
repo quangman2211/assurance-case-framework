@@ -1,6 +1,6 @@
 # Vocabulary
 
-The framework's terms. Every section heading, column name, file name and keyword in the framework uses the **prefLabel** given here. Material many people use (README, templates, this file, examples, check messages) is written in English; the owner's own dossier may be written in the owner's language, with `altLabel` giving the name in that language (C-67). Standard terms let outsiders understand the framework (G-2); naming rules follow C-12.
+The framework's terms. Every section heading, column name, file name and keyword in the framework uses the **prefLabel** given here. Material many people use (README, templates, this file, examples, check messages) is written in English; the owner's own assurance case may be written in the owner's language, with `altLabel` giving the name in that language (C-67). Standard terms let outsiders understand the framework (G-2); naming rules follow C-12.
 
 ## Rules for choosing terms
 
@@ -16,7 +16,7 @@ Codes (G, R, K…) stay the same in every language.
 
 | prefLabel | Code | schema.org | altLabel (vi) | definition | Source |
 |---|---|---|---|---|---|
-| assurance case | | none | hồ sơ đảm bảo | A chain of argument linking what must be proven to evidence, enough to trust that the system does what it is meant to | Knight, `isbn-9781439862551` section 226, 229 |
+| assurance case | | none | hồ sơ đảm bảo | A chain of argument linking what must be proven to evidence, enough to trust that the system does what it is meant to | Knight, `isbn-9781439862551` section 226, 229 |. Its files sit in one folder; `acf.toml` and the code call that folder `dossier` (hiddenLabel, C-143)
 | claim | | ≠ `schema:Claim` | điều cần chứng minh | What an assurance case must prove. In the framework: an R | Knight, as above; GSN calls it Goal |
 | argument | | none | lập luận | How a claim follows from sub-claims and evidence. In the framework: the S, K ⊢ R table | Knight, as above; GSN calls it Strategy |
 | evidence | | none | bằng chứng | What supports a claim. In the framework: a check that runs green | Knight, as above; GSN calls it Solution |
@@ -63,6 +63,7 @@ Codes (G, R, K…) stay the same in every language.
 | term | | `schema:DefinedTerm` | thuật ngữ | One entry in a glossary | schema.org; SKOS Concept |
 | prefLabel | | `schema:name` | nhãn chính | The main name, at most one per language | SKOS |
 | altLabel | | `schema:alternateName` | tên khác | Another name, a synonym | SKOS |
+| hiddenLabel | | none | tên ẩn | A name the machine uses (a configuration key, an identifier in code) that prose does not use; it points to the prefLabel (C-143) | SKOS (W3C Recommendation 2009, `skos:hiddenLabel`; not checked in the corpus) |
 | definition | | `schema:description` | định nghĩa | In a glossary this is the designation | SKOS |
 | subdomain | SD | none | miền con | A part of the problem domain, classed as core, supporting or generic | DDD |
 | Unknowns | | none | chưa biết | Things without a value or answer yet, marked TBD (To Be Determined) or TBR (To Be Resolved), with who will answer | INCOSE, `isbn-9781394152742` section 104 paragraph 65, section 209 |
@@ -80,13 +81,14 @@ Codes (G, R, K…) stay the same in every language.
 | architecture characteristic | AC | none | đặc tính kiến trúc | Something the software must have besides business function, with a threshold | *Fundamentals of Software Architecture 2nd*, `isbn-9781098175504` section 37, 43 |
 | fitness function | | none | phép đo đặc tính | A check that tells how close the design is to an architectural goal | `isbn-9781492097532` section 20; `isbn-9781098112226` section 26 |
 | bounded context | BC | none | ngữ cảnh ràng buộc | A boundary within which a model and its shared language have one consistent meaning | DDD |
-| partitioning | | none | cách chia | How the top-level folders of the code are divided: by technical capability (technical partitioning) or by workflow and domain (domain partitioning); declared per level in `acf.toml` (SR-47) | *Fundamentals of Software Architecture* 2e, `isbn-9781098175504` section 81 ("Domain-partitioned architectures separate top-level components by workflows and/or domains.") and section 82 ("Technically partitioned architectures separate top-level components based on technical capabilities rather than discrete workflows.") |
+| partitioning | | none | cách chia | How the top-level folders of the code are divided: by technical capability (technical partitioning) or by workflow and domain (domain partitioning); declared per level in `acf.toml` (SR-47) | *Fundamentals of Software Architecture* 2e, `isbn-9781098175504` section 81 ("Domain-partitioned architectures separate top-level components by workflows and/or domains.") and section 82 ("Technically partitioned architectures separate top-level components based on technical capabilities rather than discrete workflows.") |. The value `domain` means domain partitioning; it is not `domain` in the sense of a sphere of knowledge (Evans, `oreilly-0321125215` section 285), which `subdomain` and `domain knowledge` use (C-143)
 | ubiquitous language | | `schema:DefinedTermSet` | ngôn ngữ chung | The terms inside one bounded context | DDD |
 | decision | D | none | quyết định | An architecture or technology decision, with the options recorded | ADR |
 | context | | none | bối cảnh | The forces that make a decision necessary; a column of the decision table | *Fundamentals of Software Architecture* 2e, `isbn-9781098175504` section 205 ("The Context section of an ADR specifies the forces at play.") |
 | consequences | | none | hệ quả | What each option gains and loses; a column of the decision table | as above, section 207 ("The Consequences section of an ADR forces an architect to describe the overall impact of an architectural decision") |
 | compliance | | none | cách giữ | How a decision is kept: an SR, a check, or `manual:` with a reason; a column of the decision table and, for design constraints, of `choices.md` (C-130) | as above, section 208 ("The Compliance section states how the architectural decision will be measured and governed.") |
 | decision status | | `schema:creativeWorkStatus` | trạng thái | `accepted`, or `superseded by D-m`; a column of the decision table | as above, section 204 ("Every ADR has one of three statuses: Proposed, Accepted, or Superseded.") |
+| status | | none | trạng thái | The column that says where a row stands; each table lists its own values: Argument (`met`, or met with limits), Slices (`planned`, `open`, `closed`), PC (`open`, `closed`); decisions use `decision status` (C-143) | coined |
 | parallel change | PC | none | thay song song | Replacing a component by building the new one beside the old, moving every caller over, then deleting the old; also one row of the Parallel changes table in the Design | *Continuous Deployment*, `isbn-9781098146719` section 37 ("Expand and contract (or parallel change)"); C-110 |
 | replacee | | `schema:replacee` | cái bị thay | The old thing a parallel change replaces: a path in the repo; a column of the Parallel changes table | schema.org (`ReplaceAction`: "The act of editing a recipient by replacing an old object with a new object.") |
 | replacer | | `schema:replacer` | cái thay | The new thing a parallel change moves callers to; a column of the Parallel changes table | schema.org (`replacer`: "The object that replaces.") |
@@ -110,7 +112,7 @@ Codes (G, R, K…) stay the same in every language.
 | private fact | ③ | none | riêng, sự thật | Something only the owner knows; given once | coined, as above; BMM calls the internal kinds internal Influencers |
 | private choice | ④ | `schema:ChooseAction` | riêng, lựa chọn | Something only the owner decides; the agent puts forward options | coined, as above |
 | reference corpus | | none | bộ não sách | The public texts (books) the agent looks up verbatim as sources for quadrants ① and ② | corpus: *Natural Language Annotation for Machine Learning*, `isbn-9781449332693` section 12 ("a collection of machine-readable texts"), looked up 2026-12-12; the compound name is coined (C-66) |
-| project corpus | | none | bộ não dự án | The owner's dossier in the repo (quadrants ③ and ④), looked up and quote-checked with `acf project` (C-65, C-137) | as above; the compound name is coined (C-66) |
+| project corpus | | none | bộ não dự án | The owner's assurance case in the repo (quadrants ③ and ④), looked up and quote-checked with `acf project` (C-65, C-137) | as above; the compound name is coined (C-66) |
 
 ## People and time
 
