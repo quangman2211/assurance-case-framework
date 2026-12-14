@@ -39,7 +39,7 @@ pub fn links(text: &str) -> Vec<(usize, String)> {
     out
 }
 
-/// Slug của tiêu đề theo GitHub: chữ thường, bỏ dấu câu trừ `-` và `_`, khoảng trắng thành `-`.
+/// Slug của tiêu đề theo cách GitHub tạo neo.
 pub fn slug(heading: &str) -> String {
     heading
         .trim()

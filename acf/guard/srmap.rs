@@ -1,8 +1,8 @@
-//! `guard sr-map <nhánh gốc> [gốc]` (C-55): bảng `acf/sr-map.toml` không còn khoá bằng
+//! `guard sr-map <nhánh gốc> [gốc]`: bảng `acf/sr-map.toml` không còn khoá bằng
 //! CODEOWNERS, mà do check này giữ. Thay đổi chỉ siết thì xanh: thêm mục, thêm đích. Bỏ một
 //! mục hay một đích thì đỏ, trừ khi một commit trong PR có dòng `Choice: C-n` và C-n có
 //! trong `choices.md` (tệp khoá, nên dòng đó đã qua chủ dự án duyệt). Có `acf.toml` thì
-//! bảng là khoá `sr_map` và `choices.md` nằm trong `dossier` (SR-51).
+//! bảng là khoá `sr_map` và `choices.md` nằm trong `dossier`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
