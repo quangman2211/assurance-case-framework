@@ -423,6 +423,11 @@ mod tests {
     fn codeowners_khong_giu_github_thi_do() {
         let t = GOOD.replace("/.github/ @chu\n", "");
         assert!(check_codeowners(&t, &old())[0].contains("`.github/` has no owner"));
+        // Dòng `/.github/` không ghi người giữ cũng là không có người giữ.
+        let t = GOOD.replace("/.github/ @chu\n", "/.github/\n");
+        let red = check_codeowners(&t, &old());
+        assert_eq!(red.len(), 1, "{red:?}");
+        assert!(red[0].contains("`.github/` has no owner"));
     }
 
     #[test]
@@ -441,6 +446,13 @@ mod tests {
         assert_eq!(check_protection(&bad).len(), 1);
         let missing = good.replace("\"allow_deletions\": false", "\"x\": 1");
         assert!(check_protection(&missing)[0].contains("lacks `allow_deletions`"));
+        // Danh sách check nằm sau các khoá khác: đọc đúng từ `[` tới `]` của nó.
+        let late = format!(r#"{{"x": 1, {}"#, &good[1..]);
+        assert!(
+            check_protection(&late).is_empty(),
+            "{:?}",
+            check_protection(&late)
+        );
         let no_guard = good.replace(", \"guard\"", "");
         assert_eq!(
             check_protection(&no_guard),

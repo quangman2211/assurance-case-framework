@@ -85,6 +85,10 @@ fn hook_va_write() {
     let (code, _, err) = guard(&["sai"], &d, "");
     assert_eq!(code, 2);
     assert!(err.contains("Usage"));
+    // `write` thiếu đường dẫn thì là cách gọi sai, không phải lỗi chạy.
+    let (code, _, err) = guard(&["write", d.to_str().unwrap()], &d, "");
+    assert_eq!(code, 2);
+    assert!(err.contains("Usage"));
 }
 
 #[test]
