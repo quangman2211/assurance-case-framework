@@ -1,7 +1,7 @@
 //! SR-41: câu trích có địa chỉ trong reference corpus được hỏi lại nguồn (C-92).
 
-use crate::proof1::{Dossier, Finding, Level};
-use crate::reference::Verdict;
+use crate::assurance_case::proof1::{Dossier, Finding, Level};
+use crate::reference_corpus::reference::Verdict;
 use std::path::PathBuf;
 
 /// Một địa chỉ: (mã, mục, đoạn).
@@ -26,7 +26,7 @@ pub fn parse_addr(s: &str) -> Option<Addr> {
             .then(|| x.parse().ok())
             .flatten()
     };
-    crate::reference::valid_id(id).then_some(())?;
+    crate::reference_corpus::reference::valid_id(id).then_some(())?;
     Some((id.to_string(), num(w[2])?, num(w[4])?))
 }
 
@@ -137,7 +137,7 @@ pub fn sr41(
             };
             let shown: Vec<String> = addrs
                 .iter()
-                .map(|(i, s, p)| crate::reference::address(i, *s, *p))
+                .map(|(i, s, p)| crate::reference_corpus::reference::address(i, *s, *p))
                 .collect();
             if matches!(mode, Mode::None) {
                 out.push(f(

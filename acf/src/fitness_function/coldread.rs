@@ -198,7 +198,12 @@ pub fn repo_files(root: &Path) -> Vec<String> {
 
 /// SR-15 trong `acf check --cold-read <nhật ký>` (C-139): mỗi chỗ đọc lố là một MARK, chỉ báo,
 /// không chặn merge (C-30). Nhật ký không có lần gọi công cụ nào cũng là một MARK.
-pub fn sr15(log_path: &str, log: &str, root: &Path, allow: &str) -> Vec<crate::proof1::Finding> {
+pub fn sr15(
+    log_path: &str,
+    log: &str,
+    root: &Path,
+    allow: &str,
+) -> Vec<crate::assurance_case::proof1::Finding> {
     let root_abs = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
     let root_str = root_abs
         .to_string_lossy()
@@ -212,11 +217,11 @@ pub fn sr15(log_path: &str, log: &str, root: &Path, allow: &str) -> Vec<crate::p
             .collect(),
     };
     msgs.into_iter()
-        .map(|msg| crate::proof1::Finding {
+        .map(|msg| crate::assurance_case::proof1::Finding {
             sr: "SR-15",
             file: log_path.into(),
             line: 0,
-            level: crate::proof1::Level::Mark,
+            level: crate::assurance_case::proof1::Level::Mark,
             msg,
             fix: None,
         })
@@ -317,7 +322,10 @@ mod tests {
         .join("\n");
         let f = sr15("log.jsonl", &log, &d, "a.md\n");
         assert_eq!(f.len(), 1);
-        assert_eq!((f[0].sr, f[0].level), ("SR-15", crate::proof1::Level::Mark));
+        assert_eq!(
+            (f[0].sr, f[0].level),
+            ("SR-15", crate::assurance_case::proof1::Level::Mark)
+        );
         assert_eq!(f[0].msg, "read outside the allowed list: Read: b.md");
         assert_eq!(f[0].file, std::path::PathBuf::from("log.jsonl"));
         assert!(sr15("log.jsonl", &log, &d, "*.md\n").is_empty());

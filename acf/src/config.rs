@@ -1,7 +1,7 @@
 //! `acf.toml` (SR-29, R-7; C-70): cấu hình của một dự án dùng `acf`.
 //! Chỉ đọc dạng `khoá = "chuỗi"` và `khoá = ["a", "b"]` trên một dòng; không cần thư viện ngoài (D-1).
 
-use crate::proof1::{Finding, Level};
+use crate::assurance_case::proof1::{Finding, Level};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -137,10 +137,10 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
             "owner_files" => c.owner_files = array(v).ok_or_else(bad)?,
             "methods" => {
                 c.methods = array(v).ok_or_else(bad)?;
-                if let Some(m) = c.methods.iter().find(|m| crate::method::find(m).is_none()) {
+                if let Some(m) = c.methods.iter().find(|m| crate::assurance_case::method::find(m).is_none()) {
                     return Err((
                         n,
-                        format!("unknown method pack `{m}` (available: {})", crate::method::available()),
+                        format!("unknown method pack `{m}` (available: {})", crate::assurance_case::method::available()),
                     ));
                 }
             }

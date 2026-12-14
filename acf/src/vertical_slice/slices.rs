@@ -2,7 +2,7 @@
 //! xác nhận ở cổng 1 (cột "Confirmed by, date" có chữ), Trace của lát trỏ về dòng C đã chốt
 //! nó ở cổng 2, và trạng thái là một trong planned, open, closed.
 
-use crate::proof1::{codes, Dossier, Finding, Level};
+use crate::assurance_case::proof1::{codes, Dossier, Finding, Level};
 use std::collections::BTreeSet;
 
 const STATUSES: &[&str] = &["planned", "open", "closed"];

@@ -3,7 +3,7 @@
 //! also runs in CI. A source is one table row whose first cell is a code; its
 //! address is `file#code` (for example `choices.md#C-59`).
 
-use crate::proof1::{Dossier, Finding, Level};
+use crate::assurance_case::proof1::{Dossier, Finding, Level};
 use crate::table::{Row, Table};
 use std::collections::BTreeMap;
 
@@ -51,7 +51,7 @@ pub fn checks(
         rows(d, code)
             .iter()
             .flat_map(|(_, r)| r.cells.iter().skip(1))
-            .flat_map(|c| crate::proof1::codes(c))
+            .flat_map(|c| crate::assurance_case::proof1::codes(c))
             .filter(|c| c.starts_with("SR-"))
             .collect()
     };

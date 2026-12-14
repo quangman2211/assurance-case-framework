@@ -2,9 +2,9 @@
 //! tệp của chủ dự án hay bảng quyết định đổi thì phải có commit mang dòng `Choice: C-n`,
 //! và mỗi dòng C được dẫn phải đủ trường trong `choices.md`.
 
+use crate::assurance_case::proof1::{codes, Finding, Level};
+use crate::choice::sr4::{choice_problems, decisions_changed};
 use crate::config::Config;
-use crate::proof1::{codes, Finding, Level};
-use crate::sr4::{choice_problems, decisions_changed};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -54,7 +54,7 @@ fn toml_changes(toml_before: &Config, cfg: &Config) -> Vec<(&'static str, String
         ));
     }
     // SR-47: đổi luật cách chia, hay bảng Bounded contexts, là lựa chọn của chủ dự án.
-    if crate::partitioning::changed(toml_before, cfg) {
+    if crate::assurance_case::partitioning::changed(toml_before, cfg) {
         changes.push((
             "SR-47",
             "acf.toml".to_string(),
@@ -92,19 +92,19 @@ fn dossier_changes(
         }
     }
     // SR-46: quyết định cũ không bị xoá hay sửa đè.
-    for rel in crate::decision::DESIGN_FILES {
+    for rel in crate::assurance_case::decision::DESIGN_FILES {
         let p = in_dossier(cfg, rel);
-        for msg in crate::decision::sr46_changes(&p, &old(rel), &after(&p)) {
+        for msg in crate::assurance_case::decision::sr46_changes(&p, &old(rel), &after(&p)) {
             changes.push(("SR-46", p.clone(), msg));
         }
-        for msg in crate::decision::sr52_changes(&p, &old(rel), &after(&p)) {
+        for msg in crate::assurance_case::decision::sr52_changes(&p, &old(rel), &after(&p)) {
             changes.push(("SR-52", p.clone(), msg));
         }
     }
-    for rel in crate::decision::DESIGN_FILES {
+    for rel in crate::assurance_case::decision::DESIGN_FILES {
         let p = in_dossier(cfg, rel);
-        if crate::partitioning::bc_rows(&p, &old(rel))
-            != crate::partitioning::bc_rows(&p, &after(&p))
+        if crate::assurance_case::partitioning::bc_rows(&p, &old(rel))
+            != crate::assurance_case::partitioning::bc_rows(&p, &after(&p))
         {
             changes.push((
                 "SR-47",
@@ -171,10 +171,10 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
             out.push(x);
         }
     }
-    let ledger = in_dossier(cfg, crate::statements::LEDGER);
-    let (cb, lb) = (old("choices.md"), old(crate::statements::LEDGER));
+    let ledger = in_dossier(cfg, crate::choice::statements::LEDGER);
+    let (cb, lb) = (old("choices.md"), old(crate::choice::statements::LEDGER));
     let (ca, la) = (after(&choices_path), after(&ledger));
-    for (sr, file, msg) in crate::statements::base_changes(
+    for (sr, file, msg) in crate::choice::statements::base_changes(
         root,
         (&choices_path, &ledger),
         (&cb, &lb),
@@ -190,15 +190,15 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
         }
     }
     if cited.is_empty() {
-        out.extend(crate::sr4::sr21_base(
-            &in_dossier(cfg, crate::sr4::SPEC),
-            &old(crate::sr4::SPEC),
-            &after(&in_dossier(cfg, crate::sr4::SPEC)),
+        out.extend(crate::choice::sr4::sr21_base(
+            &in_dossier(cfg, crate::choice::sr4::SPEC),
+            &old(crate::choice::sr4::SPEC),
+            &after(&in_dossier(cfg, crate::choice::sr4::SPEC)),
         ));
     }
     // SR-53 (C-109 D) là luật riêng của repo có chính code `acf`.
     if root.join(crate::trace::ACF_RS).is_file() {
-        out.extend(crate::sr4::sr53_base(root, &mb));
+        out.extend(crate::choice::sr4::sr53_base(root, &mb));
     }
     Ok(out)
 }

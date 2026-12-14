@@ -2,65 +2,37 @@
 //! Tệp chạy mặc định của crate (`src/main.rs`, C-122); các luật là module của nó.
 
 #[allow(dead_code)]
-mod coldread;
-#[allow(dead_code)]
 mod config;
-#[allow(dead_code)]
-mod corpus;
 
-mod decision;
-mod docread;
-
-#[allow(dead_code)]
-mod install;
 #[allow(dead_code)]
 mod json;
 #[allow(dead_code)]
-mod links;
-#[allow(dead_code)]
-mod method;
-#[allow(dead_code)]
-mod mutants;
-#[allow(dead_code)]
-mod naming;
-#[allow(dead_code)]
 mod nfc;
-#[allow(dead_code)]
-mod ownerguard;
-mod partitioning;
 
-#[allow(dead_code)]
-mod proof1;
-#[allow(dead_code)]
-mod quadrant;
-#[allow(dead_code)]
-mod refcheck;
-mod reference;
-#[allow(dead_code)]
-mod scaffold;
-#[allow(dead_code)]
-mod slices;
-mod snapshots;
-#[allow(dead_code)]
-mod sources;
-#[allow(dead_code)]
-mod sr4;
-mod statements;
-#[allow(dead_code)]
-mod subdomain;
+mod assurance_case;
+mod choice;
+mod fitness_function;
+mod installation;
+mod reference_corpus;
 #[allow(dead_code)]
 mod table;
 #[cfg(test)]
 #[allow(dead_code)]
 mod testutil;
-mod tools;
 #[allow(dead_code)]
 mod trace;
-mod who;
+mod vertical_slice;
 
-use proof1::{Dossier, Finding, Level};
+use assurance_case::proof1::{Dossier, Finding, Level};
+use assurance_case::{decision, method, partitioning, proof1, subdomain};
+use choice::{ownerguard, quadrant, statements};
+use fitness_function::{coldread, mutants, naming, snapshots};
+use installation::{install, scaffold, tools};
+use reference_corpus::{corpus, refcheck, reference, sources};
 use std::path::Path;
 use std::process::ExitCode;
+use trace::links;
+use vertical_slice::slices;
 
 const PROBLEM: &str = include_str!(concat!(env!("OUT_DIR"), "/problem-space.md"));
 const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md"));

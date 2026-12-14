@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use crate::proof1::{at, codes, with_fix, Dossier, Finding, Level};
+use crate::assurance_case::proof1::{at, codes, with_fix, Dossier, Finding, Level};
 use crate::table::{Row, Table};
 
 /// Cột của sổ lời (C-129).
@@ -79,7 +79,7 @@ pub fn sr48(d: &Dossier) -> Vec<Finding> {
         for r in t.rows.iter().filter(|r| is_st_id(t.cell(r, "ID").trim())) {
             let id = t.cell(r, "ID").trim();
             for col in ["Date", "Attributed to", "Text"] {
-                if crate::decision::blank(t.cell(r, col)) {
+                if crate::assurance_case::decision::blank(t.cell(r, col)) {
                     out.push(red(
                         "SR-48",
                         t,
@@ -98,7 +98,9 @@ pub fn sr48(d: &Dossier) -> Vec<Finding> {
                     format!("{id}: Type `{ty}` is neither `proposal` nor `approval`"),
                     format!("write `proposal` or `approval` in the Type cell of {id}"),
                 ));
-            } else if ty == "approval" && crate::decision::blank(t.cell(r, "Parent item")) {
+            } else if ty == "approval"
+                && crate::assurance_case::decision::blank(t.cell(r, "Parent item"))
+            {
                 out.push(red(
                     "SR-48",
                     t,
@@ -245,7 +247,7 @@ pub fn sr45(root: &Path, d: &Dossier, old: Option<&BTreeSet<String>>) -> Vec<Fin
     let mut lacking = BTreeSet::new();
     for (t, r, id) in choice_rows(d) {
         let ao = t.cell(r, "`actionOption`");
-        let n = crate::decision::option_count(ao);
+        let n = crate::assurance_case::decision::option_count(ao);
         let approved = st_codes(t.cell(r, "Statement"))
             .iter()
             .filter_map(|c| st.get(c))
@@ -274,7 +276,7 @@ pub fn sr45(root: &Path, d: &Dossier, old: Option<&BTreeSet<String>>) -> Vec<Fin
             for col in ["Context", "Compliance"] {
                 if t.col(col).is_none() {
                     lacking.insert((t.file.clone(), t.rows[0].line, col));
-                } else if crate::decision::blank(t.cell(r, col)) {
+                } else if crate::assurance_case::decision::blank(t.cell(r, col)) {
                     out.push(red(
                         "SR-45",
                         t,
@@ -285,7 +287,9 @@ pub fn sr45(root: &Path, d: &Dossier, old: Option<&BTreeSet<String>>) -> Vec<Fin
                 }
             }
             let comp = t.cell(r, "Compliance");
-            if !crate::decision::blank(comp) && !crate::decision::compliance_ok(root, &srs, comp) {
+            if !crate::assurance_case::decision::blank(comp)
+                && !crate::assurance_case::decision::compliance_ok(root, &srs, comp)
+            {
                 out.push(red("SR-45", t, r, format!("{id}: Compliance `{}` is not an SR code, an existing path, or `manual: <reason>`", comp.trim()), format!("correct the Compliance cell of {id}")));
             }
         }

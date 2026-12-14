@@ -2,11 +2,11 @@
 //! được quyết, và agent tự sửa được hay phải hỏi chủ dự án (CQ-1, CQ-5, C-45). Câu hỏi viết
 //! bằng câu tự do đi qua adapter agent và chỉ báo (C-30), không nằm ở đây.
 
-#[path = "../guard/codeowners.rs"]
+#[path = "../../guard/codeowners.rs"]
 #[allow(dead_code)]
 mod codeowners;
 
-use crate::proof1::Dossier;
+use crate::assurance_case::proof1::Dossier;
 use std::path::Path;
 
 /// Đáp án cho một mã SR: lấy từ các test case của CQ-5 nhắc "(SR-n đỏ)"; không có thì theo C-45.

@@ -10,7 +10,7 @@
 //! câu thường như "SR chưa có check thì…". Câu sai viết kiểu khác do cold read tài liệu bắt
 //! (SR-33). Không xét khối mã.
 
-use crate::proof1::{Finding, Level};
+use crate::assurance_case::proof1::{Finding, Level};
 
 /// Nhãn trạng thái, viết thường.
 const LABELS: &[&str] = &[

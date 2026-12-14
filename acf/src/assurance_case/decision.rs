@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use crate::proof1::{at, codes, with_fix, Dossier, Finding, Level};
+use crate::assurance_case::proof1::{at, codes, with_fix, Dossier, Finding, Level};
 use crate::table::{Row, Table};
 
 /// Các cột bảng quyết định phải có (SR-44).
