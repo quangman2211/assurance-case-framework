@@ -4,7 +4,7 @@ A framework for agents to build software that the owner does not need to review.
 
 This is not a design method like DDD. The framework sets the order of work, where each decision is recorded and what checks it. Modeling methods (DDD, ADD…) plug in inside it. See [Positioning and core](#positioning-and-core).
 
-Terms follow [vocabulary.md](vocabulary.md): schema.org first, otherwise an industry standard. Material many people use (this README, templates, vocabulary, examples, check messages) is in English; an owner's own dossier may be written in the owner's language (C-67).
+Terms follow [vocabulary.md](vocabulary.md): schema.org first, otherwise an industry standard. Material many people use (this README, templates, vocabulary, examples, check messages) is in English; an owner's own assurance case may be written in the owner's language (C-67).
 
 ## Problem
 
@@ -122,7 +122,7 @@ Settled by the owner on 12/12/2026 (C-52, C-54). Source of the idea: the owner's
 |---|---|---|---|
 | ① public fact | K | A passage address in the reference corpus, verified with `kiem_doan` | The agent, with evidence |
 | ② public choice | Design or ADR | A source passage in the reference corpus | The agent |
-| ③ private fact | K or PH | "Owner said, date…" (the project dossier) | Given by the owner |
+| ③ private fact | K or PH | "Owner said, date…" (the project assurance case) | Given by the owner |
 | ④ private choice | R, BP, Objective, Risk, `choices.md` | A C row | Only the owner; the agent offers options with trade-offs (C-34) |
 
 The fact/choice axis matches Zave and Jackson's indicative (K) and optative (R) statements.
@@ -135,7 +135,7 @@ Two tests for placing a rule:
 1. "Would the rule still hold if the work were done with a notebook and a ballpoint pen?" If so, it belongs to the problem space.
 2. "Can the customer see it?" If so, it belongs to the Specification; if not, to the Design.
 
-The project dossier (③, `problem-space/`, `choices.md`) is the project corpus: `acf` reads the repo's dossier directly, and lookups and quote checks run in CI, separate from the reference corpus (C-53, C-64, C-65, C-66). The agent looks things up in the dossier and in the books the same way; which corpus a hit comes from tells at once whether it is private or public. Commands: `acf project read <code>`, `acf project search "<words>"`, `acf project verify <file#code> "<quote>"` (SR-22, C-137). To quote the owner, write the sentence in double quotes followed by its address, for example "K ô ③ không có hạn" (choices.md#C-59), which says a quadrant ③ K has no expiry; CI checks the quote matches word for word (SR-23).
+The project's assurance case (③, `problem-space/`, `choices.md`) is the project corpus: `acf` reads the repo's assurance case directly, and lookups and quote checks run in CI, separate from the reference corpus (C-53, C-64, C-65, C-66). The agent looks things up in the dossier and in the books the same way; which corpus a hit comes from tells at once whether it is private or public. Commands: `acf project read <code>`, `acf project search "<words>"`, `acf project verify <file#code> "<quote>"` (SR-22, C-137). To quote the owner, write the sentence in double quotes followed by its address, for example "K ô ③ không có hạn" (choices.md#C-59), which says a quadrant ③ K has no expiry; CI checks the quote matches word for word (SR-23).
 
 ## Early solution ideas
 
@@ -193,14 +193,14 @@ Then, in your project:
 
 | Command | What it does |
 |---|---|
-| `acf init` | Writes an empty dossier from the templates into `assurance-case/` (`choices.md`, `problem-space/`, `solution-space/`) and an `acf.toml` that points to it (SR-26, SR-50) |
-| `acf check` | Runs Proof 1 and the dossier rules; exit code 1 when something blocks (SR-27, SR-29) |
+| `acf init` | Writes an empty assurance case from the templates into `assurance-case/` (`choices.md`, `problem-space/`, `solution-space/`) and an `acf.toml` that points to it (SR-26, SR-50) |
+| `acf check` | Runs Proof 1 and the assurance case rules; exit code 1 when something blocks (SR-27, SR-29) |
 | `acf check --base main` | Also checks that owner files changed only with a `Choice: C-n` line in some commit (SR-31) |
 | `acf check --mutants <file>` | Also reads the surviving mutants of one mutation testing run: each one not explained in the `mutants_explained` file is red (SR-11, C-138) |
 | `acf check --cold-read <log.jsonl>` | Also reads the log of a cold read session: each read outside the `cold_read_allow` list is reported, without blocking (SR-15, C-139) |
 | `acf guard install <owner account>` | Writes `.github/CODEOWNERS` and a CI workflow, and prints the branch protection command for the owner to run (SR-30) |
 | `acf rights show <SR-n\|path>` | Says who decides: whether the agent fixes it or asks the owner, and which protected item is touched (decision rights, SR-5) |
-| `acf trace show <R-n>` | Lists the dossier rows, checks and files that trace to a requirement (SR-5, SR-8) |
+| `acf trace show <R-n>` | Lists the assurance case rows, checks and files that trace to a requirement (SR-5, SR-8) |
 | `acf project search\|read\|verify` | Looks up the project corpus: search rows, read one row by code, check a quote word for word (SR-22) |
 | `acf docs prompt` / `acf docs report <file>` | Prints the fixed brief for a fresh agent session to cold-read README.md and CLAUDE.md; then reads its report and counts stale sentences (SR-33) |
 | `acf mutants files` | Lists the files that implement system requirements, one per line, for any mutation testing tool (SR-11) |
@@ -234,8 +234,8 @@ The merge gate keeps the owner's rights only if the agent works under its own ac
 
 ```
 project/
-  acf.toml             where the dossier is, and which rules run (SR-29)
-  assurance-case/      the dossier (C-107, C-108)
+  acf.toml             where the assurance case is (key `dossier`), and which rules run (SR-29)
+  assurance-case/      the assurance case (C-107, C-108)
     problem-space.md     one file until it must be split; when split, a folder:
       requirements.md      the part the owner changes (Ends, BP, R, Scope, Glossary, Assessments)
       domain-knowledge.md  the part the agent adds (K, PH, scenarios, Unknowns)
@@ -248,7 +248,7 @@ project/
   src/
 ```
 
-`acf init` writes this layout (SR-50). A project whose dossier sits at the root, without `acf.toml`, is still read there (SR-29).
+`acf init` writes this layout (SR-50). A project whose assurance case sits at the root, without `acf.toml`, is still read there (SR-29).
 
 History (who asked what, which round, why something changed) lives in git, not in the documents.
 
@@ -265,7 +265,7 @@ Like splitting modules in code.
 ## Terminology rules
 
 1. Keywords, section headings and column names use the prefLabel in [vocabulary.md](vocabulary.md). Order of preference: schema.org → industry standard (BMM, GSN, Zave and Jackson, INCOSE, DDD, IEEE 29148…) → coined. Coined terms must be marked "coined".
-2. Material many people use is written in English; an owner's dossier may be written in the owner's language, with names in that language recorded as altLabel (C-67).
+2. Material many people use is written in English; an owner's assurance case may be written in the owner's language, with names in that language recorded as altLabel (C-67).
 3. Each term is recorded per SKOS (prefLabel, altLabel, definition, example, source), corresponding to `schema:DefinedTerm`.
 4. The Glossary in the problem space is the customer's words. The ubiquitous language in the solution space is the meaning inside the model: one table per bounded context, each term pointing to its root word in the problem space. When a project has a single bounded context, its ubiquitous language is the Glossary itself, and module names come from Glossary prefLabels (C-131).
 
