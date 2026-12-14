@@ -19,6 +19,19 @@ fn gate3_question(id: &str) -> Vec<String> {
     ]
 }
 
+/// Các SR truy về `req`: (mã SR, chỗ của dòng SR).
+pub(crate) fn srs_of(dir: &str, d: &Dossier, req: &str) -> Vec<(String, String)> {
+    d.tables
+        .iter()
+        .filter(|t| t.has_header(&["ID", "Trace"]))
+        .flat_map(|t| t.rows.iter().map(move |r| (t, r)))
+        .filter(|(t, r)| {
+            t.cell(r, "ID").starts_with("SR-") && codes(t.cell(r, "Trace")).iter().any(|c| c == req)
+        })
+        .map(|(t, r)| (t.cell(r, "ID").to_string(), place(dir, t, r)))
+        .collect()
+}
+
 /// (chữ in ra, mã thoát): 0 khi cổng 3 sẵn, 1 khi còn thiếu hay không có lát `open`.
 pub fn gate(
     dir: &str,
@@ -61,16 +74,7 @@ pub fn gate(
     }
     let mut missing = Vec::new();
     for req in &reqs {
-        let srs: Vec<(String, String)> = d
-            .tables
-            .iter()
-            .filter(|t| t.has_header(&["ID", "Trace"]))
-            .flat_map(|t| t.rows.iter().map(move |r| (t, r)))
-            .filter(|(t, r)| {
-                t.cell(r, "ID").starts_with("SR-") && codes(t.cell(r, "Trace")).contains(req)
-            })
-            .map(|(t, r)| (t.cell(r, "ID").to_string(), place(dir, t, r)))
-            .collect();
+        let srs = srs_of(dir, d, req);
         if srs.is_empty() {
             missing.push(format!("missing {at} {req}: no SR traces to it"));
         }

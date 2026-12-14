@@ -1,5 +1,5 @@
 //! Lệnh công cụ của `acf` (C-136, tên theo C-137): `rights show`, `trace show`, `project …`,
-//! `docs prompt|report`, `mutants files`, `status`, `gate`. Mỗi lệnh dùng lại luật có sẵn (SR-5, SR-8, C-65,
+//! `docs prompt|report`, `mutants files`, `status`, `gate`, `slice show`. Mỗi lệnh dùng lại luật có sẵn (SR-5, SR-8, C-65,
 //! SR-33, SR-11); ở đây chỉ đọc đối số và ghép đầu ra, để `acf` thay được chương trình
 //! `checks`.
 
@@ -65,6 +65,12 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
             let mp = cfg.sr_map.as_deref().unwrap_or("acf/sr-map.toml");
             let map = crate::trace::parse_map(&sr_map(root, cfg));
             let (l, code) = crate::vertical_slice::gate::gate(&cfg.dossier, &d, mp, &map);
+            (lines(&l), code)
+        }),
+        ["slice", "show", id] => dossier(root, cfg).map(|d| {
+            let mp = cfg.sr_map.as_deref().unwrap_or("acf/sr-map.toml");
+            let map = crate::trace::parse_map(&sr_map(root, cfg));
+            let (l, code) = crate::vertical_slice::show::show(&cfg.dossier, &d, mp, &map, id);
             (lines(&l), code)
         }),
         ["project", "search", words] => dossier(root, cfg).map(|d| {
@@ -173,6 +179,14 @@ mod tests {
         let (out, code) = call(&d, &cfg(), &["gate"]).unwrap();
         assert_eq!((out.as_str(), code), ("no open slice\n", 1));
         assert_eq!(call(&d, &cfg(), &["gate", "x"]), None);
+    }
+
+    #[test]
+    fn slice_show_in_lat() {
+        let d = repo();
+        let (out, code) = call(&d, &cfg(), &["slice", "show", "SL-1"]).unwrap();
+        assert_eq!((out.as_str(), code), ("SL-1: no such slice\n", 1));
+        assert_eq!(call(&d, &cfg(), &["slice", "list"]), None);
     }
 
     #[test]
