@@ -2,8 +2,8 @@
 //! `acf-debt.txt` và không chặn merge; lỗi mới thì chặn; danh sách chỉ được bớt dòng.
 //!
 //! Khoá của một lỗi là mã SR, tệp và lời báo, không có số dòng: sửa chỗ khác trong tệp làm
-//! số dòng xê dịch mà lỗi vẫn là lỗi cũ. SR-7 không vào danh sách: tệp chưa truy về R thuộc
-//! vùng chưa áp, một việc riêng của C-147.
+//! số dòng xê dịch mà lỗi vẫn là lỗi cũ. Dòng SR-7 (tệp chưa truy về R) là vùng chưa áp của
+//! C-147: PR sửa một tệp trong vùng thì phải đưa tệp ấy ra khỏi vùng.
 
 use crate::assurance_case::proof1::{Finding, Level};
 use std::collections::BTreeMap;
@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub const FILE: &str = "acf-debt.txt";
-const LEFT_OUT: &[&str] = &["SR-7", "SR-59"];
+const LEFT_OUT: &[&str] = &["SR-59"];
+const UNADOPTED: &str = "SR-7";
 const HEADER: &str = "# acf debt list (SR-59): findings that existed when acf was adopted.\n# They do not block a merge. Lines may only be removed: fix a finding, then delete its line.\n";
 
 pub fn key(f: &Finding) -> String {
@@ -45,19 +46,21 @@ pub fn record(findings: &[Finding]) -> String {
 }
 
 /// Bỏ các lỗi đỏ có trong danh sách (đếm cả số lần lặp); dòng danh sách không còn khớp
-/// lỗi nào thì thành đỏ. Trả (lỗi còn lại, số lỗi nợ đã bỏ).
-pub fn apply(findings: Vec<Finding>, text: &str) -> (Vec<Finding>, usize) {
+/// lỗi nào thì thành đỏ. Trả (lỗi còn lại, số lỗi nợ đã bỏ, trong đó số tệp chưa áp).
+pub fn apply(findings: Vec<Finding>, text: &str) -> (Vec<Finding>, usize, usize) {
     let mut left: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (n, k) in entries(text) {
         left.entry(k).or_default().push(n);
     }
     let mut out = Vec::new();
     let mut owed = 0;
+    let mut unadopted = 0;
     for f in findings {
         if f.level == Level::Red && !LEFT_OUT.contains(&f.sr) {
             if let Some(v) = left.get_mut(&key(&f)) {
                 if v.pop().is_some() {
                     owed += 1;
+                    unadopted += usize::from(f.sr == UNADOPTED);
                     continue;
                 }
             }
@@ -76,7 +79,7 @@ pub fn apply(findings: Vec<Finding>, text: &str) -> (Vec<Finding>, usize) {
             });
         }
     }
-    (out, owed)
+    (out, owed, unadopted)
 }
 
 /// Dòng có ở bản sau mà không có ở bản trước, tính cả số lần lặp.
@@ -97,22 +100,36 @@ pub fn grown(before: &str, after: &str) -> Vec<(usize, String)> {
         .collect()
 }
 
-/// Lỗi của `acf check` sau khi trừ nợ, và số nợ còn lại (`None` khi chưa có danh sách).
-pub fn settle(root: &Path, findings: Vec<Finding>) -> (Vec<Finding>, Option<usize>) {
+/// Lỗi của `acf check` sau khi trừ nợ, và (số nợ còn lại, số tệp chưa áp); `None` khi
+/// chưa có danh sách.
+pub fn settle(root: &Path, findings: Vec<Finding>) -> (Vec<Finding>, Option<(usize, usize)>) {
     match std::fs::read_to_string(root.join(FILE)) {
         Ok(t) => {
-            let (f, n) = apply(findings, &t);
-            (f, Some(n))
+            let (f, n, u) = apply(findings, &t);
+            (f, Some((n, u)))
         }
         Err(_) => (findings, None),
     }
 }
 
-pub fn summary(left: Option<usize>) -> String {
+pub fn summary(left: Option<(usize, usize)>) -> String {
     match left {
-        Some(n) => format!("debt: {n} findings left in {FILE}\n"),
+        Some((n, u)) => {
+            format!("debt: {n} findings left in {FILE}, {u} of them files not yet adopted\n")
+        }
         None => String::new(),
     }
+}
+
+/// Dòng SR-7 của danh sách mà tệp nằm trong `changed`: tệp đã sửa thì phải ra khỏi vùng chưa áp.
+pub fn touched(text: &str, changed: &[String]) -> Vec<(usize, String)> {
+    entries(text)
+        .into_iter()
+        .filter(|(_, k)| {
+            let mut p = k.split('\t');
+            p.next() == Some(UNADOPTED) && p.next().is_some_and(|f| changed.iter().any(|c| c == f))
+        })
+        .collect()
 }
 
 /// `acf debt record`: ghi danh sách lần đầu; đã có thì không ghi. Trả (lời in, mã thoát).
@@ -134,8 +151,8 @@ pub fn write_record(root: &Path, findings: &[Finding]) -> (String, u8) {
     }
 }
 
-/// Với `--base`: dòng mới thêm vào danh sách so với điểm rẽ là đỏ. Nhánh gốc chưa có danh
-/// sách thì đây là lần ghi đầu, không xét.
+/// Với `--base`: dòng mới thêm vào danh sách so với điểm rẽ là đỏ (nhánh gốc chưa có danh
+/// sách thì đây là lần ghi đầu, không xét); tệp đã sửa từ điểm rẽ mà còn dòng SR-7 là đỏ.
 pub fn sr59_base(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
     let git = |args: &[&str]| {
         Command::new("git")
@@ -150,26 +167,46 @@ pub fn sr59_base(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
         return Err(String::from_utf8_lossy(&mb.stderr).trim().to_string());
     }
     let mb = String::from_utf8_lossy(&mb.stdout).trim().to_string();
-    let old = git(&["show", &format!("{mb}:{FILE}")])?;
-    if !old.status.success() {
-        return Ok(Vec::new());
-    }
-    let before = String::from_utf8_lossy(&old.stdout).replace("\r\n", "\n");
     let after = std::fs::read_to_string(root.join(FILE)).unwrap_or_default();
-    Ok(grown(&before, &after)
+    let diff = git(&["diff", "--name-only", &mb])?;
+    let changed: Vec<String> = String::from_utf8_lossy(&diff.stdout)
+        .lines()
+        .map(str::to_string)
+        .collect();
+    let finding = |line, msg, fix: &str| Finding {
+        sr: "SR-59",
+        file: PathBuf::from(FILE),
+        line,
+        level: Level::Red,
+        msg,
+        fix: Some(fix.into()),
+    };
+    let mut out: Vec<Finding> = touched(&after, &changed)
         .into_iter()
-        .map(|(n, k)| Finding {
-            sr: "SR-59",
-            file: PathBuf::from(FILE),
-            line: n,
-            level: Level::Red,
-            msg: format!(
-                "`{}` was added to the debt list; lines may only be removed",
-                k.replace('\t', " ")
-            ),
-            fix: Some("fix the finding instead of listing it".into()),
+        .map(|(n, k)| {
+            let file = k.split('\t').nth(1).unwrap_or_default().to_string();
+            finding(
+                n,
+                format!("`{file}` changed in this branch but is not yet adopted"),
+                "add a characterization test, trace the file to an R (drafted as observed behaviour, confirmed by the owner), then delete this line",
+            )
         })
-        .collect())
+        .collect();
+    let old = git(&["show", &format!("{mb}:{FILE}")])?;
+    if old.status.success() {
+        let before = String::from_utf8_lossy(&old.stdout).replace("\r\n", "\n");
+        out.extend(grown(&before, &after).into_iter().map(|(n, k)| {
+            finding(
+                n,
+                format!(
+                    "`{}` was added to the debt list; lines may only be removed",
+                    k.replace('\t', " ")
+                ),
+                "fix the finding instead of listing it",
+            )
+        }));
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -200,8 +237,8 @@ mod tests {
         ];
         let text = record(&now);
         assert!(text.starts_with("# acf debt list"));
-        assert_eq!(entries(&text).len(), 2, "{text}");
-        assert!(!text.contains("SR-7") && !text.contains("SR-16"));
+        assert_eq!(entries(&text).len(), 3, "{text}");
+        assert!(text.contains("SR-7\tb.rs\tuntraced\n") && !text.contains("SR-16"));
         // Số dòng đổi mà lỗi vẫn là lỗi cũ; một lỗi mới thì còn đỏ.
         let later = vec![
             red("SR-13", "a.md", 7, "link x"),
@@ -210,24 +247,24 @@ mod tests {
             red("SR-7", "b.rs", 1, "untraced"),
             note,
         ];
-        let (f, n) = apply(later, &text);
-        assert_eq!(n, 2);
+        let (f, n, u) = apply(later, &text);
+        assert_eq!((n, u), (3, 1));
         let msgs: Vec<_> = f.iter().map(|x| (x.sr, x.msg.as_str())).collect();
-        assert_eq!(
-            msgs,
-            [("SR-13", "link y"), ("SR-7", "untraced"), ("SR-16", "n")]
-        );
+        assert_eq!(msgs, [("SR-13", "link y"), ("SR-16", "n")]);
         // Sửa một lỗi mà không xoá dòng của nó thì dòng ấy đỏ.
-        let (f, n) = apply(
+        let (f, n, u) = apply(
             vec![red("SR-13", "a\\x.md", 1, "link x")],
             "SR-13\ta/x.md\tlink x\nSR-13\ta.md\tlink x\n",
         );
-        assert_eq!(n, 1);
+        assert_eq!((n, u), (1, 0));
         assert_eq!(f.len(), 1);
         assert_eq!((f[0].sr, f[0].line), ("SR-59", 2));
         assert!(f[0].msg.contains("SR-13 a.md link x"), "{}", f[0].msg);
-        // SR-7 không bao giờ được trừ, kể cả khi ai đó ghi nó vào danh sách.
-        let (f, n) = apply(vec![red("SR-7", "b.rs", 1, "u")], "SR-7\tb.rs\tu\n");
+        // Lỗi của chính SR-59 không bao giờ được trừ.
+        let (f, n, _) = apply(
+            vec![red("SR-59", "acf-debt.txt", 1, "u")],
+            "SR-59\tacf-debt.txt\tu\n",
+        );
         assert_eq!(n, 0);
         assert_eq!(f.len(), 2);
     }
@@ -241,7 +278,17 @@ mod tests {
             [(2, "a".into()), (3, "b".into())]
         );
         assert_eq!(summary(None), "");
-        assert_eq!(summary(Some(3)), "debt: 3 findings left in acf-debt.txt\n");
+        assert_eq!(
+            summary(Some((3, 1))),
+            "debt: 3 findings left in acf-debt.txt, 1 of them files not yet adopted\n"
+        );
+        let t = "SR-7\ta.rs\tu\nSR-13\tb.md\tl\nSR-7\tc.rs\tu\n";
+        let ch = [
+            "b.md".to_string(),
+            "c.rs".to_string(),
+            "a.rs.bak".to_string(),
+        ];
+        assert_eq!(touched(t, &ch), [(3, "SR-7\tc.rs\tu".to_string())]);
     }
 
     #[test]
@@ -259,7 +306,7 @@ mod tests {
             ("wrote 1 findings to acf-debt.txt\n", 0)
         );
         let (f, n) = settle(&d, vec![red("SR-13", "x.md", 4, "l")]);
-        assert_eq!((f.len(), n), (0, Some(1)));
+        assert_eq!((f.len(), n), (0, Some((1, 0))));
         let (out, code) = write_record(&d, &[]);
         assert_eq!(code, 1, "{out}");
         assert!(out.contains("already exists"));
@@ -272,5 +319,19 @@ mod tests {
         assert_eq!((f[0].sr, f[0].line, f[0].level), ("SR-59", 2, Level::Red));
         assert!(f[0].msg.contains("SR-13 x.md m"), "{}", f[0].msg);
         assert!(sr59_base(&d, "no-such-branch").is_err());
+        // Sửa một tệp còn dòng SR-7 thì đỏ, kể cả khi danh sách không đổi.
+        std::fs::write(d.join(FILE), "SR-7\tx.md\tu\n").unwrap();
+        testutil::git(&d, &["commit", "-qam", "vùng"]);
+        testutil::git(&d, &["branch", "-f", "base"]);
+        std::fs::write(d.join("x.md"), "y\n").unwrap();
+        let f = sr59_base(&d, "base").unwrap();
+        assert_eq!(f.len(), 1);
+        assert_eq!((f[0].sr, f[0].line, f[0].level), ("SR-59", 1, Level::Red));
+        assert!(f[0].msg.contains("`x.md` changed"), "{}", f[0].msg);
+        assert!(f[0]
+            .fix
+            .as_deref()
+            .unwrap_or("")
+            .contains("characterization test"));
     }
 }
