@@ -23,7 +23,7 @@ checks = ["acf/src/choice/who.rs#for_sr", "acf/src/choice/who.rs#for_path", "acf
 checks = ["acf/src/assurance_case/proof1.rs#sr6"]
 
 [SR-7]
-checks = ["acf/src/trace/mod.rs#sr7", "acf/src/trace/mod.rs#mod_children", "acf/src/trace/mod.rs#map_at", "acf/src/trace/mod.rs#sr7_truy_theo_bang_dong_va_module", "acf/src/trace/mod.rs#doc_bang_theo_khoa"]
+checks = ["acf/src/trace/mod.rs#sr7", "acf/src/trace/mod.rs#mod_children", "acf/src/trace/mod.rs#map_at", "acf/src/trace/mod.rs#sr7_truy_theo_bang_dong_va_module", "acf/src/trace/mod.rs#doc_bang_theo_khoa", "acf/src/main.rs#tep_rieng_khong_can_truy"]
 
 [SR-8]
 checks = ["acf/src/trace/mod.rs#impact"]
