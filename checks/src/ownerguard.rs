@@ -64,6 +64,13 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
             changes.push(("SR-28", p.clone(), format!("{k} changed")));
         }
     }
+    // SR-46: quyết định cũ không bị xoá hay sửa đè.
+    for rel in crate::decision::DESIGN_FILES {
+        let p = in_dossier(cfg, rel);
+        for msg in crate::decision::sr46_changes(&p, &before(&p), &after(&p)) {
+            changes.push(("SR-46", p.clone(), msg));
+        }
+    }
     // C-88: bật hay bỏ một gói phương pháp là lựa chọn của chủ dự án.
     let toml_before = crate::config::parse(&before("acf.toml")).unwrap_or_default();
     // C-93: mở khoá kho, hay đổi hạn mở, là lựa chọn của chủ dự án.
@@ -122,6 +129,7 @@ mod tests {
     use crate::testutil::{git as g, repo, write};
 
     const CH: &str = "| ID | Choice | `actionOption` | Tradeoffs | `Recommendation` | `agent` | `endTime` |\n|---|---|---|---|---|---|---|\n| C-1 | x | a; b | t | a | owner | 13/12/2026 |\n";
+    const DD: &str = "| ID | Decision | Status |\n|---|---|---|\n| D-1 | dùng A | accepted |\n";
     const SD: &str = "| ID | Subdomain | Type (core, supporting, generic) |\n|---|---|---|\n| SD-1 | a | core |\n";
 
     fn cfg() -> Config {
@@ -141,6 +149,7 @@ mod tests {
             ("docs/choices.md", CH),
             ("docs/problem-space/requirements.md", "r\n"),
             ("docs/problem-space/domain-knowledge.md", SD),
+            ("docs/solution-space/design.md", DD),
         ]);
         g(&d, &["checkout", "-q", "-b", "pr"]);
         write(&d, files);
@@ -148,6 +157,23 @@ mod tests {
         g(&d, &["add", "-A"]);
         g(&d, &["commit", "-q", "-m", msg]);
         run(&d, &cfg(), "base").unwrap()
+    }
+
+    #[test]
+    fn sr46_quyet_dinh_cu() {
+        let new = DD.replace("dùng A", "dùng B");
+        let f = pr(&[("docs/solution-space/design.md", &new)], "đổi");
+        assert_eq!(f.len(), 1);
+        assert_eq!(
+            (f[0].sr, f[0].file.clone()),
+            ("SR-46", PathBuf::from("docs/solution-space/design.md"))
+        );
+        assert!(f[0].msg.starts_with("D-1: Decision was rewritten"));
+        assert!(pr(
+            &[("docs/solution-space/design.md", &new)],
+            "đổi\n\nChoice: C-1"
+        )
+        .is_empty());
     }
 
     #[test]

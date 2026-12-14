@@ -129,7 +129,7 @@ checks = ["checks/src/decision.rs#sr44", "checks/src/decision.rs#dem_phuong_an",
 checks = []
 
 [SR-46]
-checks = []
+checks = ["checks/src/decision.rs#sr46_changes", "checks/src/decision.rs#sr46_giu_quyet_dinh_cu", "checks/src/sr4.rs#sr46_tren_repo", "checks/src/ownerguard.rs#sr46_quyet_dinh_cu"]
 
 [SR-47]
 checks = []

@@ -184,6 +184,57 @@ fn row_errors(
     out
 }
 
+/// SR-46: mục của một dòng D-n mà bản sau không được bỏ hay đổi: dòng còn, ô Decision, và ô
+/// Status khi nó đã là `superseded by D-m`. Khoá là mã D-n.
+fn kept_items(path: &str, text: &str) -> BTreeMap<String, (String, Option<String>)> {
+    let mut out = BTreeMap::new();
+    for t in crate::table::parse(Path::new(path), text) {
+        if !is_decision_table(&t) {
+            continue;
+        }
+        for r in &t.rows {
+            let id = t.cell(r, "ID").trim();
+            if is_decision_id(id) {
+                let status = t.cell(r, "Status").trim();
+                let sup = status
+                    .starts_with("superseded by")
+                    .then(|| status.to_string());
+                out.insert(
+                    id.to_string(),
+                    (t.cell(r, "Decision").trim().to_string(), sup),
+                );
+            }
+        }
+    }
+    out
+}
+
+/// SR-46: các thay đổi bị cấm giữa bản ở merge-base (`before`) và bản đang xét (`after`) của
+/// một tệp Design. Gọi nơi có `--base`; đỏ khi không commit nào có `Choice: C-n`.
+pub fn sr46_changes(path: &str, before: &str, after: &str) -> Vec<String> {
+    let (a, b) = (kept_items(path, before), kept_items(path, after));
+    let mut out = Vec::new();
+    for (id, (dec, sup)) in &a {
+        match b.get(id) {
+            None => out.push(format!("{id} was removed (old decisions are kept, K-23)")),
+            Some((dec2, sup2)) => {
+                if dec != dec2 {
+                    out.push(format!(
+                        "{id}: Decision was rewritten; add a new D-m and mark {id} `superseded by D-m`"
+                    ));
+                }
+                if sup.is_some() && sup != sup2 {
+                    out.push(format!("{id}: Status `superseded by` was changed"));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Tệp Design mà SR-46 so, tính từ thư mục hồ sơ.
+pub const DESIGN_FILES: &[&str] = &["solution-space/design.md", "solution-space.md"];
+
 /// SR-44. `root` là thư mục mà đường dẫn trong ô Compliance tính từ.
 pub fn sr44(root: &Path, d: &Dossier) -> Vec<Finding> {
     let defined = d.defined();
@@ -504,6 +555,53 @@ mod tests {
             );
             assert_eq!(got.len(), 1, "{c}");
         }
+    }
+
+    const D2: &str = "| ID | Context | Options | Decision | Trace | Consequences | Compliance | Status |\n|---|---|---|---|---|---|---|---|\n| D-1 | c | a; b | dùng A | R-1 | x | SR-1 | superseded by D-2 |\n| D-2 | c | a; b | dùng B | R-1 | x | SR-1 | accepted |\n";
+    const P: &str = "solution-space/design.md";
+
+    #[test]
+    fn sr46_giu_quyet_dinh_cu() {
+        assert!(sr46_changes(P, D2, D2).is_empty());
+        // Sửa ô khác (viết bù) và thêm dòng mới thì được.
+        let more = format!(
+            "{}| D-3 | c | a; b | dùng C | R-1 | x | SR-1 | accepted |\n",
+            D2.replace("| c | a; b | dùng A", "| ctx mới | a; b; c | dùng A")
+        );
+        assert!(sr46_changes(P, D2, &more).is_empty());
+        // D-2 còn `accepted` nên đổi Status của nó được.
+        assert!(sr46_changes(
+            P,
+            D2,
+            &D2.replace(
+                "dùng B | R-1 | x | SR-1 | accepted",
+                "dùng B | R-1 | x | SR-1 | superseded by D-1"
+            )
+        )
+        .is_empty());
+        assert_eq!(
+            sr46_changes(P, D2, &D2.replace("dùng A", "dùng Z")),
+            vec!["D-1: Decision was rewritten; add a new D-m and mark D-1 `superseded by D-m`"]
+        );
+        assert_eq!(
+            sr46_changes(P, D2, &D2.replace("superseded by D-2", "accepted")),
+            vec!["D-1: Status `superseded by` was changed"]
+        );
+        let gone = D2.replace(
+            "| D-2 | c | a; b | dùng B | R-1 | x | SR-1 | accepted |\n",
+            "",
+        );
+        assert_eq!(
+            sr46_changes(P, D2, &gone),
+            vec!["D-2 was removed (old decisions are kept, K-23)"]
+        );
+        // Không phải tệp Design thì không so; bản trước rỗng (tệp mới) thì không có gì để giữ.
+        assert!(sr46_changes("solution-space/specification.md", D2, "").is_empty());
+        assert!(sr46_changes(P, "", D2).is_empty());
+        assert_eq!(
+            DESIGN_FILES,
+            ["solution-space/design.md", "solution-space.md"]
+        );
     }
 
     #[test]

@@ -252,6 +252,24 @@ pub fn sr4(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
             });
         }
     }
+    // SR-46: quyết định cũ không bị xoá hay sửa đè.
+    for p in crate::decision::DESIGN_FILES
+        .iter()
+        .filter(|_| cited.is_empty())
+    {
+        let before = git(root, &["show", &format!("{mb}:{p}")]).unwrap_or_default();
+        let after = std::fs::read_to_string(root.join(p)).unwrap_or_default();
+        for msg in crate::decision::sr46_changes(p, &before, &after) {
+            out.push(Finding {
+                sr: "SR-46",
+                file: PathBuf::from(p),
+                line: 1,
+                level: Level::Red,
+                msg: format!("{msg}; or add a commit with a `Choice: C-n` line"),
+                fix: None,
+            });
+        }
+    }
     if cited.is_empty() {
         let before = git(root, &["show", &format!("{mb}:{SPEC}")]).unwrap_or_default();
         let after = std::fs::read_to_string(root.join(SPEC)).unwrap_or_default();
@@ -307,6 +325,27 @@ mod tests {
         crate::testutil::git(&d, &["add", "-A"]);
         crate::testutil::git(&d, &["commit", "-q", "-m", &format!("đổi\n\n{trailer}")]);
         sr4(&d, "base").unwrap()
+    }
+
+    #[test]
+    fn sr46_tren_repo() {
+        let dd = "| ID | Decision | Status |\n|---|---|---|\n| D-1 | dùng A | accepted |\n";
+        let run = |trailer: &str, new: &str| {
+            let d = crate::testutil::repo(&[("choices.md", CH), ("solution-space/design.md", dd)]);
+            crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+            crate::testutil::write(&d, &[("solution-space/design.md", new), ("a.txt", "a")]);
+            crate::testutil::git(&d, &["add", "-A"]);
+            crate::testutil::git(&d, &["commit", "-q", "-m", &format!("đổi\n\n{trailer}")]);
+            sr4(&d, "base").unwrap()
+        };
+        let f = run("", &dd.replace("dùng A", "dùng B"));
+        assert_eq!(f.len(), 1);
+        assert_eq!((f[0].sr, f[0].level), ("SR-46", Level::Red));
+        assert!(f[0]
+            .msg
+            .ends_with("; or add a commit with a `Choice: C-n` line"));
+        assert!(run("Choice: C-1", &dd.replace("dùng A", "dùng B")).is_empty());
+        assert!(run("", dd).is_empty());
     }
 
     #[test]
