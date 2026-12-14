@@ -48,7 +48,7 @@ fn phat_hanh_ba_nen_tang() {
     for part in [
         "test \"v$v\" = \"$GITHUB_REF_NAME\"",
         "test \"$got\" = \"acf $v\"",
-        "env -i ./",
+        "env -i out/",
         "statically linked",
         "needs: build",
         "needs: verify",
