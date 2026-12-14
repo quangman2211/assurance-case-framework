@@ -209,6 +209,83 @@ pub fn sr59_base(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
     Ok(out)
 }
 
+/// Cụm của một tệp: thư mục tới hai cấp (`a/b/c.rs` → `a/b`, `a/x.rs` → `a`, `x.rs` → `.`).
+fn cluster(file: &str) -> String {
+    let parts: Vec<&str> = file.split('/').collect();
+    match parts.len() {
+        1 => ".".into(),
+        2 => parts[0].into(),
+        _ => format!("{}/{}", parts[0], parts[1]),
+    }
+}
+
+/// `acf debt plan` (SR-60): các cụm còn tệp chưa áp, xếp theo churn giảm dần (số commit trong
+/// `log` chạm ít nhất một tệp của cụm), bằng nhau thì theo số tệp chưa áp rồi theo tên. `log`
+/// là đầu ra của `git log --format=format:@ --name-only`.
+pub fn plan(text: &str, log: &str) -> Vec<String> {
+    let mut files: BTreeMap<String, usize> = BTreeMap::new();
+    let mut of: BTreeMap<String, String> = BTreeMap::new();
+    for (_, k) in entries(text) {
+        let mut p = k.split('\t');
+        if p.next() == Some(UNADOPTED) {
+            if let Some(f) = p.next() {
+                let c = cluster(f);
+                *files.entry(c.clone()).or_default() += 1;
+                of.insert(f.to_string(), c);
+            }
+        }
+    }
+    let mut churn: BTreeMap<&str, usize> = BTreeMap::new();
+    for commit in log.split('@').skip(1) {
+        let hit: std::collections::BTreeSet<&str> = commit
+            .lines()
+            .filter_map(|l| of.get(l.trim()).map(String::as_str))
+            .collect();
+        for c in hit {
+            *churn.entry(c).or_default() += 1;
+        }
+    }
+    let mut rows: Vec<(usize, usize, &String)> = files
+        .iter()
+        .map(|(c, n)| (churn.get(c.as_str()).copied().unwrap_or(0), *n, c))
+        .collect();
+    rows.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)).then(a.2.cmp(b.2)));
+    rows.iter()
+        .map(|(ch, n, c)| format!("{c}\t{n} files not yet adopted\tchurn {ch}"))
+        .collect()
+}
+
+/// `plan` trên danh sách nợ và lịch sử git của `root`. Trả (lời in, mã thoát).
+pub fn plan_at(root: &Path) -> (String, u8) {
+    let Ok(text) = std::fs::read_to_string(root.join(FILE)) else {
+        return (
+            format!("acf debt plan: no {FILE} here; run `acf debt record` first\n"),
+            1,
+        );
+    };
+    let log = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["log", "--format=format:@", "--name-only"])
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+        .unwrap_or_default();
+    let rows = plan(&text, &log);
+    if rows.is_empty() {
+        return ("every file is adopted\n".into(), 0);
+    }
+    let mut s = String::new();
+    for r in &rows {
+        s += r;
+        s.push('\n');
+    }
+    s += &format!(
+        "{} clusters; adopt them in this order, one slice each (C-147)\n",
+        rows.len()
+    );
+    (s, 0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -333,5 +410,32 @@ mod tests {
             .as_deref()
             .unwrap_or("")
             .contains("characterization test"));
+    }
+
+    #[test]
+    fn sr60_xep_cum_theo_churn() {
+        assert_eq!(cluster("x.rs"), ".");
+        assert_eq!(cluster("a/x.rs"), "a");
+        assert_eq!(cluster("a/b/c/x.rs"), "a/b");
+        let t = "SR-7\tsrc/a/x.ts\tu\nSR-7\tsrc/a/y.ts\tu\nSR-7\tsrc/b/z.ts\tu\nSR-7\tREADME.md\tu\nSR-7\tdocs/q.md\tu\nSR-13\tsrc/c/w.ts\tl\n";
+        let log = "@\n\nsrc/b/z.ts\nsrc/a/x.ts\n@\n\nsrc/b/z.ts\n@\n\nsrc/a/x.ts\nsrc/a/y.ts\nsrc/c/w.ts\n@\n\nsrc/b/z.ts\n";
+        assert_eq!(
+            plan(t, log),
+            [
+                "src/b\t1 files not yet adopted\tchurn 3",
+                "src/a\t2 files not yet adopted\tchurn 2",
+                ".\t1 files not yet adopted\tchurn 0",
+                "docs\t1 files not yet adopted\tchurn 0",
+            ]
+        );
+        assert!(plan("SR-13\ta\tl\n", log).is_empty());
+        let d = testutil::repo(&[("s/a/x.rs", "x\n"), ("y.rs", "y\n")]);
+        assert_eq!(plan_at(&d).1, 1);
+        std::fs::write(d.join(FILE), "SR-7\ts/a/x.rs\tu\n").unwrap();
+        let (out, code) = plan_at(&d);
+        assert_eq!(code, 0);
+        assert_eq!(out, "s/a\t1 files not yet adopted\tchurn 1\n1 clusters; adopt them in this order, one slice each (C-147)\n");
+        std::fs::write(d.join(FILE), "SR-13\ty.rs\tl\n").unwrap();
+        assert_eq!(plan_at(&d), ("every file is adopted\n".to_string(), 0));
     }
 }

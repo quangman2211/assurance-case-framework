@@ -117,7 +117,7 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
             }
             Err(_) => Err((format!("cannot read {file}\n"), 2)),
         },
-        ["debt", "record"] => debt_record(root, cfg),
+        ["debt", sub @ ("record" | "plan")] => debt(root, cfg, sub),
         ["mutants", "files"] => Ok((
             lines(&crate::fitness_function::mutants::files(&sr_map(root, cfg))),
             0,
@@ -127,8 +127,12 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
     Some(r.unwrap_or_else(|e| e))
 }
 
-/// `acf debt record` (SR-59): chạy `acf check` rồi ghi danh sách nợ lần đầu.
-fn debt_record(root: &Path, cfg: &Config) -> Result<(String, u8), (String, u8)> {
+/// `acf debt record` (SR-59): chạy `acf check` rồi ghi danh sách nợ lần đầu;
+/// `acf debt plan` (SR-60): thứ tự các cụm chưa áp.
+fn debt(root: &Path, cfg: &Config, sub: &str) -> Result<(String, u8), (String, u8)> {
+    if sub == "plan" {
+        return Ok(crate::assurance_case::debt::plan_at(root));
+    }
     crate::check(root, cfg, None)
         .map(|(f, _)| crate::assurance_case::debt::write_record(root, &f))
         .map_err(|e| (format!("acf debt record: {e}\n"), 2))
@@ -223,6 +227,8 @@ mod tests {
         assert!(d.join("acf-debt.txt").is_file());
         assert_eq!(call(&d, &c, &["debt", "record"]).unwrap().1, 1);
         assert_eq!(call(&d, &c, &["debt"]), None);
+        let (out, code) = call(&d, &c, &["debt", "plan"]).unwrap();
+        assert_eq!(code, 0, "{out}");
         let bad = crate::config::parse("dossier = \"nowhere\"").unwrap();
         let (out, code) = call(&d, &bad, &["debt", "record"]).unwrap();
         assert_eq!(code, 2);
