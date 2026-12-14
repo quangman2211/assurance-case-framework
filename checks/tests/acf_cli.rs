@@ -35,7 +35,7 @@ fn init_roi_check_roi_init_lai() {
     let d = tmp("i");
     let (code, out, _) = acf(&["init"], &d);
     assert_eq!(code, 0);
-    assert_eq!(out.lines().count(), 6, "{out}");
+    assert_eq!(out.lines().count(), 7, "{out}");
     let (code, out, _) = acf(&["check"], &d);
     // Mẫu rỗng (crate chép riêng) thì hồ sơ vẫn đọc được; có mẫu thì phải xanh.
     assert_eq!(code, 0, "{out}");
@@ -45,10 +45,7 @@ fn init_roi_check_roi_init_lai() {
     );
     let (code, _, err) = acf(&["init"], &d);
     assert_eq!(code, 1);
-    assert!(
-        err.contains("choices.md, problem-space, solution-space"),
-        "{err}"
-    );
+    assert!(err.contains("assurance-case, acf.toml"), "{err}");
 }
 
 #[test]
@@ -125,21 +122,22 @@ fn method_in_buoc() {
 fn init_method_va_method_add() {
     let d = tmp("im");
     assert_eq!(acf(&["init", "--method", "zzz"], &d).0, 2);
-    assert!(!d.join("choices.md").exists());
+    assert!(!d.join("assurance-case").exists());
     assert_eq!(
         acf(&["init", "--foo", "ddd"], &d).0,
         2,
         "only --method takes a pack"
     );
-    assert!(!d.join("choices.md").exists());
+    assert!(!d.join("assurance-case").exists());
     let (code, out, _) = acf(&["init", "--method", "ddd"], &d);
     assert_eq!(code, 0, "{out}");
     assert!(out.ends_with("created acf.toml\n"), "{out}");
     assert_eq!(
         std::fs::read_to_string(d.join("acf.toml")).unwrap(),
-        "methods = [\"ddd\"]\n"
+        "dossier = \"assurance-case\"\nrequire_trace = true\nmethods = [\"ddd\"]\n"
     );
-    let dk = std::fs::read_to_string(d.join("problem-space/domain-knowledge.md")).unwrap();
+    let dk = std::fs::read_to_string(d.join("assurance-case/problem-space/domain-knowledge.md"))
+        .unwrap();
     if dk.contains("Subdomains") {
         assert!(
             dk.contains("| Subdomain | Actor | Use case | Entity |"),

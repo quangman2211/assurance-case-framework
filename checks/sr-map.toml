@@ -141,7 +141,7 @@ checks = ["checks/src/statements.rs#sr48", "checks/src/statements.rs#sr48_so_loi
 checks = ["checks/src/statements.rs#sr49", "checks/src/statements.rs#sr49_cot_statement", "checks/src/statements.rs#so_nhanh_dich"]
 
 [SR-50]
-checks = []
+checks = ["checks/src/scaffold.rs#init", "checks/src/scaffold.rs#init_ghi_du_tep_va_khong_ghi_de", "checks/src/bin/acf.rs#run_init", "checks/tests/acf_cli.rs#init_roi_check_roi_init_lai", "checks/tests/acf_cli.rs#init_method_va_method_add"]
 
 [SR-51]
 checks = []

@@ -1,9 +1,23 @@
-//! `acf init` (SR-26, R-7): sinh hồ sơ thư mục từ mẫu nhúng, theo README mục Project layout.
+//! `acf init` (SR-26, SR-50, R-7): sinh hồ sơ thư mục từ mẫu nhúng vào `assurance-case/`, theo
+//! README mục Project layout, và ghi `acf.toml`.
 
 use std::path::Path;
 
-/// Các tên `acf init` tạo ở gốc; đã có một tên thì không ghi gì.
-pub const ROOT_NAMES: [&str; 3] = ["choices.md", "problem-space", "solution-space"];
+/// Thư mục hồ sơ `acf init` sinh (C-107, C-108).
+pub const DOSSIER: &str = "assurance-case";
+
+/// Các tên ở gốc: đã có một tên thì `acf init` không ghi gì (SR-50). Ba tên sau là bố cục cũ, hồ
+/// sơ nằm thẳng ở gốc.
+pub const ROOT_NAMES: [&str; 5] = [
+    DOSSIER,
+    "acf.toml",
+    "choices.md",
+    "problem-space",
+    "solution-space",
+];
+
+/// `acf.toml` `acf init` ghi (SR-50): hồ sơ ở `assurance-case/`, SR-7 bật (C-125).
+pub const TOML: &str = "dossier = \"assurance-case\"\nrequire_trace = true\n";
 
 /// Các mục của mẫu problem space thuộc `requirements.md` (phần chủ dự án đổi).
 const OWNER_SECTIONS: [u32; 6] = [1, 2, 3, 6, 8, 9];
@@ -117,12 +131,14 @@ pub fn files(problem: &str, solution: &str) -> Vec<(&'static str, String)> {
     ]
 }
 
-/// Ghi hồ sơ vào `root`. Đã có tên nào trong `ROOT_NAMES` thì không ghi gì, trả các tên đó.
+/// Ghi hồ sơ vào `root/assurance-case/` và `toml` vào `root/acf.toml`. Đã có tên nào trong
+/// `ROOT_NAMES` thì không ghi gì, trả các tên đó.
 pub fn init(
     root: &Path,
     problem: &str,
     solution: &str,
-) -> Result<Vec<&'static str>, Vec<&'static str>> {
+    toml: &str,
+) -> Result<Vec<String>, Vec<&'static str>> {
     let existing: Vec<_> = ROOT_NAMES
         .into_iter()
         .filter(|n| root.join(n).exists())
@@ -132,13 +148,15 @@ pub fn init(
     }
     let mut written = Vec::new();
     for (path, text) in files(problem, solution) {
-        let f = root.join(path);
+        let f = root.join(DOSSIER).join(path);
         if let Some(dir) = f.parent() {
             std::fs::create_dir_all(dir).map_err(|_| vec![path])?;
         }
         std::fs::write(&f, text).map_err(|_| vec![path])?;
-        written.push(path);
+        written.push(format!("{DOSSIER}/{path}"));
     }
+    std::fs::write(root.join("acf.toml"), toml).map_err(|_| vec!["acf.toml"])?;
+    written.push("acf.toml".to_string());
     Ok(written)
 }
 
@@ -193,9 +211,18 @@ mod tests {
             &d,
             "# P\n## 6. Requirements\n| ID | R |\n|---|---|\n| R-1 | |\n",
             "# S\n# Design\nd\n",
+            TOML,
         )
         .unwrap();
-        assert_eq!(w.len(), 6);
+        assert_eq!(w.len(), 7);
+        assert_eq!(w[0], "assurance-case/choices.md");
+        assert_eq!(w[6], "acf.toml");
+        assert_eq!(
+            std::fs::read_to_string(d.join("acf.toml")).unwrap(),
+            "dossier = \"assurance-case\"\nrequire_trace = true\n"
+        );
+        let d0 = d.clone();
+        let d = d.join(DOSSIER);
         let st =
             std::fs::read_to_string(d.join("problem-space/stakeholder-statements.md")).unwrap();
         assert!(st.contains("| ID | Date | Attributed to | Type | Text | Parent item |"));
@@ -210,20 +237,27 @@ mod tests {
             .contains(
                 "`Recommendation` | `agent` | `endTime` | Statement | Context | Compliance |"
             ));
-        // Lần hai: không ghi gì, báo đủ ba tên.
+        // Lần hai: không ghi gì, báo các tên đã có.
         std::fs::write(d.join("choices.md"), "của anh").unwrap();
-        assert_eq!(init(&d, "x", "y"), Err(ROOT_NAMES.to_vec()));
+        assert_eq!(init(&d0, "x", "y", TOML), Err(vec![DOSSIER, "acf.toml"]));
         assert_eq!(
             std::fs::read_to_string(d.join("choices.md")).unwrap(),
             "của anh"
         );
+        // Hồ sơ cũ ở gốc, hay chỉ có acf.toml: cũng không ghi gì.
+        let old = crate::testutil::dir(&[("choices.md", "x"), ("acf.toml", "")]);
+        assert_eq!(
+            init(&old, "x", "y", TOML),
+            Err(vec!["acf.toml", "choices.md"])
+        );
+        assert!(!old.join(DOSSIER).exists());
     }
 
     #[test]
     fn thu_muc_rong_cung_tinh_la_da_co() {
         let d = crate::testutil::dir(&[]);
         std::fs::create_dir_all(d.join("solution-space")).unwrap();
-        assert_eq!(init(&d, "x", "y"), Err(vec!["solution-space"]));
+        assert_eq!(init(&d, "x", "y", TOML), Err(vec!["solution-space"]));
         assert!(!d.join("choices.md").exists());
     }
 }
