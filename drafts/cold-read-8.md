@@ -9,18 +9,18 @@ Một agent mới chỉ đọc các tệp trong `checks/cold-read-allow.txt` cù
 | 4, 5 | SR-53: "code mà `acf check` chạy" không định nghĩa được; luật nằm ở đâu; PC-1 có Old không phải đường dẫn | ②: SR-53 là test của repo, không phải luật của `acf check`; Old là danh sách đường dẫn, khớp tiền tố |
 | 6 | SR-52 lách được: xoá dòng `open`, đổi `Closes with`, đổi tên Old | ②: với `--base`, đổi hay bỏ dòng `open` cần `Choice: C-n`; thêm KL |
 | 7 | Lời tự nêu của chủ dự án nằm ở sổ lời, nhưng SR-4 và `Choice:` vẫn đòi dòng C | ④ (Unknowns) |
-| 8 | Chuyển C-12 sang sổ lời làm gãy Rationale (SR-6) và chuỗi truy SR-7 | ②: giữ mã C-n, ô Choice ghi `moved to ST-m`; SR-6, SR-7 được đi qua ST |
+| 8 | Chuyển C-12 sang sổ lời làm gãy Rationale (SR-6) và chuỗi truy SR-7 | ②: giữ mã C-n, ô Choice ghi `moved to ST-m`; SR-6, SR-7 được đi qua ST Không làm: C-123 cho dòng có ST `approval` được một phương án, nên không phải chuyển C-12 sang sổ lời. |
 | 9 | Hai lối thoát không có mốc (SR-45 "owner-stated", SR-49 "có từ trước") | ②: chỉ áp cho dòng đã có ở nhánh đích |
 | 10 | SR-51 chuyển gốc tin cậy sang `acf.toml` mà không khoá nó | ②: guard ghi cứng `acf.toml`, `.github/`, thư mục guard; thêm `/acf.toml` vào CODEOWNERS (PR khoá) |
 | 11 | SR-48 "tệp khoá" không có cơ chế; đưa vào `owner_files` thì thành vòng tròn với SR-49 | ②: theo mẫu SR-42, khoá bằng CODEOWNERS, không vào `owner_files` |
 | 12 | Sổ lời chỉ-thêm, không có đường gỡ lời lỡ chứa điều riêng | ④ (Unknowns) |
-| 13 | SR-46 chặn cả việc đã lên lịch (dời thư mục, viết bù D-n); chỉ giữ ô Decision; nhánh đích là gì | ②: so theo mã ở merge-base; giữ cả Status `superseded by`; đổi được khi có `Choice: C-n` |
-| 14 | Mức chặn và miễn của SR-44 tới 49, 52 không nói | ②: mỗi SR một câu về mức (RED, NOTE, MARK) và miễn |
+| 13 | SR-46 chặn cả việc đã lên lịch (dời thư mục, viết bù D-n); chỉ giữ ô Decision; nhánh đích là gì | ②: so theo mã ở merge-base; giữ cả Status `superseded by`; đổi được khi có `Choice: C-n` Đã sửa SR-46. |
+| 14 | Mức chặn và miễn của SR-44 tới 49, 52 không nói | ②: mỗi SR một câu về mức (RED, NOTE, MARK) và miễn Đã sửa: câu chung ở SR-44. |
 | 15 | SR-44 nhận bảng theo cột Decision mà lại đỏ khi thiếu cột Decision | ②: nhận bảng theo cột `ID` cùng một trong các cột đặc trưng, hoặc theo dòng `D-n` |
 | 16 | Hồ sơ cũ đỏ hàng loạt khi nâng bản; `acf init` chưa hứa sinh sổ lời, cột Statement, các bảng mới | ②: sửa SR-50, nói rõ cách xử lý khi thiếu tệp, bảng |
 | 17 | `acf init` luôn ghi `acf.toml`, nên SR-7 bật mặc định cho mọi dự án mới | ④ (Unknowns) |
 | 18 | SR-26, SR-34, README còn tả bố cục cũ; `init` lần hai trên bố cục cũ sinh hồ sơ rỗng thứ hai | ②: sửa SR-26, SR-34, SR-50 |
-| 19 | SR-47: thêm dòng vào bảng Bounded contexts (không khoá) là hợp thức hoá `utils/` | ②: với `--base`, đổi bảng cần `Choice: C-n` |
+| 19 | SR-47: thêm dòng vào bảng Bounded contexts (không khoá) là hợp thức hoá `utils/` | ②: với `--base`, đổi bảng cần `Choice: C-n` Đã sửa SR-47. |
 | 20 | Cột Requirements của SL-2d thiếu R-2, R-7 mà SR-50, SR-51 truy về | ④ (Unknowns) |
 | 21 | Chữ của R-3, R-4 không chứa điều SR-44, 46, 52, 53 giữ | ④ (Unknowns) |
 | 22 | Tên cột, giá trị, tên bảng mới chưa có dòng C; "statement" mang hai nghĩa | ④ (Unknowns) |
