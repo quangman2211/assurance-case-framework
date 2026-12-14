@@ -3,6 +3,7 @@
 //! bằng test mới, hoặc có trong `checks/mutants.toml` kèm lý do. Lời xác nhận của phiên khác
 //! chỉ báo (C-36).
 
+use crate::proof1::{Finding, Level};
 use crate::trace::parse_map;
 use std::collections::BTreeSet;
 
@@ -74,9 +75,49 @@ pub fn unexplained(missed: &str, mutants_toml: &str) -> Vec<String> {
         .collect()
 }
 
+/// SR-11 trong `acf check --mutants <tệp>` (C-138): mỗi mutant sống chưa giải thích là một
+/// điều đỏ, chỉ về dòng của nó trong danh sách.
+pub fn sr11(path: &str, missed: &str, explained: &str) -> Vec<Finding> {
+    let bad = unexplained(missed, explained);
+    missed
+        .lines()
+        .enumerate()
+        .filter(|(_, l)| bad.iter().any(|b| b == l.trim()))
+        .map(|(i, l)| Finding {
+            sr: "SR-11",
+            file: path.into(),
+            line: i + 1,
+            level: Level::Red,
+            msg: format!("surviving mutant not explained: {}", l.trim()),
+            fix: Some(
+                "add a test that kills it, or explain it in the `mutants_explained` file".into(),
+            ),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sr11_chi_ve_dong() {
+        let ex = "[[equivalent]]\nmutant = \"b\"\nreason = \"r\"\n";
+        let f = sr11("m.txt", "a\nb\n\nc\n", ex);
+        let got: Vec<_> = f
+            .iter()
+            .map(|x| (x.line, x.msg.as_str(), x.level))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                (1, "surviving mutant not explained: a", Level::Red),
+                (4, "surviving mutant not explained: c", Level::Red)
+            ]
+        );
+        assert_eq!(f[0].file, std::path::PathBuf::from("m.txt"));
+        assert!(sr11("m.txt", "", ex).is_empty());
+    }
 
     #[test]
     fn doi_so_tep() {

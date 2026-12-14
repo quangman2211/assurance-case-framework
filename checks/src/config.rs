@@ -23,6 +23,10 @@ pub struct Config {
     pub partitioning_lists: BTreeMap<String, Vec<String>>,
     /// SR-7 bật hay tắt (C-125, C-126); thiếu khoá là tắt.
     pub require_trace: bool,
+    /// SR-11 (C-138): tệp giải thích mutant tương đương.
+    pub mutants_explained: Option<String>,
+    /// SR-15 (C-139): danh sách tệp phiên cold read được đọc.
+    pub cold_read_allow: Option<String>,
 }
 
 impl Default for Config {
@@ -41,6 +45,8 @@ impl Default for Config {
             partitioning_levels: BTreeMap::new(),
             partitioning_lists: BTreeMap::new(),
             require_trace: false,
+            mutants_explained: None,
+            cold_read_allow: None,
         }
     }
 }
@@ -126,6 +132,8 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
             "dossier" => c.dossier = string(v).ok_or_else(bad)?,
             "sr_map" => c.sr_map = Some(string(v).ok_or_else(bad)?),
             "public_names" => c.public_names = Some(string(v).ok_or_else(bad)?),
+            "mutants_explained" => c.mutants_explained = Some(string(v).ok_or_else(bad)?),
+            "cold_read_allow" => c.cold_read_allow = Some(string(v).ok_or_else(bad)?),
             "owner_files" => c.owner_files = array(v).ok_or_else(bad)?,
             "methods" => {
                 c.methods = array(v).ok_or_else(bad)?;
@@ -179,7 +187,7 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
                 return Err((
                     n,
                     format!(
-                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, methods, references, reference_command, references_unlocked_until, partitioning_roots, partitioning_level_<n>, partitioning_technical, partitioning_element, partitioning_container, require_trace)"
+                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, methods, references, reference_command, references_unlocked_until, partitioning_roots, partitioning_level_<n>, partitioning_technical, partitioning_element, partitioning_container, require_trace, mutants_explained, cold_read_allow)"
                     ),
                 ))
             }
@@ -263,6 +271,8 @@ mod tests {
                 partitioning_levels: BTreeMap::new(),
                 partitioning_lists: BTreeMap::new(),
                 require_trace: false,
+                mutants_explained: None,
+                cold_read_allow: None,
             }
         );
         let e = parse("").unwrap();
@@ -296,7 +306,13 @@ mod tests {
             .unwrap_err()
             .1
             .contains("wrong form"));
-        assert!(parse("bad = 1").unwrap_err().1.ends_with("require_trace)"));
+        assert!(parse("bad = 1")
+            .unwrap_err()
+            .1
+            .ends_with("mutants_explained, cold_read_allow)"));
+        let c = parse("mutants_explained = \"m.toml\"\ncold_read_allow = \"a.txt\"").unwrap();
+        assert_eq!(c.mutants_explained.as_deref(), Some("m.toml"));
+        assert_eq!(c.cold_read_allow.as_deref(), Some("a.txt"));
     }
 
     #[test]

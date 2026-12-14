@@ -35,7 +35,7 @@ checks = ["checks/src/proof1.rs#sr9"]
 checks = ["checks/src/proof1.rs#sr10"]
 
 [SR-11]
-checks = ["checks/src/mutants.rs#unexplained", ".github/workflows/checks.yml", "checks/src/mutants.rs#files"]
+checks = ["checks/src/mutants.rs#unexplained", ".github/workflows/checks.yml", "checks/src/mutants.rs#files", "checks/src/mutants.rs#sr11"]
 
 [SR-12]
 checks = ["checks/src/trace.rs#sr12"]
@@ -47,7 +47,7 @@ checks = [".github/workflows/checks.yml", "checks/src/links.rs#sr13_links", "che
 checks = ["checks/src/naming.rs#sr14", "checks/src/bin/acf.rs#check"]
 
 [SR-15]
-checks = ["checks/src/coldread.rs#breaches"]
+checks = ["checks/src/coldread.rs#breaches", "checks/src/coldread.rs#sr15"]
 
 [SR-16]
 checks = ["checks/src/sources.rs#sr16"]

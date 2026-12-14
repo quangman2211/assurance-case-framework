@@ -1,12 +1,14 @@
 //! Lõi CLI của Assurance Case Framework (C-43). Adapter (GitHub Action, hook của agent)
 //! chỉ gọi tệp chạy này, nên mọi luật nằm ở một chỗ và chạy được khi không có agent (AC-3).
 
+#[allow(dead_code)] // sr11, sr15 chỉ `acf` dùng (C-138, C-139)
 mod coldread;
 mod corpus;
 mod decision;
 mod docread;
 mod json;
 mod links;
+#[allow(dead_code)] // sr11, sr15 chỉ `acf` dùng (C-138, C-139)
 mod mutants;
 mod naming;
 mod proof1;

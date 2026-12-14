@@ -195,6 +195,8 @@ Then, in your project:
 | `acf init` | Writes an empty dossier from the templates into `assurance-case/` (`choices.md`, `problem-space/`, `solution-space/`) and an `acf.toml` that points to it (SR-26, SR-50) |
 | `acf check` | Runs Proof 1 and the dossier rules; exit code 1 when something blocks (SR-27, SR-29) |
 | `acf check --base main` | Also checks that owner files changed only with a `Choice: C-n` line in some commit (SR-31) |
+| `acf check --mutants <file>` | Also reads the surviving mutants of one mutation testing run: each one not explained in the `mutants_explained` file is red (SR-11, C-138) |
+| `acf check --cold-read <log.jsonl>` | Also reads the log of a cold read session: each read outside the `cold_read_allow` list is reported, without blocking (SR-15, C-139) |
 | `acf guard install <owner account>` | Writes `.github/CODEOWNERS` and a CI workflow, and prints the branch protection command for the owner to run (SR-30) |
 | `acf rights show <SR-n\|path>` | Says who decides: whether the agent fixes it or asks the owner, and which protected item is touched (decision rights, SR-5) |
 | `acf trace show <R-n>` | Lists the dossier rows, checks and files that trace to a requirement (SR-5, SR-8) |
@@ -210,6 +212,8 @@ sr_map = "checks/sr-map.toml"
 public_names = "public-names.txt"
 owner_files = ["choices.md", "problem-space/requirements.md"]
 require_trace = true
+mutants_explained = "checks/mutants.toml"
+cold_read_allow = "checks/cold-read-allow.txt"
 ```
 
 `require_trace = true` turns on SR-7: every file must trace back to an R or a Goal. Without the key, SR-7 does not run.
