@@ -145,6 +145,19 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
     // C-88: bật hay bỏ một gói phương pháp là lựa chọn của chủ dự án.
     changes.extend(toml_changes(&toml_before, cfg));
     changes.extend(dossier_changes(cfg, &old, &after));
+    // SR-53 (C-141): luật mới không vào thứ đang bị thay, ở mọi dự án khai `sr_map`.
+    if let Some(m) = &cfg.sr_map {
+        let reps = crate::assurance_case::proof1::Dossier::load(&root.join(&cfg.dossier))
+            .map(|d| crate::assurance_case::decision::open_replacees(&d))
+            .unwrap_or_default();
+        for (_, t) in crate::trace::sr53_new(&before(m), &after(m), &reps) {
+            changes.push((
+                "SR-53",
+                m.clone(),
+                format!("new check `{t}` goes into something being replaced (an open Parallel changes row)"),
+            ));
+        }
+    }
     let cited = cited(&git(root, &["log", "--format=%B", &format!("{mb}..HEAD")])?);
     let choices_path = in_dossier(cfg, "choices.md");
     let f = |sr, file: &str, msg: String| Finding {
@@ -195,10 +208,6 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
             &old(crate::choice::sr4::SPEC),
             &after(&in_dossier(cfg, crate::choice::sr4::SPEC)),
         ));
-    }
-    // SR-53 (C-109 D) là luật riêng của repo có chính code `acf`.
-    if root.join(crate::trace::ACF_RS).is_file() {
-        out.extend(crate::choice::sr4::sr53_base(root, &mb));
     }
     Ok(out)
 }
@@ -305,23 +314,25 @@ mod tests {
         );
         g(&d, &["commit", "-q", "-am", "đổi"]);
         let srs = |f: Vec<Finding>| f.iter().map(|x| (x.sr, x.level)).collect::<Vec<_>>();
-        let f = srs(run(&d, &Config::default(), "base").unwrap());
+        let cfg = Config {
+            sr_map: Some("acf/sr-map.toml".into()),
+            ..Config::default()
+        };
+        // SR-53 (C-141) xét mọi dự án có `sr_map`, không cần code `acf`.
         assert_eq!(
-            f,
-            vec![("SR-21", Level::Mark)],
-            "chưa có code acf thì không xét SR-53"
+            srs(run(&d, &cfg, "base").unwrap()),
+            vec![("SR-53", Level::Red), ("SR-21", Level::Mark)]
         );
-        write(&d, &[(crate::trace::ACF_RS, "")]);
-        g(&d, &["add", "-A"]);
-        g(&d, &["commit", "-q", "-m", "acf"]);
-        let f = srs(run(&d, &Config::default(), "base").unwrap());
-        assert_eq!(f, vec![("SR-21", Level::Mark), ("SR-53", Level::Red)]);
+        assert_eq!(
+            srs(run(&d, &Config::default(), "base").unwrap()),
+            vec![("SR-21", Level::Mark)],
+            "không khai `sr_map` thì không xét SR-53"
+        );
         g(
             &d,
             &["commit", "-q", "--allow-empty", "-m", "c\n\nChoice: C-1"],
         );
-        let f = srs(run(&d, &Config::default(), "base").unwrap());
-        assert_eq!(f, vec![("SR-53", Level::Red)]);
+        assert!(srs(run(&d, &cfg, "base").unwrap()).is_empty());
     }
 
     #[test]

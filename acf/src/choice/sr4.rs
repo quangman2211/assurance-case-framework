@@ -132,31 +132,6 @@ pub fn decisions_changed(path: &str, before: &str, after: &str) -> Vec<String> {
         .collect()
 }
 
-/// SR-53 với `--base`: check mới không vào chương trình đang bị thay.
-pub fn sr53_base(root: &Path, mb: &str) -> Vec<Finding> {
-    let mut out = Vec::new();
-    // SR-53: check mới không được vào chương trình đang bị thay.
-    if let Ok(d) = crate::assurance_case::proof1::Dossier::load(root) {
-        let map = "acf/sr-map.toml";
-        let before = git(root, &["show", &format!("{mb}:{map}")]).unwrap_or_default();
-        let now =
-            crate::trace::parse_map(&std::fs::read_to_string(root.join(map)).unwrap_or_default());
-        let acf = crate::trace::acf_files_at(root);
-        let reps = crate::assurance_case::decision::open_replacees(&d);
-        for (line, t) in crate::trace::sr53_new(&before, &now, &acf, &reps) {
-            out.push(Finding {
-                sr: "SR-53",
-                file: PathBuf::from(map),
-                line,
-                level: Level::Red,
-                msg: format!("new check `{t}` goes into a program being replaced (an open Parallel changes row)"),
-                fix: None,
-            });
-        }
-    }
-    out
-}
-
 /// SR-21 với `--base`: dòng SR của Specification `spec` đổi từ merge-base `mb` mà không trỏ
 /// về lựa chọn C nào thì chỉ báo. Gọi khi không commit nào có dòng `Choice: C-n`.
 pub fn sr21_base(spec: &str, before: &str, after: &str) -> Vec<Finding> {
