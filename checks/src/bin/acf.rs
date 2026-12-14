@@ -178,10 +178,11 @@ fn check(
         .and_then(|p| std::fs::read_to_string(root.join(p)).ok())
         .map(|t| t.lines().map(|l| l.trim().to_string()).collect())
         .unwrap_or_default();
-    // SR-47 xét thư mục có tệp git theo dõi; ngoài repo git thì dùng các tệp đã duyệt.
-    let names: Vec<String> = trace::load_files(root)
-        .map(|v| v.into_iter().map(|(p, _)| p).collect())
-        .unwrap_or_else(|_| files.iter().map(|(p, _)| p.clone()).collect());
+    // SR-47 và SR-7 xét tệp git theo dõi (tệp rác chưa theo dõi, hay `.git` dạng tệp của
+    // worktree, không phải tài liệu của dự án); ngoài repo git thì dùng các tệp đã duyệt.
+    let mut tracked = trace::load_files(root).unwrap_or_else(|_| files.clone());
+    tracked.retain(|(p, _)| !p.starts_with(&format!("{refdir}/")));
+    let names: Vec<String> = tracked.iter().map(|(p, _)| p.clone()).collect();
     all.extend(partitioning::sr47(cfg, &d, &names, &public));
     // SR-7 bật bằng `require_trace = true` (C-125) và cần có chỗ để truy về: hồ sơ chưa có R
     // hay Goal thì chưa xét (SR-27, SR-29).
@@ -196,7 +197,7 @@ fn check(
             .chain(cfg.sr_map.as_deref())
             .chain(cfg.public_names.as_deref())
             .collect();
-        let rest: Vec<_> = files
+        let rest: Vec<_> = tracked
             .iter()
             .filter(|(p, _)| !own.contains(&p.as_str()))
             .cloned()
@@ -997,6 +998,31 @@ mod tests {
             f.iter()
                 .any(|x| x.sr == "SR-7" && x.file == Path::new("choices.md")),
             "{f:?}"
+        );
+        // Trong repo git: chỉ xét tệp git theo dõi.
+        let d = testutil::repo(&[
+            ("acf.toml", "require_trace = true\n"),
+            ("choices.md", "x\n"),
+            (
+                "problem-space.md",
+                "| ID | Goal |\n|---|---|\n| G-1 | a |\n",
+            ),
+            ("solution-space.md", "x\n"),
+        ]);
+        testutil::write(&d, &[("junk.txt", "j\n")]);
+        let (f, _) = check(&d, &config::load(&d).unwrap(), None).unwrap();
+        let sr7: Vec<_> = f
+            .iter()
+            .filter(|x| x.sr == "SR-7")
+            .map(|x| &x.file)
+            .collect();
+        assert!(
+            sr7.contains(&&std::path::PathBuf::from("choices.md")),
+            "{sr7:?}"
+        );
+        assert!(
+            !sr7.contains(&&std::path::PathBuf::from("junk.txt")),
+            "{sr7:?}"
         );
     }
 }
