@@ -35,7 +35,7 @@ fn init_roi_check_roi_init_lai() {
     let d = tmp("i");
     let (code, out, _) = acf(&["init"], &d);
     assert_eq!(code, 0);
-    assert_eq!(out.lines().count(), 5, "{out}");
+    assert_eq!(out.lines().count(), 6, "{out}");
     let (code, out, _) = acf(&["check"], &d);
     // Mẫu rỗng (crate chép riêng) thì hồ sơ vẫn đọc được; có mẫu thì phải xanh.
     assert_eq!(code, 0, "{out}");

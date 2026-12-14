@@ -224,6 +224,7 @@ project/
   problem-space.md     one file until it must be split; when split, a folder:
     requirements.md      the part the owner changes (Ends, BP, R, Scope, Glossary, Assessments)
     domain-knowledge.md  the part the agent adds (K, PH, scenarios, Unknowns)
+    stakeholder-statements.md  what the owner and others said, word for word; rows only added
   solution-space.md    one file until it must be split; when split, a folder:
     specification.md
     design.md
