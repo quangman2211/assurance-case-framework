@@ -209,7 +209,7 @@ Then, in your project:
 | `acf slice show <SL-n>` | Prints one slice: its status, order and trace, then for each of its requirements the SRs that trace to it and whether each has a check (SR-57) |
 | `acf new <kind>` | Prints the next free code of a kind of row (`C`, `ST`, `K`, `KL`, `SR`, `D`, `SL`…), where the highest one sits, and an empty row with the columns of its table; writes no file (SR-58) |
 | `acf debt record` | For a project that already has code: writes every finding `acf check` reports today into `acf-debt.txt`. Listed findings no longer block a merge, new ones do, and lines may only be removed. Files that trace to no R are listed too, as the part not yet adopted: a pull request that changes one of them must trace it to an R first (SR-59) |
-| `acf debt plan` | Groups the files not yet adopted into clusters (folders, two levels deep) and orders them by how often git history changed them, so the busiest code is adopted first; each cluster becomes one slice (SR-60) |
+| `acf debt plan` | Groups the files not yet adopted into clusters (folders, two levels deep) and orders them by how often git history changed them plus how many other files of the same kind name them, so busy and widely used code is adopted first; each cluster becomes one slice (SR-60) |
 
 Optional `acf.toml` at the project root (SR-29):
 
