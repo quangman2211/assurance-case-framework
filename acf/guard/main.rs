@@ -1,14 +1,14 @@
-//! Check giữ R-2. Là một tệp chạy riêng, không dùng mã nào ngoài thư mục
+//! Check giữ R-2 (C-31, C-41, D-5). Là một tệp chạy riêng, không dùng mã nào ngoài thư mục
 //! này, để chỉ cần khoá thư mục này (cùng `acf/Cargo.toml`) là agent không sửa được nó
 //! mà không qua chủ dự án duyệt.
 //!
 //! - `guard check [gốc]`: fitness function của AC-1 và SR-17. Đỏ thì mã thoát 1.
 //! - `guard write <gốc> <đường dẫn>`: lõi của SR-3, cảnh báo khi agent sắp ghi vào tệp khoá.
-//!   Chỉ cảnh báo, luôn thoát 0.
+//!   Chỉ cảnh báo, luôn thoát 0 (C-29).
 //! - `guard sr-map <nhánh gốc> [gốc]`: `acf/sr-map.toml` chỉ được thêm, không được bỏ,
-//!   trừ khi có lựa chọn của chủ dự án.
+//!   trừ khi có lựa chọn của chủ dự án (C-55).
 //!
-//! Có `acf.toml` thì danh sách tệp phải khoá, bảng SR → check và hồ sơ đọc từ đó.
+//! Có `acf.toml` thì danh sách tệp phải khoá, bảng SR → check và hồ sơ đọc từ đó (SR-51).
 
 mod acftoml;
 mod codeowners;
@@ -33,7 +33,7 @@ const MUST_BE_LOCKED: &[&str] = &[
     ".claude/settings.json",
 ];
 
-/// Gốc tin cậy của guard: luôn phải khoá, kể cả khi có `acf.toml`, vì đổi một trong
+/// Gốc tin cậy của guard (SR-51): luôn phải khoá, kể cả khi có `acf.toml`, vì đổi một trong
 /// ba chỗ này là đổi chính danh sách hay chính check. Các tệp còn lại lấy từ `owner_files`.
 const TRUST_ROOTS: &[&str] = &[acftoml::FILE, ".github/", "acf/guard/"];
 
@@ -53,7 +53,7 @@ fn must_be_locked(cfg: Option<&acftoml::AcfToml>) -> Vec<String> {
     }
 }
 
-/// Cấu hình bảo vệ nhánh mà R-2 cần. Thiếu một dòng là có đường vượt cổng.
+/// Cấu hình bảo vệ nhánh mà R-2 cần (K-8, SR-2). Thiếu một dòng là có đường vượt cổng.
 const PROTECTION: &[(&str, &str)] = &[
     ("enforce_admins", "true"),
     ("require_code_owner_reviews", "true"),
@@ -62,7 +62,7 @@ const PROTECTION: &[(&str, &str)] = &[
     ("allow_deletions", "false"),
 ];
 
-/// Các job của `.github/workflows/checks.yml` phải là check bắt buộc. Thiếu một
+/// Các job của `.github/workflows/checks.yml` phải là check bắt buộc (SR-1). Thiếu một
 /// job ở đây thì job đó đỏ mà PR vẫn merge được.
 const REQUIRED_CHECKS: &[&str] = &["unit-tests", "guard", "proof1", "mutants"];
 
@@ -148,7 +148,7 @@ fn check(root: &Path) -> ExitCode {
     }
 }
 
-/// Mọi tệp chứa mục được bảo vệ đều do chủ dự án giữ, theo luật khớp cuối cùng.
+/// AC-1: mọi tệp chứa mục được bảo vệ đều do chủ dự án giữ, theo luật khớp cuối cùng.
 /// Chủ dự án là người giữ `/.github/` (dòng tự bảo vệ).
 fn check_codeowners(text: &str, locked: &[String]) -> Vec<String> {
     let rules = codeowners::parse(text);
@@ -197,8 +197,8 @@ fn json_value<'a>(text: &'a str, key: &str) -> Option<&'a str> {
     Some(rest[..end].trim())
 }
 
-/// Cấu hình bảo vệ nhánh trong repo đủ các khoá R-2 cần. Đây là cấu hình mong muốn;
-/// cấu hình thật trên GitHub chỉ đọc được bằng danh tính quản trị.
+/// SR-2: cấu hình bảo vệ nhánh trong repo đủ các khoá R-2 cần. Đây là cấu hình mong muốn;
+/// cấu hình thật trên GitHub chỉ đọc được bằng danh tính quản trị (KL-18).
 fn check_protection(text: &str) -> Vec<String> {
     let mut red: Vec<String> = PROTECTION
         .iter()
@@ -246,7 +246,7 @@ fn tracked_root_names(root: &Path) -> Result<BTreeSet<String>, String> {
         .collect())
 }
 
-/// Tên ở gốc repo (theo git) phải đúng bằng danh sách tên công khai.
+/// SR-17: tên ở gốc repo (theo git) phải đúng bằng danh sách tên công khai (C-35).
 fn check_root_names(list: &str, actual: &BTreeSet<String>) -> Vec<String> {
     let listed: BTreeSet<String> = list
         .lines()
@@ -264,7 +264,7 @@ fn check_root_names(list: &str, actual: &BTreeSet<String>) -> Vec<String> {
     red
 }
 
-/// Lời cảnh báo nếu đường dẫn agent sắp ghi thuộc tệp khoá; `None` nếu không.
+/// SR-3: lời cảnh báo nếu đường dẫn agent sắp ghi thuộc tệp khoá; `None` nếu không.
 fn warning(root: &Path, path: &str) -> Option<String> {
     let rules = codeowners::parse(&fs::read_to_string(root.join(".github/CODEOWNERS")).ok()?);
     let rel = relative(root, path);
@@ -278,7 +278,7 @@ fn warning(root: &Path, path: &str) -> Option<String> {
     ))
 }
 
-/// SR-3 từ dòng lệnh: cảnh báo ra stderr, luôn thoát 0.
+/// SR-3 từ dòng lệnh: cảnh báo ra stderr, luôn thoát 0 (C-29).
 fn write_warning(root: &Path, path: &str) -> ExitCode {
     if let Some(w) = warning(root, path) {
         eprintln!("{w}");
@@ -286,9 +286,9 @@ fn write_warning(root: &Path, path: &str) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Adapter hook PreToolUse của Claude Code: đọc JSON từ stdin, lấy
+/// Adapter hook PreToolUse của Claude Code (C-43): đọc JSON từ stdin, lấy
 /// `tool_input.file_path`, trả cảnh báo qua `hookSpecificOutput.additionalContext` để agent
-/// thấy mà không bị chặn. Gốc repo lấy từ `CLAUDE_PROJECT_DIR`. Luôn thoát 0.
+/// thấy mà không bị chặn. Gốc repo lấy từ `CLAUDE_PROJECT_DIR`. Luôn thoát 0 (C-29).
 fn hook() -> ExitCode {
     let mut input = String::new();
     let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut input);

@@ -1,6 +1,6 @@
-//! Guard đọc chỗ đặt hồ sơ, bảng SR → check và tệp của chủ dự án từ `acf.toml`
+//! SR-51: guard đọc chỗ đặt hồ sơ, bảng SR → check và tệp của chủ dự án từ `acf.toml`
 //! (khoá `dossier`, `sr_map`, `owner_files`, như SR-29). Guard không dùng mã ngoài thư mục
-//! này, nên có bộ đọc riêng, chỉ hiểu đủ ba khoá ấy: chuỗi `"…"` và mảng chuỗi
+//! này (D-5), nên có bộ đọc riêng, chỉ hiểu đủ ba khoá ấy: chuỗi `"…"` và mảng chuỗi
 //! `["…", "…"]` (mảng có thể xuống dòng). Khoá khác bỏ qua: `acf check` mới kiểm khoá lạ.
 
 use std::path::Path;
@@ -14,7 +14,7 @@ pub struct AcfToml {
     pub owner_files: Vec<String>,
 }
 
-/// `Ok(None)` khi không có `acf.toml`: guard làm như cũ.
+/// `Ok(None)` khi không có `acf.toml`: guard làm như cũ (SR-51).
 pub fn load(root: &Path) -> Result<Option<AcfToml>, String> {
     match std::fs::read_to_string(root.join(FILE)) {
         Ok(t) => parse(&t).map(Some),
