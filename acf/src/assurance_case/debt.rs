@@ -521,6 +521,39 @@ mod tests {
         assert_eq!(stem("a/abc.ts"), None);
         assert_eq!(stem("a/Index.ts"), None);
         assert_eq!(stem("main.rs"), None);
+        for (text, hit) in [
+            ("ledger", true),
+            ("(ledger)", true),
+            ("my_ledger", false),
+            ("sub-ledger", false),
+            ("ledger_x", false),
+            ("ledger-x", false),
+            ("xledger ", false),
+            ("ledgerx", false),
+            ("ledgers", false),
+        ] {
+            assert_eq!(mentions(text, "ledger"), hit, "{text}");
+        }
+        // Tệp khác đuôi không tính, kể cả khi nhắc tên.
+        let all = [
+            ("r/c/one.ts".to_string(), Some("xray".to_string())),
+            ("r/c/two.ts".to_string(), Some("xray".to_string())),
+            ("r/c/three.ts".to_string(), Some("xray".to_string())),
+            ("r/c/a.md".to_string(), Some("xray".to_string())),
+            ("r/c/b.md".to_string(), Some("xray".to_string())),
+            ("r/c/c.md".to_string(), Some("xray".to_string())),
+            ("r/c/d.md".to_string(), Some("xray".to_string())),
+        ];
+        // Xếp theo churn cộng blast radius: p/a (0 + 3) trước q/b (2 + 0, nhiều tệp hơn).
+        let t = "SR-7\tp/a/xray.ts\tu\nSR-7\tq/b/yoke.ts\tu\nSR-7\tq/b/zeta.ts\tu\n";
+        let log = "@\nq/b/yoke.ts\n@\nq/b/zeta.ts\n";
+        assert_eq!(
+            plan(t, log, &all),
+            [
+                "p/a\t1 files not yet adopted\tchurn 0\tblast 3",
+                "q/b\t2 files not yet adopted\tchurn 2\tblast 0",
+            ]
+        );
         let d = testutil::repo(&[("s/a/x.rs", "x\n"), ("y.rs", "y\n")]);
         assert_eq!(plan_at(&d).1, 1);
         std::fs::write(d.join(FILE), "SR-7\ts/a/x.rs\tu\n").unwrap();
