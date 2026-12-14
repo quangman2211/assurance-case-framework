@@ -10,6 +10,8 @@ mod corpus;
 
 #[path = "../decision.rs"]
 mod decision;
+#[path = "../docread.rs"]
+mod docread;
 
 #[allow(dead_code)]
 #[path = "../install.rs"]
@@ -20,6 +22,9 @@ mod links;
 #[allow(dead_code)]
 #[path = "../method.rs"]
 mod method;
+#[allow(dead_code)]
+#[path = "../mutants.rs"]
+mod mutants;
 #[allow(dead_code)]
 #[path = "../nfc.rs"]
 mod nfc;
@@ -64,9 +69,13 @@ mod table;
 #[allow(dead_code)]
 #[path = "../testutil.rs"]
 mod testutil;
+#[path = "../tools.rs"]
+mod tools;
 #[allow(dead_code)]
 #[path = "../trace.rs"]
 mod trace;
+#[path = "../who.rs"]
+mod who;
 
 use proof1::{Dossier, Finding, Level};
 use std::path::Path;
@@ -75,7 +84,7 @@ use std::process::ExitCode;
 const PROBLEM: &str = include_str!(concat!(env!("OUT_DIR"), "/problem-space.md"));
 const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md"));
 const USAGE: &str =
-    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] | acf guard install <owner account> | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote>";
+    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] | acf guard install <owner account> | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote> | acf rights show <SR-n|path> | acf trace show <R-n> | acf project search <words> | acf project read <code> | acf project verify <file#code> <quote> | acf docs prompt | acf docs report <file> | acf mutants files";
 
 /// SR-25: dòng phiên bản.
 fn version_line() -> String {
@@ -382,7 +391,34 @@ fn main() -> ExitCode {
                 ExitCode::SUCCESS
             }
         },
+        Some("rights" | "trace" | "project" | "docs" | "mutants") => run_tool(here, &args),
         _ => {
+            eprintln!("{USAGE}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+/// C-136, C-137: lệnh công cụ (`tools::run`).
+fn run_tool(here: &Path, args: &[String]) -> ExitCode {
+    let cfg = match config::load(here) {
+        Ok(c) => c,
+        Err((line, msg)) => {
+            eprintln!("acf.toml:{line}: {msg}");
+            return ExitCode::from(2);
+        }
+    };
+    match tools::run(here, &cfg, args) {
+        Some((out, code)) => {
+            let out = out.as_str();
+            if code == 2 {
+                eprint!("{out}");
+            } else {
+                print!("{out}");
+            }
+            ExitCode::from(code)
+        }
+        None => {
             eprintln!("{USAGE}");
             ExitCode::from(2)
         }

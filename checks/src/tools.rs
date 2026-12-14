@@ -1,0 +1,218 @@
+//! Lệnh công cụ của `acf` (C-136, tên theo C-137): `rights show`, `trace show`, `project …`,
+//! `docs prompt|report`, `mutants files`. Mỗi lệnh dùng lại luật có sẵn (SR-5, SR-8, C-65,
+//! SR-33, SR-11); ở đây chỉ đọc đối số và ghép đầu ra, để `acf` thay được chương trình
+//! `checks` (PC-1).
+
+use crate::config::Config;
+use crate::proof1::Dossier;
+use std::path::Path;
+
+/// Bảng ánh xạ SR → check: khoá `sr_map` của `acf.toml`, mặc định như repo này (SR-18).
+fn sr_map(root: &Path, cfg: &Config) -> String {
+    let p = cfg.sr_map.as_deref().unwrap_or("checks/sr-map.toml");
+    std::fs::read_to_string(root.join(p)).unwrap_or_default()
+}
+
+fn dossier(root: &Path, cfg: &Config) -> Result<Dossier, (String, u8)> {
+    Dossier::load(&root.join(&cfg.dossier))
+        .map_err(|e| (format!("cannot read the dossier: {e}\n"), 2))
+}
+
+fn lines(v: &[String]) -> String {
+    v.iter().map(|l| format!("{l}\n")).collect()
+}
+
+/// Chạy một lệnh công cụ; trả về (chữ in ra, mã thoát). `None` khi đối số không khớp lệnh nào.
+pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
+    let a: Vec<&str> = args.iter().map(String::as_str).collect();
+    let r = match a.as_slice() {
+        ["rights", "show", what] => dossier(root, cfg).map(|d| {
+            if what.starts_with("SR-") {
+                (lines(&crate::who::for_sr(&d, what)), 0)
+            } else {
+                (format!("{}\n", crate::who::for_path(root, what)), 0)
+            }
+        }),
+        ["trace", "show", r] => dossier(root, cfg).and_then(|d| {
+            let files = crate::trace::load_files(root).map_err(|e| (format!("{e}\n"), 2))?;
+            let l = crate::trace::impact(root, &d, &files, r);
+            Ok((
+                format!("{}\n{r}: {} items trace to it\n", lines(&l), l.len()),
+                0,
+            ))
+        }),
+        ["project", "search", words] => {
+            dossier(root, cfg).map(|d| (lines(&crate::corpus::search(&d, words)), 0))
+        }
+        ["project", "read", code] => dossier(root, cfg).map(|d| {
+            let map = crate::trace::parse_map(&sr_map(root, cfg));
+            let out = crate::corpus::doc(&d, &map, code);
+            if out.is_empty() {
+                (format!("{code}: not in the project corpus\n"), 1)
+            } else {
+                (lines(&out), 0)
+            }
+        }),
+        ["project", "verify", addr, quote] => {
+            dossier(root, cfg).map(|d| match crate::corpus::verify(&d, addr, quote) {
+                crate::corpus::Verdict::Match => ("match\n".into(), 0),
+                crate::corpus::Verdict::NoMatch => ("no match\n".into(), 1),
+                crate::corpus::Verdict::NoAddress => (format!("no such address: {addr}\n"), 2),
+            })
+        }
+        ["docs", "prompt"] => {
+            let present: Vec<&str> = crate::docread::DOCS
+                .iter()
+                .copied()
+                .filter(|d| root.join(d).is_file())
+                .collect();
+            Ok((crate::docread::prompt(&present), 0))
+        }
+        ["docs", "report", file] => match std::fs::read_to_string(root.join(file)) {
+            Ok(text) => {
+                let n = crate::docread::stale_count(&text);
+                let word = if n == 0 { "green" } else { "red" };
+                Ok((format!("{word} ({n} stale)\n"), u8::from(n > 0)))
+            }
+            Err(_) => Err((format!("cannot read {file}\n"), 2)),
+        },
+        ["mutants", "files"] => Ok((lines(&crate::mutants::files(&sr_map(root, cfg))), 0)),
+        _ => return None,
+    };
+    Some(r.unwrap_or_else(|e| e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SPEC: &str = "# S\n\n| SR | Text | Trace |\n|---|---|---|\n| SR-1 | a | R-1 |\n";
+    const REQ: &str = "# R\n\n| R | Text |\n|---|---|\n| R-1 | b |\n";
+    const MAP: &str =
+        "[SR-1]\nchecks = [\"checks/src/x.rs#f\", \"checks/src/x.rs#g\", \"README.md\"]\n";
+
+    fn cfg() -> Config {
+        crate::config::parse("").unwrap()
+    }
+
+    fn call(root: &Path, c: &Config, a: &[&str]) -> Option<(String, u8)> {
+        let args: Vec<String> = a.iter().map(|s| s.to_string()).collect();
+        run(root, c, &args)
+    }
+
+    fn repo() -> std::path::PathBuf {
+        crate::testutil::repo(&[
+            ("solution-space/specification.md", SPEC),
+            ("problem-space/requirements.md", REQ),
+            ("choices.md", ""),
+            ("checks/sr-map.toml", MAP),
+            ("README.md", "x"),
+            (
+                "report.txt",
+                "STALE README.md:1 | a | b\nSTALE x\n2 stale\n",
+            ),
+            ("ok.txt", "0 stale\n"),
+            (".github/public-names.txt", "README.md\n"),
+        ])
+    }
+
+    #[test]
+    fn lenh_khong_khop() {
+        let d = repo();
+        assert_eq!(call(&d, &cfg(), &["rights", "list"]), None);
+        assert_eq!(call(&d, &cfg(), &["docs"]), None);
+        assert_eq!(call(&d, &cfg(), &["mutants", "args"]), None);
+    }
+
+    #[test]
+    fn project_doc_va_kiem() {
+        let d = repo();
+        let c = cfg();
+        let (out, code) = call(&d, &c, &["project", "read", "SR-1"]).unwrap();
+        assert_eq!(code, 0);
+        assert!(out.contains("specification.md#SR-1"), "{out}");
+        assert!(out.contains("checks/src/x.rs#f"), "{out}");
+        let (out, code) = call(&d, &c, &["project", "read", "SR-9"]).unwrap();
+        assert_eq!(
+            (out.as_str(), code),
+            ("SR-9: not in the project corpus\n", 1)
+        );
+        let a = "solution-space/specification.md#SR-1";
+        assert_eq!(
+            call(&d, &c, &["project", "verify", a, "a"]).unwrap(),
+            ("match\n".into(), 0)
+        );
+        assert_eq!(
+            call(&d, &c, &["project", "verify", a, "zz"]).unwrap(),
+            ("no match\n".into(), 1)
+        );
+        assert_eq!(
+            call(&d, &c, &["project", "verify", "x#Y", "a"]).unwrap().1,
+            2
+        );
+        let (out, code) = call(&d, &c, &["project", "search", "SR-1"]).unwrap();
+        assert_eq!(code, 0);
+        assert!(out.contains("SR-1"), "{out}");
+    }
+
+    #[test]
+    fn sr_map_theo_acf_toml() {
+        let d = repo();
+        crate::testutil::write(&d, &[("m.toml", "[SR-1]\nchecks = [\"a/b.py\"]\n")]);
+        let c = crate::config::parse("sr_map = \"m.toml\"\n").unwrap();
+        assert_eq!(
+            call(&d, &c, &["mutants", "files"]).unwrap(),
+            ("a/b.py\n".into(), 0)
+        );
+        let (out, _) = call(&d, &c, &["project", "read", "SR-1"]).unwrap();
+        assert!(out.contains("a/b.py") && !out.contains("x.rs"), "{out}");
+    }
+
+    #[test]
+    fn mutants_files_tron() {
+        let d = repo();
+        let (out, code) = call(&d, &cfg(), &["mutants", "files"]).unwrap();
+        assert_eq!((out.as_str(), code), ("README.md\nchecks/src/x.rs\n", 0));
+    }
+
+    #[test]
+    fn docs_prompt_va_report() {
+        let d = repo();
+        let c = cfg();
+        let (out, code) = call(&d, &c, &["docs", "prompt"]).unwrap();
+        assert_eq!(code, 0);
+        assert!(
+            out.contains("- README.md\n") && !out.contains("CLAUDE.md"),
+            "{out}"
+        );
+        let red = call(&d, &c, &["docs", "report", "report.txt"]).unwrap();
+        assert_eq!(red, ("red (2 stale)\n".into(), 1));
+        let green = call(&d, &c, &["docs", "report", "ok.txt"]).unwrap();
+        assert_eq!(green, ("green (0 stale)\n".into(), 0));
+        let none = call(&d, &c, &["docs", "report", "none.txt"]).unwrap();
+        assert_eq!(none, ("cannot read none.txt\n".into(), 2));
+    }
+
+    #[test]
+    fn rights_va_trace() {
+        let d = repo();
+        let c = cfg();
+        let (out, code) = call(&d, &c, &["rights", "show", "README.md"]).unwrap();
+        assert_eq!(code, 0);
+        assert!(out.starts_with("The agent decides"), "{out}");
+        let (out, _) = call(&d, &c, &["rights", "show", "new/x"]).unwrap();
+        assert!(out.starts_with("Ask the owner"), "{out}");
+        let (out, code) = call(&d, &c, &["rights", "show", "SR-1"]).unwrap();
+        assert_eq!(code, 0);
+        assert!(!out.starts_with("Ask the owner"), "{out}");
+        let (out, code) = call(&d, &c, &["trace", "show", "R-1"]).unwrap();
+        assert_eq!(code, 0);
+        assert!(
+            out.contains("SR-1") && out.ends_with("R-1: 6 items trace to it\n"),
+            "{out}"
+        );
+        let bad = crate::config::parse("dossier = \"nope\"\n").unwrap();
+        assert_eq!(call(&d, &bad, &["rights", "show", "SR-1"]).unwrap().1, 2);
+        assert_eq!(call(&d, &bad, &["trace", "show", "R-1"]).unwrap().1, 2);
+    }
+}

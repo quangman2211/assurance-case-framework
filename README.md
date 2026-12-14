@@ -134,7 +134,7 @@ Two tests for placing a rule:
 1. "Would the rule still hold if the work were done with a notebook and a ballpoint pen?" If so, it belongs to the problem space.
 2. "Can the customer see it?" If so, it belongs to the Specification; if not, to the Design.
 
-The project dossier (③, `problem-space/`, `choices.md`) is the project corpus: the `checks` CLI reads the repo's dossier directly, and lookups and quote checks run in CI, separate from the reference corpus (C-53, C-64, C-65, C-66). The agent looks things up in the dossier and in the books the same way; which corpus a hit comes from tells at once whether it is private or public. Commands: `checks corpus doc <code>`, `checks corpus search "<words>"`, `checks corpus verify <file#code> "<quote>"` (SR-22). To quote the owner, write the sentence in double quotes followed by its address, for example "K ô ③ không có hạn" (choices.md#C-59), which says a quadrant ③ K has no expiry; CI checks the quote matches word for word (SR-23).
+The project dossier (③, `problem-space/`, `choices.md`) is the project corpus: `acf` reads the repo's dossier directly, and lookups and quote checks run in CI, separate from the reference corpus (C-53, C-64, C-65, C-66). The agent looks things up in the dossier and in the books the same way; which corpus a hit comes from tells at once whether it is private or public. Commands: `acf project read <code>`, `acf project search "<words>"`, `acf project verify <file#code> "<quote>"` (SR-22, C-137). To quote the owner, write the sentence in double quotes followed by its address, for example "K ô ③ không có hạn" (choices.md#C-59), which says a quadrant ③ K has no expiry; CI checks the quote matches word for word (SR-23).
 
 ## Early solution ideas
 
@@ -196,6 +196,11 @@ Then, in your project:
 | `acf check` | Runs Proof 1 and the dossier rules; exit code 1 when something blocks (SR-27, SR-29) |
 | `acf check --base main` | Also checks that owner files changed only with a `Choice: C-n` line in some commit (SR-31) |
 | `acf guard install <owner account>` | Writes `.github/CODEOWNERS` and a CI workflow, and prints the branch protection command for the owner to run (SR-30) |
+| `acf rights show <SR-n\|path>` | Says who decides: whether the agent fixes it or asks the owner, and which protected item is touched (decision rights, SR-5) |
+| `acf trace show <R-n>` | Lists the dossier rows, checks and files that trace to a requirement (SR-5, SR-8) |
+| `acf project search\|read\|verify` | Looks up the project corpus: search rows, read one row by code, check a quote word for word (SR-22) |
+| `acf docs prompt` / `acf docs report <file>` | Prints the fixed brief for a fresh agent session to cold-read README.md and CLAUDE.md; then reads its report and counts stale sentences (SR-33) |
+| `acf mutants files` | Lists the files that implement system requirements, one per line, for any mutation testing tool (SR-11) |
 
 Optional `acf.toml` at the project root (SR-29):
 
