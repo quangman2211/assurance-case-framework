@@ -1,5 +1,5 @@
-//! Gói phương pháp (SR-36, SR-35; C-71, C-89): các bước của một cách thiết kế, mỗi bước kèm địa
-//! chỉ nguồn trong reference corpus. Câu viết lại bằng tiếng Anh, không chép nguyên văn (C-67, C-71).
+//! Gói phương pháp: các bước của một cách thiết kế, mỗi bước kèm địa
+//! chỉ nguồn trong reference corpus. Câu viết lại bằng tiếng Anh, không chép nguyên văn.
 
 /// Một địa chỉ nguồn: mã tài liệu, mục, đoạn.
 pub type Source = (&'static str, u32, u32);
@@ -16,7 +16,7 @@ pub struct Pack {
 
 const KHONONOV: &str = "isbn-9781098100124";
 
-/// Gói DDD, phần chia subdomain (K-18, K-19, K-20).
+/// Gói DDD, phần chia subdomain.
 pub const DDD: Pack = Pack {
     name: "ddd",
     steps: &[
@@ -79,7 +79,7 @@ pub fn step_line(pack: &Pack, i: usize, step: &Step) -> String {
     )
 }
 
-/// SR-35: đầu ra của `acf method` cho các gói đã bật.
+/// Đầu ra của `acf method` cho các gói đã bật.
 pub fn listing(enabled: &[String]) -> String {
     let packs: Vec<&Pack> = enabled.iter().filter_map(|n| find(n)).collect();
     if packs.is_empty() {
@@ -95,11 +95,11 @@ pub fn listing(enabled: &[String]) -> String {
     out
 }
 
-/// Lời dặn đặt trên bảng Subdomains (SR-34), cách tiêu đề bảng một dòng trống.
+/// Lời dặn đặt trên bảng Subdomains, cách tiêu đề bảng một dòng trống.
 pub const HINT: &str =
     "> Before filling this table, run `acf method` and read the source of each step.";
 
-/// Cột gói DDD thêm vào bảng Subdomains, ngay sau cột Subdomain (C-89).
+/// Cột gói DDD thêm vào bảng Subdomains, ngay sau cột Subdomain.
 pub const DDD_COLUMNS: [&str; 3] = ["Actor", "Use case", "Entity"];
 
 /// Tên cột: phần trước dấu ngoặc, viết thường.
@@ -116,7 +116,7 @@ fn row(cells: &[String]) -> String {
     format!("| {} |", cells.join(" | "))
 }
 
-/// SR-34, SR-35: thêm các cột còn thiếu và lời dặn vào bảng có cột Subdomain.
+/// Thêm các cột còn thiếu và lời dặn vào bảng có cột Subdomain.
 /// Không có bảng đó thì `None`; đã đủ thì trả lại nguyên văn.
 pub fn add_columns(text: &str) -> Option<String> {
     let lines: Vec<&str> = text.lines().collect();

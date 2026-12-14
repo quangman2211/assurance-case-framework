@@ -1,5 +1,5 @@
-//! SR-36: mỗi địa chỉ nguồn của gói phương pháp nằm trong cột Evidence của một K ô ① của repo
-//! này, K đó ghi đã `kiem_doan` khớp (C-71, KL-29).
+//! Mỗi địa chỉ nguồn của gói phương pháp nằm trong cột Evidence của một K ô ① của repo
+//! này, K đó ghi đã `kiem_doan` khớp.
 
 #[path = "../src/assurance_case/method.rs"]
 #[allow(dead_code)]

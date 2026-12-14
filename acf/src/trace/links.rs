@@ -1,4 +1,4 @@
-//! SR-13, documentation debt "tài liệu lỗi thời" (D-18): link nội bộ gãy trong tệp `.md`.
+//! SR-13, documentation debt "tài liệu lỗi thời": link nội bộ gãy trong tệp `.md`.
 //! Theo Martraire, *Living Documentation*, `isbn-9780134689418` mục 247: dùng broken link
 //! checker để phát hiện link gãy trước người đọc; đó là một reconciliation mechanism (mục 95).
 //!

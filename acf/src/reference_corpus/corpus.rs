@@ -1,4 +1,4 @@
-//! Project corpus (SR-22, C-65, C-66): look up the owner's dossier the way the
+//! Project corpus: look up the owner's dossier the way the
 //! reference corpus is looked up, but straight from the repo's own files, so it
 //! also runs in CI. A source is one table row whose first cell is a code; its
 //! address is `file#code` (for example `choices.md#C-59`).
@@ -163,8 +163,8 @@ pub fn citations(text: &str) -> Vec<(usize, String, String)> {
     out
 }
 
-/// SR-23: every citation of the owner's words in a tracked `.md` file lies whole
-/// in a cell of the row it names. Runs in the proof1 job (D-16).
+/// Every citation of the owner's words in a tracked `.md` file lies whole
+/// in a cell of the row it names. Runs in the proof1 job.
 pub fn sr23(d: &Dossier, files: &[(String, Option<String>)]) -> Vec<Finding> {
     let mut out = Vec::new();
     for (path, text) in files {

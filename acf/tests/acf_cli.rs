@@ -1,4 +1,4 @@
-//! Chạy thẳng tệp `acf` (SR-25, SR-26, SR-27): đầu ra và mã thoát.
+//! Chạy thẳng tệp `acf`: đầu ra và mã thoát.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -450,7 +450,7 @@ fn sr42_kho_mo_khoa_co_han() {
     assert!(!out.contains("SR-42"), "{out}");
 }
 
-/// C-137: lệnh công cụ; mã 2 in ra stderr, mã khác in ra stdout.
+/// Lệnh công cụ; mã 2 in ra stderr, mã khác in ra stdout.
 #[test]
 fn lenh_cong_cu() {
     let d = tmp("tools");
@@ -473,7 +473,7 @@ fn lenh_cong_cu() {
     assert!(err.starts_with("usage: acf"), "{err}");
 }
 
-/// C-138, C-139: cờ `--mutants`, `--cold-read` và hai khoá đi kèm.
+/// Cờ `--mutants`, `--cold-read` và hai khoá đi kèm.
 #[test]
 fn co_mutants_va_cold_read() {
     let d = tmp("flags");

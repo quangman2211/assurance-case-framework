@@ -1,5 +1,4 @@
-//! SD-5: lát và thứ tự giao.
-//! Luật: SR-24.
+//! Lát và thứ tự giao.
 
 #[allow(dead_code)]
 pub mod slices;

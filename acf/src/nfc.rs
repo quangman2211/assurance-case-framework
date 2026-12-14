@@ -1,5 +1,5 @@
-//! SR-38 (C-95): chuẩn hoá NFC cho chữ Latin, tự viết để giữ D-1 (không thư viện ngoài).
-//! Phạm vi: chữ dựng sẵn U+00C0–U+024F, U+1E00–U+1EFF và dấu U+0300–U+036F (KL-38).
+//! Chuẩn hoá NFC cho chữ Latin, tự viết để giữ D-1 (không thư viện ngoài).
+//! Phạm vi: chữ dựng sẵn U+00C0–U+024F, U+1E00–U+1EFF và dấu U+0300–U+036F.
 //! Bảng sinh từ Unicode 15.1.0 bằng `unicodedata` của Python.
 
 /// (chữ gốc, dấu, chữ dựng sẵn): một bước phân tích chuẩn, xếp theo (gốc, dấu).

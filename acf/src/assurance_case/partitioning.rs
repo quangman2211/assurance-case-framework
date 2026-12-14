@@ -1,4 +1,4 @@
-//! SR-47: cách chia thư mục mã nguồn (C-99, C-104 tới C-106, C-117, C-118; K-27, K-31).
+//! Cách chia thư mục mã nguồn.
 //!
 //! Chủ dự án khai trong `acf.toml`, cho từng cấp tính từ một gốc, loại tên nào được dùng. Luật
 //! báo đỏ khi tên một thư mục ở cấp đã khai không thuộc loại nào cấp ấy cho phép.
@@ -93,8 +93,8 @@ fn claimed_elsewhere(
         .map(|k| (*k).to_string())
 }
 
-/// SR-47. `files` là các tệp của dự án (đường dẫn tương đối, `/`); `public` là tên trong tệp tên
-/// công khai (SR-17), được miễn.
+/// `files` là các tệp của dự án (đường dẫn tương đối, `/`); `public` là tên trong tệp tên
+/// công khai, được miễn.
 pub fn sr47(
     cfg: &Config,
     d: &Dossier,
@@ -143,7 +143,7 @@ pub fn sr47(
             Some(k) => format!("it is a `{k}` name, which level {level} does not allow"),
             None => format!("it is not a name of the kind(s) {}", allowed.join(", ")),
         };
-        // Hồ sơ chưa có bảng Bounded contexts: vế `domain` chỉ đánh dấu (SR-50).
+        // Hồ sơ chưa có bảng Bounded contexts: vế `domain` chỉ đánh dấu.
         let level_kind = if !has_bc && allowed.iter().any(|k| k == "domain") && clash.is_none() {
             Level::Mark
         } else {
@@ -160,7 +160,7 @@ pub fn sr47(
     out
 }
 
-/// SR-47 với `--base`: đổi luật cách chia (các khoá `partitioning_*`) hay bảng Bounded contexts.
+/// Với `--base`: đổi luật cách chia (các khoá `partitioning_*`) hay bảng Bounded contexts.
 pub fn changed(before: &Config, after: &Config) -> bool {
     before.partitioning_roots != after.partitioning_roots
         || before.partitioning_levels != after.partitioning_levels

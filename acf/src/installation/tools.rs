@@ -1,13 +1,13 @@
 //! Lệnh công cụ của `acf` (C-136, tên theo C-137): `rights show`, `trace show`, `project …`,
 //! `docs prompt|report`, `mutants files`. Mỗi lệnh dùng lại luật có sẵn (SR-5, SR-8, C-65,
 //! SR-33, SR-11); ở đây chỉ đọc đối số và ghép đầu ra, để `acf` thay được chương trình
-//! `checks` (PC-1).
+//! `checks`.
 
 use crate::assurance_case::proof1::Dossier;
 use crate::config::Config;
 use std::path::Path;
 
-/// Bảng ánh xạ SR → check: khoá `sr_map` của `acf.toml`, mặc định như repo này (SR-18).
+/// Bảng ánh xạ SR → check: khoá `sr_map` của `acf.toml`, mặc định như repo này.
 fn sr_map(root: &Path, cfg: &Config) -> String {
     let p = cfg.sr_map.as_deref().unwrap_or("acf/sr-map.toml");
     std::fs::read_to_string(root.join(p)).unwrap_or_default()
@@ -36,7 +36,7 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
         ["trace", "show", r] => dossier(root, cfg).and_then(|d| {
             let files = crate::trace::load_files(root).map_err(|e| (format!("{e}\n"), 2))?;
             if crate::assurance_case::proof1::codes(r) != [*r] {
-                // C-142: một tệp hay `tệp#hàm` thì tra ngược về lời hứa.
+                // Một tệp hay `tệp#hàm` thì tra ngược về lời hứa.
                 let map = crate::trace::parse_map(&sr_map(root, cfg));
                 let mp = cfg.sr_map.as_deref().unwrap_or("acf/sr-map.toml");
                 let l = crate::trace::by_path(&d, mp, &map, &files, r);

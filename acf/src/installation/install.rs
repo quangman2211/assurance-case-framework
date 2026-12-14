@@ -1,4 +1,4 @@
-//! `acf guard install` (SR-30, R-2, R-7; C-70, C-83): sinh CODEOWNERS và workflow CI cho một
+//! `acf guard install`: sinh CODEOWNERS và workflow CI cho một
 //! dự án dùng `acf`, rồi in hướng dẫn mà chủ dự án tự làm bằng danh tính của mình.
 
 use crate::config::Config;
@@ -9,7 +9,7 @@ pub const OWNERS_PLACES: [&str; 3] = [".github/CODEOWNERS", "CODEOWNERS", "docs/
 pub const WORKFLOW: &str = ".github/workflows/acf.yml";
 /// Tên job, cũng là tên check bắt buộc.
 pub const CHECK: &str = "acf";
-/// Repo chứa Action (SR-31).
+/// Repo chứa Action.
 pub const ACTION_REPO: &str = "quangman2211/assurance-case-framework";
 
 /// Tài khoản dạng `@ten`.
@@ -17,14 +17,14 @@ pub fn handle(account: &str) -> String {
     format!("@{}", account.trim_start_matches('@'))
 }
 
-/// CODEOWNERS khoá `acf.toml`, `.github/`, các tệp của chủ dự án và thư mục kho (SR-42).
+/// CODEOWNERS khoá `acf.toml`, `.github/`, các tệp của chủ dự án và thư mục kho.
 pub fn codeowners(account: &str, cfg: &Config) -> String {
     let h = handle(account);
     let mut s = String::from(
         "# Owner files (acf guard install, SR-30): changes need the owner's approval.\n",
     );
     let refs = format!("{}/", cfg.references.trim_end_matches('/'));
-    // Sổ lời chỉ thêm, khoá như kho, không vào `owner_files` (SR-48).
+    // Sổ lời chỉ thêm, khoá như kho, không vào `owner_files`.
     let d = cfg.dossier.trim_end_matches('/').trim_start_matches("./");
     let ledger = match d {
         "" | "." => "problem-space/stakeholder-statements.md".to_string(),
@@ -47,7 +47,7 @@ pub fn workflow(version: &str) -> String {
     )
 }
 
-/// Lệnh bật bảo vệ nhánh; chủ dự án tự chạy (K-2, K-8).
+/// Lệnh bật bảo vệ nhánh; chủ dự án tự chạy.
 pub fn protection_command(branch: &str) -> String {
     format!(
         "gh api -X PUT repos/{{owner}}/{{repo}}/branches/{branch}/protection \
@@ -88,7 +88,7 @@ pub enum Outcome {
     NotGit,
 }
 
-/// SR-30: ghi hai tệp nếu chưa có tệp nào; không ghi gì nếu đã có.
+/// Ghi hai tệp nếu chưa có tệp nào; không ghi gì nếu đã có.
 pub fn install(root: &Path, account: &str, cfg: &Config, version: &str) -> Outcome {
     if !root.join(".git").exists() {
         return Outcome::NotGit;

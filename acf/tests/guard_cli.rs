@@ -1,4 +1,4 @@
-//! Chạy thẳng tệp `guard` (SR-2, SR-3, SR-17; AC-1): mã thoát và đầu ra của từng lệnh con.
+//! Chạy thẳng tệp `guard`: mã thoát và đầu ra của từng lệnh con.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};

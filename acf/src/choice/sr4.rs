@@ -1,6 +1,6 @@
-//! SR-4: một thay đổi đổi mục được bảo vệ phải trỏ về một dòng `choices.md` đủ trường, bằng
-//! dòng `Choice: C-n` trong commit (D-3). So bản ở nhánh gốc với bản hiện tại theo mục, không
-//! theo tệp: Assessment (C-42) và lớp giữ của `acf/` (C-41) được miễn.
+//! Một thay đổi đổi mục được bảo vệ phải trỏ về một dòng `choices.md` đủ trường, bằng
+//! dòng `Choice: C-n` trong commit. So bản ở nhánh gốc với bản hiện tại theo mục, không
+//! theo tệp: Assessment và lớp giữ của `acf/` được miễn.
 //!
 //! SR-21 (C-52, ranh giới ② và ④): một SR thêm, đổi hay bỏ mà dòng SR không trỏ về một
 //! lựa chọn C nào và không commit nào có dòng `Choice:` thì báo (không chặn), để chủ dự án
@@ -28,7 +28,7 @@ pub fn sr_rows(text: &str) -> BTreeMap<String, String> {
     out
 }
 
-/// SR-21: các SR đổi giữa hai bản mà dòng SR (bản mới, hoặc bản cũ nếu đã bỏ) không có mã C.
+/// Các SR đổi giữa hai bản mà dòng SR (bản mới, hoặc bản cũ nếu đã bỏ) không có mã C.
 pub fn spec_without_choice(before: &str, after: &str) -> Vec<String> {
     let (a, b) = (sr_rows(before), sr_rows(after));
     let keys: BTreeSet<&String> = a.keys().chain(b.keys()).collect();
@@ -42,7 +42,7 @@ pub fn spec_without_choice(before: &str, after: &str) -> Vec<String> {
         .collect()
 }
 
-/// Lỗi của một dòng C dùng làm căn cứ (SR-4): thiếu `actionOption`, Tradeoffs,
+/// Lỗi của một dòng C dùng làm căn cứ: thiếu `actionOption`, Tradeoffs,
 /// `Recommendation`, `endTime`, hoặc `agent` không phải chủ dự án.
 pub fn choice_problems(choices: &str, c: &str) -> Vec<String> {
     for t in table::parse(Path::new("choices.md"), choices) {
@@ -98,7 +98,7 @@ fn is_id(s: &str) -> bool {
         && n.len() - digits.len() <= 1
 }
 
-/// SR-28: loại của mỗi subdomain và thứ tự của mỗi lát. Thêm hay bỏ một lát là đổi khoá.
+/// Loại của mỗi subdomain và thứ tự của mỗi lát. Thêm hay bỏ một lát là đổi khoá.
 pub fn decision_items(path: &str, text: &str) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
     for t in table::parse(Path::new(path), text) {
@@ -122,7 +122,7 @@ pub fn decision_items(path: &str, text: &str) -> BTreeMap<String, String> {
     out
 }
 
-/// SR-28: các mục quyết định đã đổi giữa hai bản của một tệp.
+/// Các mục quyết định đã đổi giữa hai bản của một tệp.
 pub fn decisions_changed(path: &str, before: &str, after: &str) -> Vec<String> {
     let (a, b) = (decision_items(path, before), decision_items(path, after));
     let keys: BTreeSet<&String> = a.keys().chain(b.keys()).collect();
@@ -132,7 +132,7 @@ pub fn decisions_changed(path: &str, before: &str, after: &str) -> Vec<String> {
         .collect()
 }
 
-/// SR-21 với `--base`: dòng SR của Specification `spec` đổi từ merge-base `mb` mà không trỏ
+/// Với `--base`: dòng SR của Specification `spec` đổi từ merge-base `mb` mà không trỏ
 /// về lựa chọn C nào thì chỉ báo. Gọi khi không commit nào có dòng `Choice: C-n`.
 pub fn sr21_base(spec: &str, before: &str, after: &str) -> Vec<Finding> {
     spec_without_choice(before, after)

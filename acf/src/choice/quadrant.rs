@@ -1,11 +1,11 @@
-//! SR-19 (C-52, C-54): mỗi K ghi rõ ô của mô hình 4 ô và có nguồn đúng với ô đó.
+//! Mỗi K ghi rõ ô của mô hình 4 ô và có nguồn đúng với ô đó.
 //! - ① public fact: Evidence có "tra", "đo" hoặc một mã MS;
 //! - ③ private fact: Evidence hoặc Verified by có "chủ dự án" và một ngày dd/mm/yyyy;
 //! - ② và ④ là lựa chọn, không ghi thành K.
 //!
-//! K có mã ở cột Codes của Unknowns thì chỉ báo (C-37).
+//! K có mã ở cột Codes của Unknowns thì chỉ báo.
 //!
-//! SR-20 (C-52): bảng Unknowns là bản đồ khoảng trống. Mỗi dòng ghi ô và lý do; ô ③, ④
+//! Bảng Unknowns là bản đồ khoảng trống. Mỗi dòng ghi ô và lý do; ô ③, ④
 //! do chủ dự án trả lời, ô ①, ② do agent.
 
 use crate::assurance_case::proof1::{Dossier, Finding, Level};
@@ -22,7 +22,7 @@ pub fn has_date(s: &str) -> bool {
     })
 }
 
-/// Chủ dự án, viết tiếng Việt hay bằng prefLabel `owner` (C-67).
+/// Chủ dự án, viết tiếng Việt hay bằng prefLabel `owner`.
 fn names_owner(s: &str) -> bool {
     s.to_lowercase().contains("chủ dự án") || has_word(s, "owner")
 }
@@ -120,7 +120,7 @@ pub fn gap_problem(quadrant: &str, why: &str, by: &str) -> Option<String> {
     }
 }
 
-/// SR-43: cách sửa cho một lỗi của dòng Unknowns.
+/// Cách sửa cho một lỗi của dòng Unknowns.
 fn gap_fix(problem: &str, quadrant: &str, loc: &str) -> String {
     if problem.starts_with("the Unknowns table lacks") {
         format!("add the Quadrant and Why this quadrant columns to the header of the Unknowns table above {loc}")

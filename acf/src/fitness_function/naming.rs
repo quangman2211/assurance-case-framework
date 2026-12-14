@@ -1,17 +1,17 @@
-//! SR-14, phần tên (C-17, C-33): tên công khai trong code phải lấy từ ubiquitous language,
+//! SR-14, phần tên: tên công khai trong code phải lấy từ ubiquitous language,
 //! tức cột prefLabel của Glossary trong `problem-space/requirements.md`.
 //!
 //! Tên công khai là mục `pub` (không phải `pub(crate)`) trong crate thư viện: crate có
-//! `src/lib.rs`. Crate chỉ có tệp chạy không có tên công khai trong code (KL-20). Một tên
+//! `src/lib.rs`. Crate chỉ có tệp chạy không có tên công khai trong code. Một tên
 //! khớp khi, bỏ một động từ đứng đầu trong `VERBS`, các từ còn lại đúng bằng một prefLabel
-//! (D-13). Phần comment đi qua adapter agent và chỉ báo (C-30), không nằm ở đây.
+//!. Phần comment đi qua adapter agent và chỉ báo, không nằm ở đây.
 
 use crate::assurance_case::proof1::{Finding, Level};
 use crate::table::Table;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-/// Động từ được đứng đầu tên hàm (D-13).
+/// Động từ được đứng đầu tên hàm.
 const VERBS: &[&str] = &[
     "new", "get", "set", "is", "has", "check", "load", "parse", "run", "make", "find", "list",
     "add", "remove", "update", "from", "to", "into", "as", "with",

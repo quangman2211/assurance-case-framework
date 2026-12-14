@@ -1,9 +1,9 @@
 //! Bộ kiểm Proof 1 (README bước 5, C-44): S, K ⊢ R có đứng vững trên hồ sơ không.
 //!
 //! Mỗi hàm `sr_*` thực hiện một SR trong `solution-space/specification.md`.
-//! Kết quả chia ba mức, vì SR-1 (C-30, C-37) chỉ chặn merge với đỏ thật:
+//! Kết quả chia ba mức, vì SR-1 chỉ chặn merge với đỏ thật:
 //! - `Red`: chặn merge;
-//! - `Exempt`: đỏ, nhưng mã gây đỏ có ở cột Codes của Unknowns, nên chỉ báo (C-37);
+//! - `Exempt`: đỏ, nhưng mã gây đỏ có ở cột Codes của Unknowns, nên chỉ báo;
 //! - `Mark`: đánh dấu, không đỏ (ví dụ C-14: lựa chọn chưa truy về problem space).
 
 use crate::table::{self, Row, Table};
@@ -25,7 +25,7 @@ pub struct Finding {
     pub line: usize,
     pub level: Level,
     pub msg: String,
-    /// SR-43: cách sửa, in dưới dòng RED hay NOTE của `acf check`.
+    /// Cách sửa, in dưới dòng RED hay NOTE của `acf check`.
     pub fix: Option<String>,
 }
 
@@ -90,7 +90,7 @@ impl Dossier {
     /// Đọc hồ sơ ở thư mục gốc repo. Chỉ đọc các tệp làm nên assurance case.
     ///
     /// Mỗi tầng là một tệp (`problem-space.md`) hoặc, khi đã tách, một thư mục
-    /// (`problem-space/`), như README mục Project layout (D-19). Thiếu cả hai thì lỗi, để
+    /// (`problem-space/`), như README mục Project layout. Thiếu cả hai thì lỗi, để
     /// Proof 1 không xanh trên hồ sơ rỗng. `architecture-characteristics.md` có thể không có.
     pub fn load(root: &Path) -> std::io::Result<Dossier> {
         let mut files: Vec<PathBuf> = vec![root.join("choices.md")];
@@ -157,7 +157,7 @@ impl Dossier {
         set
     }
 
-    /// Mã ở cột Codes của Unknowns (C-37). Chỉ cột Codes, không cả câu, để một mã
+    /// Mã ở cột Codes của Unknowns. Chỉ cột Codes, không cả câu, để một mã
     /// nhắc tình cờ trong câu không gỡ chặn được.
     pub fn unknown_codes(&self) -> BTreeSet<String> {
         let mut set = BTreeSet::new();
@@ -181,13 +181,13 @@ fn finding(sr: &'static str, t: &Table, r: &Row, level: Level, msg: String) -> F
     }
 }
 
-/// SR-43: gắn cách sửa vào một finding.
+/// Gắn cách sửa vào một finding.
 pub fn with_fix(mut f: Finding, fix: String) -> Finding {
     f.fix = Some(fix);
     f
 }
 
-/// SR-43: cách sửa của một NOTE do Unknowns miễn thì nói rõ chưa phải làm gì.
+/// Cách sửa của một NOTE do Unknowns miễn thì nói rõ chưa phải làm gì.
 pub fn fix_for(level: Level, red_fix: String) -> String {
     if level == Level::Exempt {
         format!("none needed now (exempt by an Unknowns row); when it is answered, {red_fix}")
@@ -201,7 +201,7 @@ pub fn at(t: &Table, r: &Row) -> String {
     format!("{}:{}", t.file.display(), r.line)
 }
 
-/// Đỏ thành "chỉ báo" khi một trong các mã gây đỏ có trong Unknowns (C-37).
+/// Đỏ thành "chỉ báo" khi một trong các mã gây đỏ có trong Unknowns.
 fn red_unless(unknown: &BTreeSet<String>, causes: &[&str]) -> Level {
     if causes.iter().any(|c| unknown.contains(*c)) {
         Level::Exempt
@@ -293,7 +293,7 @@ pub fn sr6(d: &Dossier) -> Vec<Finding> {
     out
 }
 
-/// SR-9: R nào chưa có lập luận, lập luận dựa vào K chưa kiểm, K thiếu Re-verification,
+/// R nào chưa có lập luận, lập luận dựa vào K chưa kiểm, K thiếu Re-verification,
 /// hai nguồn trace lệch nhau, và dòng Argument "chưa đạt".
 /// Một dòng Argument: bảng, dòng, các SR và các K nó dùng.
 type ArgumentRow<'a> = (&'a Table, &'a Row, BTreeSet<String>, BTreeSet<String>);
@@ -484,7 +484,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
     out
 }
 
-/// SR-9: cột Trace của SR khớp Argument; SR truy về R nào thì phải nằm trong dòng của R đó.
+/// Cột Trace của SR khớp Argument; SR truy về R nào thì phải nằm trong dòng của R đó.
 fn sr9_trace(d: &Dossier, arg: &BTreeMap<String, ArgumentRow>) -> Vec<Finding> {
     let mut out = Vec::new();
     for t in d.tables.iter().filter(|t| is_sr_table(t)) {
@@ -521,7 +521,7 @@ fn sr9_trace(d: &Dossier, arg: &BTreeMap<String, ArgumentRow>) -> Vec<Finding> {
     out
 }
 
-/// SR-10 (C-19): K có kết quả kiểm lại sai ("Sai:" trong cột Verified by) làm đỏ mọi R
+/// K có kết quả kiểm lại sai ("Sai:" trong cột Verified by) làm đỏ mọi R
 /// dùng nó, và phải có dòng trong Unknowns.
 pub fn sr10(d: &Dossier) -> Vec<Finding> {
     let unknown = d.unknown_codes();

@@ -2,7 +2,7 @@
 //!
 //! Đọc nhật ký (JSONL) của phiên agent cold read, lấy mọi lần gọi công cụ, so tệp được
 //! chạm với `acf/cold-read-allow.txt`. Chạm ngoài danh sách thì lần cold read đó không
-//! được tính. Đỏ ở đây chỉ báo, không chặn merge (C-30).
+//! được tính. Đỏ ở đây chỉ báo, không chặn merge.
 
 use crate::json::{self, Value};
 use std::path::Path;
@@ -196,8 +196,8 @@ pub fn repo_files(root: &Path) -> Vec<String> {
     out
 }
 
-/// SR-15 trong `acf check --cold-read <nhật ký>` (C-139): mỗi chỗ đọc lố là một MARK, chỉ báo,
-/// không chặn merge (C-30). Nhật ký không có lần gọi công cụ nào cũng là một MARK.
+/// SR-15 trong `acf check --cold-read <nhật ký>`: mỗi chỗ đọc lố là một MARK, chỉ báo,
+/// không chặn merge. Nhật ký không có lần gọi công cụ nào cũng là một MARK.
 pub fn sr15(
     log_path: &str,
     log: &str,

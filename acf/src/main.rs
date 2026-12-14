@@ -1,4 +1,4 @@
-//! Lệnh `acf` cho người dùng framework (SR-25, SR-26, SR-27; R-7; D-21).
+//! Lệnh `acf` cho người dùng framework.
 //! Tệp chạy mặc định của crate (`src/main.rs`, C-122); các luật là module của nó.
 
 #[allow(dead_code)]
@@ -39,7 +39,7 @@ const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md
 const USAGE: &str =
     "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] [--mutants <file>] [--cold-read <log.jsonl>] | acf guard install <owner account> | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote> | acf rights show <SR-n|path> | acf trace show <R-n> | acf project search <words> | acf project read <code> | acf project verify <file#code> <quote> | acf docs prompt | acf docs report <file> | acf mutants files";
 
-/// SR-25: dòng phiên bản.
+/// Dòng phiên bản.
 fn version_line() -> String {
     format!("acf {}", env!("CARGO_PKG_VERSION"))
 }
@@ -67,7 +67,7 @@ fn walk(root: &Path, rel: &str, out: &mut Vec<(String, Option<String>)>) {
     }
 }
 
-/// SR-27, SR-29: các luật đọc được từ hồ sơ, cộng các luật mà `acf.toml` bật.
+/// Các luật đọc được từ hồ sơ, cộng các luật mà `acf.toml` bật.
 /// Trả (phát hiện, số R đã xét).
 fn check(
     root: &Path,
@@ -79,7 +79,7 @@ fn check(
     let mut files = Vec::new();
     walk(root, "", &mut files);
     files.sort();
-    // SR-29: thư mục kho không phải tài liệu của dự án.
+    // Thư mục kho không phải tài liệu của dự án.
     let refdir = ref_dir(cfg);
     files.retain(|(p, _)| !p.starts_with(&format!("{refdir}/")));
     let store = if cfg.reference_command.is_none() && root.join(&refdir).is_dir() {
@@ -101,7 +101,7 @@ fn check(
         &local,
     ));
     all.extend(links::sr13_links(&files));
-    // C-136: SR-13 (câu ảnh chụp trạng thái) và SR-14 (tên công khai) chạy trong `acf check`.
+    // SR-13 (câu ảnh chụp trạng thái) và SR-14 (tên công khai) chạy trong `acf check`.
     all.extend(snapshots::sr13_snapshots(&files));
     all.extend(naming::sr14(&files, &d.tables));
     all.extend(corpus::sr23(&d, &files));
@@ -125,8 +125,8 @@ fn check(
     tracked.retain(|(p, _)| !p.starts_with(&format!("{refdir}/")));
     let names: Vec<String> = tracked.iter().map(|(p, _)| p.clone()).collect();
     all.extend(partitioning::sr47(cfg, &d, &names, &public));
-    // SR-7 bật bằng `require_trace = true` (C-125) và cần có chỗ để truy về: hồ sơ chưa có R
-    // hay Goal thì chưa xét (SR-27, SR-29).
+    // SR-7 bật bằng `require_trace = true` và cần có chỗ để truy về: hồ sơ chưa có R
+    // hay Goal thì chưa xét.
     let has_goal = d
         .defined()
         .iter()
@@ -153,7 +153,7 @@ fn check(
             &subdomain::root_words(root),
         ));
     }
-    // D-28 (C-141) là quy tắc riêng của repo này: chỉ chạy khi repo có chính code `acf`.
+    // D-28 là quy tắc riêng của repo này: chỉ chạy khi repo có chính code `acf`.
     if root.join(trace::ACF_RS).is_file() {
         all.extend(trace::d28(root, &d));
     }
@@ -227,7 +227,7 @@ fn run_external(
     }
 }
 
-/// Đọc câu trả lời của `verify` từ chương trình ngoài (SR-41).
+/// Đọc câu trả lời của `verify` từ chương trình ngoài.
 fn external_verdict(cmd: &str, code: Option<i32>, out: &str) -> Result<reference::Verdict, String> {
     use reference::Verdict::*;
     match (code, out.trim()) {
@@ -238,7 +238,7 @@ fn external_verdict(cmd: &str, code: Option<i32>, out: &str) -> Result<reference
     }
 }
 
-/// SR-41: chọn nguồn rồi kiểm câu trích.
+/// Chọn nguồn rồi kiểm câu trích.
 fn sr41(
     root: &Path,
     cfg: &config::Config,
@@ -287,7 +287,7 @@ fn sr41(
     }
 }
 
-/// SR-27: in kết quả; mã 0 khi không có đỏ thật.
+/// In kết quả; mã 0 khi không có đỏ thật.
 fn report(findings: &[Finding], reqs: usize) -> (String, bool) {
     let mut s = String::new();
     for f in findings {
@@ -362,7 +362,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// C-136, C-137: lệnh công cụ (`tools::run`).
+/// Lệnh công cụ (`tools::run`).
 fn run_tool(here: &Path, args: &[String]) -> ExitCode {
     let cfg = match config::load(here) {
         Ok(c) => c,
@@ -388,8 +388,8 @@ fn run_tool(here: &Path, args: &[String]) -> ExitCode {
     }
 }
 
-/// Cờ của `acf check`: `--base <nhánh>` (SR-31), `--mutants <tệp>` (C-138),
-/// `--cold-read <nhật ký>` (C-139); mỗi cờ tối đa một lần.
+/// Cờ của `acf check`: `--base <nhánh>`, `--mutants <tệp>`,
+/// `--cold-read <nhật ký>`; mỗi cờ tối đa một lần.
 #[derive(Debug, Default, PartialEq)]
 struct CheckFlags {
     base: Option<String>,
@@ -416,7 +416,7 @@ fn check_flags(args: &[String]) -> Option<CheckFlags> {
     Some(f)
 }
 
-/// SR-11 và SR-15 từ tệp do cờ chỉ ra (C-138, C-139). Thiếu danh sách mutant thì coi như không
+/// SR-11 và SR-15 từ tệp do cờ chỉ ra. Thiếu danh sách mutant thì coi như không
 /// có mutant sống (cargo-mutants không ghi tệp khi không có); thiếu nhật ký thì lỗi.
 fn flagged(here: &Path, cfg: &config::Config, f: &CheckFlags) -> Result<Vec<Finding>, String> {
     let read = |p: &str| std::fs::read_to_string(here.join(p));
@@ -434,7 +434,7 @@ fn flagged(here: &Path, cfg: &config::Config, f: &CheckFlags) -> Result<Vec<Find
     Ok(out)
 }
 
-/// SR-26, SR-34: sinh hồ sơ; với `--method`, kiểm tên gói trước, rồi thêm `acf.toml` và cột của gói.
+/// Sinh hồ sơ; với `--method`, kiểm tên gói trước, rồi thêm `acf.toml` và cột của gói.
 fn run_init(here: &Path, pack: Option<&str>) -> ExitCode {
     if let Some(p) = pack {
         if method::find(p).is_none() {
@@ -481,7 +481,7 @@ fn number(s: &str) -> Option<usize> {
     s.parse().ok()
 }
 
-/// Một yêu cầu `acf ref` hợp lệ (SR-38).
+/// Một yêu cầu `acf ref` hợp lệ.
 enum RefCall<'a> {
     Search(&'a [String]),
     Read(&'a str, usize, usize),
@@ -504,7 +504,7 @@ fn ref_call(args: &[String]) -> Option<RefCall<'_>> {
     }
 }
 
-/// SR-38, SR-39, SR-40: `acf ref …`.
+/// `acf ref …`.
 fn run_ref(here: &Path, args: &[String]) -> ExitCode {
     let Some(call) = ref_call(args) else {
         eprintln!("{USAGE}");
@@ -518,7 +518,7 @@ fn run_ref(here: &Path, args: &[String]) -> ExitCode {
         }
     };
     if let Some(cmd) = &cfg.reference_command {
-        // SR-40: chạy thẳng, không qua shell; stdout, stderr và mã thoát chuyển nguyên.
+        // Chạy thẳng, không qua shell; stdout, stderr và mã thoát chuyển nguyên.
         return match std::process::Command::new(&cmd[0])
             .args(&cmd[1..])
             .args(args)
@@ -576,7 +576,7 @@ fn run_ref(here: &Path, args: &[String]) -> ExitCode {
     }
 }
 
-/// SR-35: bật thêm một gói cho hồ sơ đã có.
+/// Bật thêm một gói cho hồ sơ đã có.
 fn run_method_add(here: &Path, pack: &str) -> ExitCode {
     if method::find(pack).is_none() {
         eprintln!(
@@ -622,7 +622,7 @@ fn run_method_add(here: &Path, pack: &str) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// SR-30: mã 0 khi ghi xong, 1 khi đã có tệp, 2 khi không phải repo git.
+/// Mã 0 khi ghi xong, 1 khi đã có tệp, 2 khi không phải repo git.
 fn run_install(here: &Path, account: &str, cfg: &config::Config) -> ExitCode {
     match install::install(here, account, cfg, env!("CARGO_PKG_VERSION")) {
         install::Outcome::Written(files) => {
@@ -647,7 +647,7 @@ fn run_install(here: &Path, account: &str, cfg: &config::Config) -> ExitCode {
     }
 }
 
-/// SR-27, SR-29; với `--base`, thêm SR-4 và SR-28 so với nhánh đó (SR-31).
+/// SR-27, SR-29; với `--base`, thêm SR-4 và SR-28 so với nhánh đó.
 fn run_check(here: &Path, cfg: &config::Config, flags: &CheckFlags) -> ExitCode {
     let base = flags.base.as_deref();
     match check(here, cfg, base) {
@@ -899,7 +899,7 @@ mod tests {
         assert!(has("SR-18", "SR-2"), "{red:?}");
         assert!(!has("SR-18", "SR-1 "), "{red:?}");
         assert!(has("SR-17", "`extra.md`"), "{red:?}");
-        // `require_trace` tắt: không chạy SR-7, các luật khác vẫn chạy (C-125).
+        // `require_trace` tắt: không chạy SR-7, các luật khác vẫn chạy.
         let off = config::Config {
             require_trace: false,
             ..cfg.clone()

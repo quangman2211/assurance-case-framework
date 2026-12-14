@@ -1,4 +1,4 @@
-//! SR-31, SR-32: nội dung của `action.yml` và `.github/workflows/release.yml`.
+//! Nội dung của `action.yml` và `.github/workflows/release.yml`.
 //! Việc chạy thật nằm ở workflow release (job verify, action-test); ở đây ghim những điều
 //! Specification hứa, để sửa tệp mà quên lời hứa thì test đỏ.
 
