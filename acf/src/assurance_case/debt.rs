@@ -219,10 +219,30 @@ fn cluster(file: &str) -> String {
     }
 }
 
-/// `acf debt plan` (SR-60): các cụm còn tệp chưa áp, xếp theo churn giảm dần (số commit trong
-/// `log` chạm ít nhất một tệp của cụm), bằng nhau thì theo số tệp chưa áp rồi theo tên. `log`
-/// là đầu ra của `git log --format=format:@ --name-only`.
-pub fn plan(text: &str, log: &str) -> Vec<String> {
+/// Tên tệp bỏ đuôi, đủ riêng để tìm trong tệp khác; tên ngắn hay chung chung thì `None`.
+fn stem(file: &str) -> Option<&str> {
+    let name = file.rsplit('/').next().unwrap_or(file);
+    let s = name.split('.').next().unwrap_or(name);
+    const GENERIC: &[&str] = &[
+        "index", "main", "init", "__init__", "test", "tests", "utils", "readme",
+    ];
+    (s.chars().count() >= 4 && !GENERIC.contains(&s.to_lowercase().as_str())).then_some(s)
+}
+
+/// `word` đứng riêng trong `text`: ký tự hai bên không phải chữ, số, `_` hay `-`.
+fn mentions(text: &str, word: &str) -> bool {
+    let part = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '-');
+    text.match_indices(word).any(|(i, _)| {
+        !part(text[..i].chars().next_back()) && !part(text[i + word.len()..].chars().next())
+    })
+}
+
+/// `acf debt plan` (SR-60): các cụm còn tệp chưa áp. Churn là số commit trong `log` chạm ít
+/// nhất một tệp chưa áp của cụm; blast radius là số tệp ngoài cụm, cùng đuôi với một tệp chưa
+/// áp của cụm, nhắc tên tệp ấy (tệp `.ts` nạp tệp `.ts`; chương sách nhắc chữ trùng tên thì
+/// không tính). Xếp theo churn cộng blast radius giảm dần, rồi số tệp chưa áp, rồi tên. `log` là
+/// đầu ra của `git log --format=format:@ --name-only`; `all`: (tệp, nội dung) của repo.
+pub fn plan(text: &str, log: &str, all: &[(String, Option<String>)]) -> Vec<String> {
     let mut files: BTreeMap<String, usize> = BTreeMap::new();
     let mut of: BTreeMap<String, String> = BTreeMap::new();
     for (_, k) in entries(text) {
@@ -245,13 +265,39 @@ pub fn plan(text: &str, log: &str) -> Vec<String> {
             *churn.entry(c).or_default() += 1;
         }
     }
-    let mut rows: Vec<(usize, usize, &String)> = files
+    let ext = |f: &str| {
+        let name = f.rsplit('/').next().unwrap_or(f);
+        name.rsplit_once('.').map(|(_, e)| e.to_string())
+    };
+    let blast = |c: &str| {
+        let stems: Vec<(&str, Option<String>)> = of
+            .iter()
+            .filter(|(_, k)| k.as_str() == c)
+            .filter_map(|(f, _)| stem(f).map(|s| (s, ext(f))))
+            .collect();
+        all.iter()
+            .filter(|(p, _)| cluster(p) != c)
+            .filter(|(p, t)| {
+                t.as_deref().is_some_and(|t| {
+                    stems
+                        .iter()
+                        .any(|(s, e)| e.is_some() && *e == ext(p) && mentions(t, s))
+                })
+            })
+            .count()
+    };
+    let mut rows: Vec<(usize, usize, usize, &String)> = files
         .iter()
-        .map(|(c, n)| (churn.get(c.as_str()).copied().unwrap_or(0), *n, c))
+        .map(|(c, n)| (churn.get(c.as_str()).copied().unwrap_or(0), blast(c), *n, c))
         .collect();
-    rows.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)).then(a.2.cmp(b.2)));
+    rows.sort_by(|a, b| {
+        (b.0 + b.1)
+            .cmp(&(a.0 + a.1))
+            .then(b.2.cmp(&a.2))
+            .then(a.3.cmp(b.3))
+    });
     rows.iter()
-        .map(|(ch, n, c)| format!("{c}\t{n} files not yet adopted\tchurn {ch}"))
+        .map(|(ch, bl, n, c)| format!("{c}\t{n} files not yet adopted\tchurn {ch}\tblast {bl}"))
         .collect()
 }
 
@@ -270,7 +316,8 @@ pub fn plan_at(root: &Path) -> (String, u8) {
         .output()
         .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
         .unwrap_or_default();
-    let rows = plan(&text, &log);
+    let all = crate::trace::load_files(root).unwrap_or_default();
+    let rows = plan(&text, &log, &all);
     if rows.is_empty() {
         return ("every file is adopted\n".into(), 0);
     }
@@ -434,21 +481,85 @@ mod tests {
         let t = "SR-7\tsrc/a/x.ts\tu\nSR-7\tsrc/a/y.ts\tu\nSR-7\tsrc/b/z.ts\tu\nSR-7\tREADME.md\tu\nSR-7\tdocs/q.md\tu\nSR-13\tsrc/c/w.ts\tl\n";
         let log = "@\n\nsrc/b/z.ts\nsrc/a/x.ts\n@\n\nsrc/b/z.ts\n@\n\nsrc/a/x.ts\nsrc/a/y.ts\nsrc/c/w.ts\n@\n\nsrc/b/z.ts\n";
         assert_eq!(
-            plan(t, log),
+            plan(t, log, &[]),
             [
-                "src/b\t1 files not yet adopted\tchurn 3",
-                "src/a\t2 files not yet adopted\tchurn 2",
-                ".\t1 files not yet adopted\tchurn 0",
-                "docs\t1 files not yet adopted\tchurn 0",
+                "src/b\t1 files not yet adopted\tchurn 3\tblast 0",
+                "src/a\t2 files not yet adopted\tchurn 2\tblast 0",
+                ".\t1 files not yet adopted\tchurn 0\tblast 0",
+                "docs\t1 files not yet adopted\tchurn 0\tblast 0",
             ]
         );
-        assert!(plan("SR-13\ta\tl\n", log).is_empty());
+        assert!(plan("SR-13\ta\tl\n", log, &[]).is_empty());
+        // Blast radius: tệp ngoài cụm nhắc tên tệp của cụm; trong cụm thì không tính.
+        let t = "SR-7\tlib/core/ledger.ts\tu\nSR-7\tapp/ui/view.ts\tu\n";
+        let all = [
+            (
+                "app/ui/view.ts".to_string(),
+                Some("import { x } from '../../lib/core/ledger'".to_string()),
+            ),
+            (
+                "app/api/h.ts".to_string(),
+                Some("ledger.ts and ledgers".to_string()),
+            ),
+            ("lib/core/other.ts".to_string(), Some("ledger".to_string())),
+            ("app/api/n.md".to_string(), Some("ledger".to_string())),
+            ("app/api/noext".to_string(), Some("ledger".to_string())),
+            (
+                "docs/a.md".to_string(),
+                Some("sub-ledger, my_ledger".to_string()),
+            ),
+            ("bin.dat".to_string(), None),
+        ];
+        assert_eq!(
+            plan(t, "", &all),
+            [
+                "lib/core\t1 files not yet adopted\tchurn 0\tblast 2",
+                "app/ui\t1 files not yet adopted\tchurn 0\tblast 0",
+            ]
+        );
+        assert_eq!(stem("a/ledger.test.ts"), Some("ledger"));
+        assert_eq!(stem("a/abc.ts"), None);
+        assert_eq!(stem("a/Index.ts"), None);
+        assert_eq!(stem("main.rs"), None);
+        for (text, hit) in [
+            ("ledger", true),
+            ("(ledger)", true),
+            ("my_ledger", false),
+            ("sub-ledger", false),
+            ("ledger_x", false),
+            ("ledger-x", false),
+            ("xledger ", false),
+            ("ledgerx", false),
+            ("ledgers", false),
+        ] {
+            assert_eq!(mentions(text, "ledger"), hit, "{text}");
+        }
+        // Tệp khác đuôi không tính, kể cả khi nhắc tên.
+        let all = [
+            ("r/c/one.ts".to_string(), Some("xray".to_string())),
+            ("r/c/two.ts".to_string(), Some("xray".to_string())),
+            ("r/c/three.ts".to_string(), Some("xray".to_string())),
+            ("r/c/a.md".to_string(), Some("xray".to_string())),
+            ("r/c/b.md".to_string(), Some("xray".to_string())),
+            ("r/c/c.md".to_string(), Some("xray".to_string())),
+            ("r/c/d.md".to_string(), Some("xray".to_string())),
+        ];
+        // Xếp theo churn cộng blast radius: p/a (0 + 3) trước q/b (2 + 0, nhiều tệp hơn).
+        let t = "SR-7\tp/a/xray.ts\tu\nSR-7\tq/b/yoke.ts\tu\nSR-7\tq/b/zeta.ts\tu\n";
+        let log = "@\nq/b/yoke.ts\n@\nq/b/zeta.ts\n";
+        assert_eq!(
+            plan(t, log, &all),
+            [
+                "p/a\t1 files not yet adopted\tchurn 0\tblast 3",
+                "q/b\t2 files not yet adopted\tchurn 2\tblast 0",
+            ]
+        );
         let d = testutil::repo(&[("s/a/x.rs", "x\n"), ("y.rs", "y\n")]);
         assert_eq!(plan_at(&d).1, 1);
         std::fs::write(d.join(FILE), "SR-7\ts/a/x.rs\tu\n").unwrap();
         let (out, code) = plan_at(&d);
         assert_eq!(code, 0);
-        assert_eq!(out, "s/a\t1 files not yet adopted\tchurn 1\n1 clusters; adopt them in this order, one slice each (C-147)\n");
+        assert_eq!(out, "s/a\t1 files not yet adopted\tchurn 1\tblast 0\n1 clusters; adopt them in this order, one slice each (C-147)\n");
         std::fs::write(d.join(FILE), "SR-13\ty.rs\tl\n").unwrap();
         assert_eq!(plan_at(&d), ("every file is adopted\n".to_string(), 0));
     }
