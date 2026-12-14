@@ -96,6 +96,9 @@ Nhãn chính theo BP-5. "chưa tra" nghĩa là chưa tìm được bộ từ v�
 | architecture characteristic | đặc tính kiến trúc | Điều phần mềm phải có mà không trực tiếp thuộc chức năng nghiệp vụ, như dễ bảo trì, dễ kiểm | | FoSA 2nd, `isbn-9781098175504` mục 37, 43 |
 | fitness function | | Phép kiểm cho biết thiết kế gần mục tiêu kiến trúc tới đâu | | `isbn-9781098112226` mục 26; `isbn-9781492097532` mục 20 |
 | vertical slice | lát | Một phần việc cắt dọc từ yêu cầu tới code, làm ra đúng một assurance case | | `isbn-9780133375640` mục 115; `isbn-9780134191164` mục 96 |
+| trace | gốc; truy gốc | Liên kết từ một dòng phía sau (code, SR, quyết định) về dòng nó dựa vào, nối tới một R hay một Goal | cột Trace của SR | `schema:isBasedOn` (https://schema.org/isBasedOn), như `vocabulary.md` |
+| reference corpus | bộ não sách; kho nguồn | Các văn bản công khai agent đọc nguyên văn làm nguồn cho ô ① và ② | bộ não | corpus: *Natural Language Annotation for Machine Learning*, `isbn-9781449332693` mục 12; tên ghép đặt mới (C-66) |
+| installation | cài đặt | Đưa `acf` tới máy người dùng và dựng hồ sơ ban đầu để dùng được | `cargo install`, `acf init` | `oreilly-0672321823` mục 21 đoạn 1, mục 26 đoạn 1 (installation of software), agent `kiem_doan` khớp 14/12/2026 |
 | public / private, fact / choice | ô ①②③④ | Hai trục chia khoảng trống thông tin: công khai hay riêng, sự thật hay lựa chọn | | 4Ô; đặt mới |
 
 ## 6. Assessments
