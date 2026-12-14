@@ -152,9 +152,9 @@ fn check(
             &subdomain::root_words(root),
         ));
     }
-    // SR-53 (C-109 D) là luật riêng của repo này: chỉ chạy khi repo có chính code `acf`.
+    // D-28 (C-141) là quy tắc riêng của repo này: chỉ chạy khi repo có chính code `acf`.
     if root.join(trace::ACF_RS).is_file() {
-        all.extend(trace::sr53(root, &d));
+        all.extend(trace::d28(root, &d));
     }
     if let Some(m) = &cfg.sr_map {
         all.extend(trace::sr18_at(root, &d, Path::new(m)));
@@ -808,21 +808,21 @@ mod tests {
     }
 
     #[test]
-    fn sr53_chi_chay_khi_co_code_acf() {
+    fn d28_chi_chay_khi_co_code_acf() {
         let files = [
             ("choices.md", "x\n"),
             ("problem-space.md", "# P\n"),
             ("solution-space.md", "# S\n"),
             ("acf/sr-map.toml", "[SR-1]\nchecks = [\"other/x.rs\"]\n"),
         ];
-        let sr53 = |d: &Path| {
+        let d28 = |d: &Path| {
             let (f, _) = check(d, &config::Config::default(), None).unwrap();
-            f.iter().filter(|x| x.sr == "SR-53").count()
+            f.iter().filter(|x| x.sr == "D-28").count()
         };
-        assert_eq!(sr53(&testutil::dir(&files)), 0);
+        assert_eq!(d28(&testutil::dir(&files)), 0);
         let d = testutil::dir(&files);
         testutil::write(&d, &[(trace::ACF_RS, "fn main() {}\n")]);
-        assert_eq!(sr53(&d), 1);
+        assert_eq!(d28(&d), 1);
     }
 
     #[test]

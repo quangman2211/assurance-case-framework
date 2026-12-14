@@ -308,11 +308,11 @@ pub fn acf_files_at(root: &Path) -> BTreeSet<String> {
     acf_files(&|p: &str| std::fs::read_to_string(root.join(p)).ok())
 }
 
-/// Tệp chạy `acf` (SR-53).
+/// Tệp chạy `acf` (D-28).
 pub const ACF_RS: &str = "acf/src/main.rs";
 
-/// Chỗ SR-53 miễn: cổng R-2, workflow, cấu hình hook (SR-3), test tích hợp gọi tệp chạy.
-const SR53_EXEMPT: &[&str] = &[
+/// Chỗ D-28 miễn: cổng R-2, workflow, cấu hình hook (SR-3), test tích hợp gọi tệp chạy.
+const D28_EXEMPT: &[&str] = &[
     "acf/guard/",
     ".github/",
     ".claude/settings.json",
@@ -330,9 +330,9 @@ pub fn path_under(target: &str, prefix: &str) -> bool {
     !p.is_empty() && (t == p || t.starts_with(&format!("{p}/")))
 }
 
-/// SR-53: đích trong bảng ánh xạ nằm ngoài code `acf` chạy, không được miễn. Trả (dòng, đích,
+/// D-28: đích trong bảng ánh xạ nằm ngoài code `acf` chạy, không được miễn. Trả (dòng, đích,
 /// có khớp Replacee của một dòng PC `open` không).
-pub fn sr53_outside(
+pub fn d28_outside(
     map: &BTreeMap<String, (usize, Vec<String>)>,
     acf: &BTreeSet<String>,
     replacees: &[String],
@@ -341,11 +341,7 @@ pub fn sr53_outside(
     for (line, targets) in map.values() {
         for t in targets {
             let file = t.split('#').next().unwrap_or(t);
-            if acf.contains(file)
-                || SR53_EXEMPT
-                    .iter()
-                    .any(|e| path_under(file, e) || file == *e)
-            {
+            if acf.contains(file) || D28_EXEMPT.iter().any(|e| path_under(file, e) || file == *e) {
                 continue;
             }
             let old = replacees.iter().any(|r| path_under(file, r));
@@ -355,36 +351,36 @@ pub fn sr53_outside(
     out
 }
 
-/// SR-53 với `--base`: đích khớp Replacee của dòng PC `open` mà bảng ánh xạ ở merge-base
-/// (`before`) chưa có. Luật mới không được vào chương trình đang bị thay.
-pub fn sr53_new(
-    before: &str,
-    now: &BTreeMap<String, (usize, Vec<String>)>,
-    acf: &BTreeSet<String>,
-    replacees: &[String],
-) -> Vec<(usize, String)> {
+/// SR-53 với `--base` (C-141), cho mọi dự án: đích mới trong bảng SR → check (`now` có mà
+/// `before` ở merge-base chưa có) nằm dưới Replacee của một dòng PC `open`. Luật mới không
+/// được vào thứ đang bị thay.
+pub fn sr53_new(before: &str, now: &str, replacees: &[String]) -> Vec<(usize, String)> {
     let old: BTreeSet<String> = parse_map(before)
         .into_values()
         .flat_map(|(_, t)| t)
         .collect();
-    sr53_outside(now, acf, replacees)
-        .into_iter()
-        .filter(|(_, t, in_rep)| *in_rep && !old.contains(t))
-        .map(|(l, t, _)| (l, t))
-        .collect()
+    let mut out = Vec::new();
+    for (line, targets) in parse_map(now).into_values() {
+        for t in targets {
+            if !old.contains(&t) && replacees.iter().any(|r| path_under(&t, r)) {
+                out.push((line, t));
+            }
+        }
+    }
+    out
 }
 
-/// SR-53 trên repo này (không `--base`): đích ngoài code `acf` mà khớp Replacee của dòng PC
-/// `open` thì chỉ báo; còn lại thì đỏ.
-pub fn sr53(root: &Path, d: &Dossier) -> Vec<Finding> {
+/// D-28 (C-141): quy tắc riêng của repo này, không phải lời hứa của `acf`. Đích ngoài code
+/// `acf` mà khớp Replacee của dòng PC `open` thì chỉ báo; còn lại thì đỏ.
+pub fn d28(root: &Path, d: &Dossier) -> Vec<Finding> {
     let map_path = Path::new("acf/sr-map.toml");
     let map = parse_map(&std::fs::read_to_string(root.join(map_path)).unwrap_or_default());
     let acf = acf_files_at(root);
     let reps = crate::assurance_case::decision::open_replacees(d);
-    sr53_outside(&map, &acf, &reps)
+    d28_outside(&map, &acf, &reps)
         .into_iter()
         .map(|(line, t, old)| Finding {
-            sr: "SR-53",
+            sr: "D-28",
             file: map_path.to_path_buf(),
             line,
             level: if old { Level::Exempt } else { Level::Red },
@@ -520,7 +516,7 @@ pub fn impact(
 mod tests {
     use super::*;
     #[test]
-    fn sr53_code_acf_chay() {
+    fn d28_code_acf_chay() {
         let files: BTreeMap<&str, &str> = BTreeMap::from([
             (
                 ACF_RS,
@@ -549,33 +545,40 @@ mod tests {
     }
 
     #[test]
-    fn sr53_dich_ngoai_acf() {
+    fn d28_dich_ngoai_acf() {
         let map = parse_map("[SR-1]\nchecks = [\"acf/src/a.rs#f\", \"acf/src/main.rs#g\", \"acf/src/old.rs#h\", \"acf/src/new.rs\", \"acf/guard/main.rs#k\", \".github/workflows/c.yml\", \".claude/settings.json\", \"acf/tests/t.rs#m\"]\n");
         let acf = acf_files(&|p: &str| (p == ACF_RS).then(|| "mod a;\n".to_string()));
         let reps = vec!["acf/src/old.rs".to_string()];
         assert_eq!(
-            sr53_outside(&map, &acf, &reps),
+            d28_outside(&map, &acf, &reps),
             vec![
                 (1, "acf/src/old.rs#h".to_string(), true),
                 (1, "acf/src/new.rs".to_string(), false)
             ]
         );
-        // Với --base: chỉ đích mới trong Replacee là đỏ.
-        assert_eq!(
-            sr53_new("", &map, &acf, &reps),
-            vec![(1, "acf/src/old.rs#h".to_string())]
-        );
-        assert!(sr53_new(
-            "[SR-1]\nchecks = [\"acf/src/old.rs#h\"]\n",
-            &map,
-            &acf,
-            &reps
-        )
-        .is_empty());
     }
 
     #[test]
-    fn sr53_tren_ho_so() {
+    fn sr53_dich_moi_vao_replacee() {
+        let reps = vec!["src/old".to_string(), "lib/a.rs".to_string()];
+        let now = "[SR-1]\nchecks = [\"src/old/x.rs#f\", \"src/older.rs\", \"lib/a.rs#g\"]\n[SR-2]\nchecks = [\"src/new.rs\"]\n";
+        assert_eq!(
+            sr53_new("", now, &reps),
+            vec![
+                (1, "src/old/x.rs#f".to_string()),
+                (1, "lib/a.rs#g".to_string())
+            ]
+        );
+        assert_eq!(
+            sr53_new("[SR-9]\nchecks = [\"src/old/x.rs#f\"]\n", now, &reps),
+            vec![(1, "lib/a.rs#g".to_string())],
+            "đích đã có ở merge-base thì không tính"
+        );
+        assert!(sr53_new("", now, &[]).is_empty());
+    }
+
+    #[test]
+    fn d28_tren_ho_so() {
         let pc = "| ID | Replacee | Replacer | Rationale | Closes with | Status |\n|---|---|---|---|---|---|\n| PC-1 | `acf/src/old.rs` | x | C-1 | SL-1 | open |\n| PC-2 | acf/src/new.rs | x | C-1 | SL-1 | closed |\n";
         let root = crate::testutil::dir(&[
             (
@@ -585,7 +588,7 @@ mod tests {
             ("acf/src/main.rs", "mod a;\n"),
         ]);
         let d = Dossier::from_texts(&[("solution-space/design.md", pc)]);
-        let got: Vec<(Level, String)> = sr53(&root, &d)
+        let got: Vec<(Level, String)> = d28(&root, &d)
             .into_iter()
             .map(|f| (f.level, f.msg))
             .collect();
