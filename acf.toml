@@ -2,7 +2,9 @@
 dossier = "."
 sr_map = "checks/sr-map.toml"
 public_names = ".github/public-names.txt"
-owner_files = ["choices.md", "problem-space/requirements.md", "architecture-characteristics.md", ".github/public-names.txt", "acf.toml"]
+# Tệp của chủ dự án: acf check đòi dòng `Choice:` khi tệp đổi (SR-4); guard đòi CODEOWNERS
+# khoá chúng, cộng ba gốc tin cậy acf.toml, .github/, checks/src/bin/guard/ (SR-51).
+owner_files = ["choices.md", "problem-space/requirements.md", "architecture-characteristics.md", ".github/public-names.txt", "acf.toml", "checks/mutants.toml", "checks/Cargo.toml", ".claude/settings.json"]
 require_trace = true
 mutants_explained = "checks/mutants.toml"
 cold_read_allow = "checks/cold-read-allow.txt"
