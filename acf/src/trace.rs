@@ -1,0 +1,744 @@
+//! SR-7 (mỗi tệp truy được về một R hay một Goal, C-38, D-4) và SR-18 (mỗi SR có check
+//! trong bảng ánh xạ `acf/sr-map.toml`, C-41). Chạy trong job proof1 (D-8).
+
+use crate::proof1::{codes, Dossier, Finding, Level};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::path::{Path, PathBuf};
+
+/// Tệp cấu hình công cụ, miễn SR-7 (C-38, D-4).
+fn exempt(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    path.starts_with("drafts/")
+        || path.starts_with(".github/")
+        || path == ".claude/settings.json"
+        || matches!(
+            name,
+            ".gitignore"
+                | "Cargo.toml"
+                | "Cargo.lock"
+                | "rustfmt.toml"
+                | "clippy.toml"
+                | ".editorconfig"
+        )
+}
+
+/// Tệp chỉ truy được qua tài liệu nhắc tới đường dẫn của nó: hình, và ví dụ (mã trong ví
+/// dụ là mã của dự án ví dụ, không phải của repo này).
+fn traced_by_reference(path: &str) -> bool {
+    path.ends_with(".svg") || path.starts_with("examples/")
+}
+
+/// Mã truy tới một R hay một G không, đi qua các dòng của hồ sơ (dòng ID → mọi mã trong dòng).
+pub struct Graph {
+    edges: BTreeMap<String, BTreeSet<String>>,
+}
+
+impl Graph {
+    pub fn new(d: &Dossier) -> Graph {
+        let mut edges: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for t in &d.tables {
+            for r in &t.rows {
+                let first = r.cells.first().map(String::as_str).unwrap_or("").trim();
+                let ids = codes(first);
+                if ids.len() != 1 || ids[0] != first {
+                    continue;
+                }
+                let e = edges.entry(ids[0].clone()).or_default();
+                for c in r.cells.iter().skip(1).flat_map(|c| codes(c)) {
+                    e.insert(c);
+                }
+            }
+        }
+        Graph { edges }
+    }
+
+    pub fn reaches_goal(&self, start: &str) -> bool {
+        self.reaches(start, |c| c.starts_with("R-") || c.starts_with("G-"))
+    }
+
+    /// Có đường từ `start` tới một mã thoả `target` không (chỉ đi qua mã có dòng trong hồ sơ).
+    pub fn reaches(&self, start: &str, target: impl Fn(&str) -> bool) -> bool {
+        if !self.edges.contains_key(start) {
+            return false;
+        }
+        let mut seen = BTreeSet::new();
+        let mut q = VecDeque::from([start.to_string()]);
+        while let Some(c) = q.pop_front() {
+            if !seen.insert(c.clone()) || !self.edges.contains_key(&c) {
+                continue;
+            }
+            if target(&c) {
+                return true;
+            }
+            q.extend(self.edges[&c].iter().cloned());
+        }
+        false
+    }
+}
+
+/// `files`: (đường dẫn, nội dung; None nếu không đọc được thành chữ).
+pub fn sr7(g: &Graph, files: &[(String, Option<String>)]) -> Vec<Finding> {
+    let direct: BTreeSet<&str> = files
+        .iter()
+        .filter(|(p, _)| !exempt(p) && !traced_by_reference(p))
+        .filter(|(_, t)| {
+            t.as_deref()
+                .is_some_and(|t| codes(t).iter().any(|c| g.reaches_goal(c)))
+        })
+        .map(|(p, _)| p.as_str())
+        .collect();
+    let mention = |p: &str, among: &[&(String, Option<String>)]| {
+        let name = p.rsplit('/').next().unwrap_or(p);
+        let dir = p
+            .strip_prefix("examples/")
+            .and_then(|r| r.split('/').next())
+            .map(|d| format!("examples/{d}"));
+        among.iter().any(|(q, t)| {
+            q != p
+                && t.as_deref().is_some_and(|t| {
+                    t.contains(name) || dir.as_deref().is_some_and(|d| t.contains(d))
+                })
+        })
+    };
+    let mut out = Vec::new();
+    for (p, _) in files {
+        if exempt(p) || direct.contains(p.as_str()) {
+            continue;
+        }
+        let f = |level, msg: String| Finding {
+            sr: "SR-7",
+            file: PathBuf::from(p),
+            line: 1,
+            level,
+            msg,
+            fix: None,
+        };
+        if traced_by_reference(p) {
+            if mention(
+                p,
+                &files
+                    .iter()
+                    .filter(|(q, _)| direct.contains(q.as_str()))
+                    .collect::<Vec<_>>(),
+            ) {
+                continue;
+            }
+            if mention(
+                p,
+                &files
+                    .iter()
+                    .filter(|(q, _)| q.starts_with("drafts/"))
+                    .collect::<Vec<_>>(),
+            ) {
+                out.push(f(
+                    Level::Mark,
+                    "used only by drafts; exempt like drafts/ (D-4)".into(),
+                ));
+                continue;
+            }
+            out.push(f(
+                Level::Red,
+                "no traceable document mentions this file (D-4)".into(),
+            ));
+        } else {
+            out.push(f(
+                Level::Red,
+                "mentions no code that traces to an R or a Goal (C-38)".into(),
+            ));
+        }
+    }
+    out
+}
+
+/// Một đích trong bảng ánh xạ: `đường/dẫn` hoặc `đường/dẫn#tên` (hàm `fn tên` hay `def tên`).
+fn target_ok(root: &Path, target: &str) -> Result<(), String> {
+    let (path, name) = match target.split_once('#') {
+        Some((p, n)) => (p, Some(n)),
+        None => (target, None),
+    };
+    let text =
+        std::fs::read_to_string(root.join(path)).map_err(|_| format!("`{path}` does not exist"))?;
+    match name {
+        Some(n) if !(text.contains(&format!("fn {n}(")) || text.contains(&format!("def {n}("))) => {
+            Err(format!("`{path}` has no function `{n}`"))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Đọc `sr-map.toml`: các mục `[SR-n]` với `checks = ["…", …]` (có thể nhiều dòng).
+pub fn parse_map(text: &str) -> BTreeMap<String, (usize, Vec<String>)> {
+    let mut out: BTreeMap<String, (usize, Vec<String>)> = BTreeMap::new();
+    let mut cur: Option<String> = None;
+    for (i, raw) in text.lines().enumerate() {
+        let l = raw.split(" #").next().unwrap_or(raw).trim();
+        if l.starts_with('#') || l.is_empty() {
+            continue;
+        }
+        if let Some(h) = l.strip_prefix('[').and_then(|x| x.strip_suffix(']')) {
+            let id = h.trim().trim_matches('"').to_string();
+            out.insert(id.clone(), (i + 1, Vec::new()));
+            cur = Some(id);
+            continue;
+        }
+        if let Some(id) = &cur {
+            let entry = out.get_mut(id).unwrap();
+            let mut rest = l;
+            while let Some(s) = rest.find('"') {
+                let after = &rest[s + 1..];
+                let Some(e) = after.find('"') else { break };
+                entry.1.push(after[..e].to_string());
+                rest = &after[e + 1..];
+            }
+        }
+    }
+    out
+}
+
+/// SR-18 với bảng SR → check ở `map_path` (tương đối với `root`; SR-29).
+pub fn sr18_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
+    let map_path = map_path.to_path_buf();
+    let shown = map_path.display().to_string();
+    let f = |line, level, msg: String, fix: String| Finding {
+        sr: "SR-18",
+        file: map_path.clone(),
+        line,
+        level,
+        msg,
+        fix: Some(crate::proof1::fix_for(level, fix)),
+    };
+    let text = match std::fs::read_to_string(root.join(&map_path)) {
+        Ok(t) => t,
+        Err(e) => {
+            return vec![f(
+                1,
+                Level::Red,
+                format!("cannot read the mapping table: {e}"),
+                format!(
+                    "create {shown} with one [SR-n] section per SR, or correct `sr_map` in acf.toml (an owner file) to the right path"
+                ),
+            )]
+        }
+    };
+    let map = parse_map(&text);
+    let unknown = d.unknown_codes();
+    let srs: BTreeSet<String> = d
+        .defined()
+        .into_iter()
+        .filter(|c| c.starts_with("SR-"))
+        .collect();
+    let level = |sr: &str| {
+        if unknown.contains(sr) {
+            Level::Exempt
+        } else {
+            Level::Red
+        }
+    };
+    let mut out = Vec::new();
+    for sr in &srs {
+        match map.get(sr) {
+            None => out.push(f(
+                1,
+                level(sr),
+                format!("{sr} is not in the mapping table"),
+                format!(
+                    "add a [{sr}] section with checks = [\"<file>#<function>\"] to {shown}, or add {sr} to the Codes cell of an Unknowns row while it has no check"
+                ),
+            )),
+            Some((line, t)) if t.is_empty() => out.push(f(
+                *line,
+                level(sr),
+                format!("{sr} has no check yet"),
+                format!(
+                    "write a check for {sr} and list it under [{sr}] ({shown}:{line}) as checks = [\"<file>#<function>\"], or add {sr} to the Codes cell of an Unknowns row while it has none"
+                ),
+            )),
+            Some((line, targets)) => {
+                for t in targets {
+                    if let Err(e) = target_ok(root, t) {
+                        out.push(f(
+                            *line,
+                            Level::Red,
+                            format!("{sr} points to a check that does not exist: {e}"),
+                            format!(
+                                "correct `{t}` under [{sr}] ({shown}:{line}), or create the file or function it names"
+                            ),
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    for (id, (line, _)) in &map {
+        if !srs.contains(id) && !id.starts_with("AC-") {
+            out.push(f(
+                *line,
+                Level::Red,
+                format!("`{id}` is not an SR in the Specification"),
+                format!(
+                    "remove the [{id}] section ({shown}:{line}), or add an {id} row to the system requirements table if the SR is real"
+                ),
+            ));
+        }
+    }
+    out
+}
+
+/// SR-53: tệp mà `acf check` chạy, tức `acf/src/bin/acf.rs` cùng các tệp nó nạp bằng
+/// `#[path = "../x.rs"]` (crate không có lib, D-21).
+pub fn acf_files(acf_rs: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::from([ACF_RS.to_string()]);
+    for l in acf_rs.lines() {
+        if let Some(p) = l
+            .trim()
+            .strip_prefix("#[path = \"../")
+            .and_then(|x| x.strip_suffix("\"]"))
+        {
+            out.insert(format!("acf/src/{p}"));
+        }
+    }
+    out
+}
+
+/// Tệp chạy `acf` (SR-53).
+pub const ACF_RS: &str = "acf/src/bin/acf.rs";
+
+/// Chỗ SR-53 miễn: cổng R-2, workflow, cấu hình hook (SR-3), test tích hợp gọi tệp chạy.
+const SR53_EXEMPT: &[&str] = &[
+    "acf/guard/",
+    ".github/",
+    ".claude/settings.json",
+    "acf/tests/",
+];
+
+/// Đường dẫn `target` (bỏ `#hàm`) khớp `prefix` theo từng phần đường dẫn.
+pub fn path_under(target: &str, prefix: &str) -> bool {
+    let t = target.split('#').next().unwrap_or(target);
+    let p = prefix
+        .split('#')
+        .next()
+        .unwrap_or(prefix)
+        .trim_end_matches('/');
+    !p.is_empty() && (t == p || t.starts_with(&format!("{p}/")))
+}
+
+/// SR-53: đích trong bảng ánh xạ nằm ngoài code `acf` chạy, không được miễn. Trả (dòng, đích,
+/// có khớp Replacee của một dòng PC `open` không).
+pub fn sr53_outside(
+    map: &BTreeMap<String, (usize, Vec<String>)>,
+    acf: &BTreeSet<String>,
+    replacees: &[String],
+) -> Vec<(usize, String, bool)> {
+    let mut out = Vec::new();
+    for (line, targets) in map.values() {
+        for t in targets {
+            let file = t.split('#').next().unwrap_or(t);
+            if acf.contains(file)
+                || SR53_EXEMPT
+                    .iter()
+                    .any(|e| path_under(file, e) || file == *e)
+            {
+                continue;
+            }
+            let old = replacees.iter().any(|r| path_under(file, r));
+            out.push((*line, t.clone(), old));
+        }
+    }
+    out
+}
+
+/// SR-53 với `--base`: đích khớp Replacee của dòng PC `open` mà bảng ánh xạ ở merge-base
+/// (`before`) chưa có. Luật mới không được vào chương trình đang bị thay.
+pub fn sr53_new(
+    before: &str,
+    now: &BTreeMap<String, (usize, Vec<String>)>,
+    acf: &BTreeSet<String>,
+    replacees: &[String],
+) -> Vec<(usize, String)> {
+    let old: BTreeSet<String> = parse_map(before)
+        .into_values()
+        .flat_map(|(_, t)| t)
+        .collect();
+    sr53_outside(now, acf, replacees)
+        .into_iter()
+        .filter(|(_, t, in_rep)| *in_rep && !old.contains(t))
+        .map(|(l, t, _)| (l, t))
+        .collect()
+}
+
+/// SR-53 trên repo này (không `--base`): đích ngoài code `acf` mà khớp Replacee của dòng PC
+/// `open` thì chỉ báo; còn lại thì đỏ.
+pub fn sr53(root: &Path, d: &Dossier) -> Vec<Finding> {
+    let map_path = Path::new("acf/sr-map.toml");
+    let map = parse_map(&std::fs::read_to_string(root.join(map_path)).unwrap_or_default());
+    let acf = acf_files(&std::fs::read_to_string(root.join(ACF_RS)).unwrap_or_default());
+    let reps = crate::decision::open_replacees(d);
+    sr53_outside(&map, &acf, &reps)
+        .into_iter()
+        .map(|(line, t, old)| Finding {
+            sr: "SR-53",
+            file: map_path.to_path_buf(),
+            line,
+            level: if old { Level::Exempt } else { Level::Red },
+            msg: if old {
+                format!("`{t}` is in a program being replaced (an open Parallel changes row)")
+            } else {
+                format!("`{t}` is not code that `acf check` runs")
+            },
+            fix: Some(format!(
+                "move the check into a file that {ACF_RS} loads, and point the sr-map entry there"
+            )),
+        })
+        .collect()
+}
+
+/// Đọc mọi tệp git theo dõi (kể cả drafts/, để biết hình nào chỉ bản nháp dùng).
+pub fn load_files(root: &Path) -> Result<Vec<(String, Option<String>)>, String> {
+    let out = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["ls-files", "-z"])
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+    }
+    Ok(String::from_utf8_lossy(&out.stdout)
+        .split('\0')
+        .filter(|p| !p.is_empty())
+        .map(|p| (p.to_string(), std::fs::read_to_string(root.join(p)).ok()))
+        .collect())
+}
+
+/// SR-12 với bảng ở `map_path` (SR-29).
+pub fn sr12_at(root: &Path, d: &Dossier, map_path: &Path) -> Vec<Finding> {
+    let map_path = map_path.to_path_buf();
+    let map = std::fs::read_to_string(root.join(&map_path))
+        .map(|t| parse_map(&t))
+        .unwrap_or_default();
+    let unknown = d.unknown_codes();
+    let mut out = Vec::new();
+    for ac in d.defined().into_iter().filter(|c| c.starts_with("AC-")) {
+        let level = if unknown.contains(&ac) {
+            Level::Exempt
+        } else {
+            Level::Red
+        };
+        let f = |line, level, msg: String| Finding {
+            sr: "SR-12",
+            file: map_path.clone(),
+            line,
+            level,
+            msg,
+            fix: None,
+        };
+        match map.get(&ac) {
+            Some((line, targets)) if !targets.is_empty() => {
+                for t in targets {
+                    if let Err(e) = target_ok(root, t) {
+                        out.push(f(
+                            *line,
+                            Level::Red,
+                            format!("{ac}: fitness function does not exist: {e}"),
+                        ));
+                    }
+                }
+            }
+            Some((line, _)) => {
+                out.push(f(*line, level, format!("{ac} has no fitness function yet")))
+            }
+            None => out.push(f(1, level, format!("{ac} is not in the mapping table"))),
+        }
+    }
+    out
+}
+
+/// SR-8: mọi dòng hồ sơ, đích trong bảng ánh xạ và tệp truy về `r` (để xét lại khi R bị bỏ
+/// hay đổi). Trả về các dòng chữ để in.
+pub fn impact(
+    root: &Path,
+    d: &Dossier,
+    files: &[(String, Option<String>)],
+    r: &str,
+) -> Vec<String> {
+    // Một bước: dòng nhắc thẳng tới R (SR có R ở Trace, K có R ở Used by, C có R ở Rationale…).
+    // Đi xa hơn thì gần như cả hồ sơ đều "truy về" mọi R qua BP-1, nên danh sách vô dụng.
+    let g = Graph::new(d);
+    let via: BTreeSet<String> = g
+        .edges
+        .iter()
+        .filter(|(c, e)| *c != r && e.contains(r))
+        .map(|(c, _)| c.clone())
+        .collect();
+    let mut out = Vec::new();
+    for t in &d.tables {
+        for row in &t.rows {
+            let id = row.cells.first().map(|c| c.trim()).unwrap_or("");
+            if via.contains(id) || id == r {
+                out.push(format!("row  {}:{}  {id}", t.file.display(), row.line));
+            }
+        }
+    }
+    if let Ok(text) = std::fs::read_to_string(root.join("acf/sr-map.toml")) {
+        for (id, (line, targets)) in parse_map(&text) {
+            if via.contains(&id) {
+                for x in targets {
+                    out.push(format!("check acf/sr-map.toml:{line}  {id} → {x}"));
+                }
+            }
+        }
+    }
+    for (p, text) in files {
+        if exempt(p) || p.ends_with(".md") {
+            continue;
+        }
+        if let Some(t) = text {
+            let hit: BTreeSet<String> = codes(t)
+                .into_iter()
+                .filter(|c| c == r || via.contains(c))
+                .collect();
+            if !hit.is_empty() {
+                out.push(format!(
+                    "file  {p}  ({})",
+                    hit.into_iter().collect::<Vec<_>>().join(", ")
+                ));
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn sr53_code_acf_chay() {
+        let acf = acf_files("mod x;\n#[path = \"../a.rs\"]\nmod a;\n  #[path = \"../b/c.rs\"]\n#[path = \"x.rs\"]\n");
+        assert_eq!(
+            acf.into_iter().collect::<Vec<_>>(),
+            vec!["acf/src/a.rs", "acf/src/b/c.rs", "acf/src/bin/acf.rs"]
+        );
+        assert!(
+            path_under("old/x.rs#f", "old")
+                && path_under("old", "old/")
+                && path_under("a.rs#f", "a.rs#g")
+        );
+        assert!(!path_under("older/x.rs", "old") && !path_under("x", "") && !path_under("a", "#f"));
+    }
+
+    #[test]
+    fn sr53_dich_ngoai_acf() {
+        let map = parse_map("[SR-1]\nchecks = [\"acf/src/a.rs#f\", \"acf/src/bin/acf.rs#g\", \"acf/src/old.rs#h\", \"acf/src/new.rs\", \"acf/guard/main.rs#k\", \".github/workflows/c.yml\", \".claude/settings.json\", \"acf/tests/t.rs#m\"]\n");
+        let acf = acf_files("#[path = \"../a.rs\"]\n");
+        let reps = vec!["acf/src/old.rs".to_string()];
+        assert_eq!(
+            sr53_outside(&map, &acf, &reps),
+            vec![
+                (1, "acf/src/old.rs#h".to_string(), true),
+                (1, "acf/src/new.rs".to_string(), false)
+            ]
+        );
+        // Với --base: chỉ đích mới trong Replacee là đỏ.
+        assert_eq!(
+            sr53_new("", &map, &acf, &reps),
+            vec![(1, "acf/src/old.rs#h".to_string())]
+        );
+        assert!(sr53_new(
+            "[SR-1]\nchecks = [\"acf/src/old.rs#h\"]\n",
+            &map,
+            &acf,
+            &reps
+        )
+        .is_empty());
+    }
+
+    #[test]
+    fn sr53_tren_ho_so() {
+        let pc = "| ID | Replacee | Replacer | Rationale | Closes with | Status |\n|---|---|---|---|---|---|\n| PC-1 | `acf/src/old.rs` | x | C-1 | SL-1 | open |\n| PC-2 | acf/src/new.rs | x | C-1 | SL-1 | closed |\n";
+        let root = crate::testutil::dir(&[
+            (
+                "acf/sr-map.toml",
+                "[SR-1]\nchecks = [\"acf/src/old.rs#h\", \"acf/src/new.rs\", \"acf/src/a.rs\"]\n",
+            ),
+            ("acf/src/bin/acf.rs", "#[path = \"../a.rs\"]\n"),
+        ]);
+        let d = Dossier::from_texts(&[("solution-space/design.md", pc)]);
+        let got: Vec<(Level, String)> = sr53(&root, &d)
+            .into_iter()
+            .map(|f| (f.level, f.msg))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                (Level::Exempt, "`acf/src/old.rs#h` is in a program being replaced (an open Parallel changes row)".to_string()),
+                (Level::Red, "`acf/src/new.rs` is not code that `acf check` runs".to_string()),
+            ]
+        );
+    }
+
+    fn dossier() -> Dossier {
+        Dossier::from_texts(&[(
+            "s.md",
+            "| ID | Text | Trace |\n|---|---|---|\n| R-1 | x | G-1 |\n| SR-1 | y | R-1 |\n| SR-2 | z | R-1 |\n| KL-1 | w | |\n",
+        )])
+    }
+
+    fn file(p: &str, t: &str) -> (String, Option<String>) {
+        (p.to_string(), Some(t.to_string()))
+    }
+
+    #[test]
+    fn tep_truy_duoc() {
+        assert!(exempt(".github/x") && exempt("drafts/a.md") && exempt("acf/Cargo.lock"));
+        assert!(!exempt("a.rs") && !exempt("acf/src/x.rs"));
+        let g = Graph::new(&dossier());
+        let lone = vec![file("figures/t.svg", "R-1 figures/t.svg")];
+        assert_eq!(sr7(&g, &lone).len(), 1, "hình tự nhắc tên mình không tính");
+    }
+
+    #[test]
+    fn bang_anh_xa_tren_thu_muc() {
+        let d = crate::testutil::dir(&[
+            ("a.rs", "fn f() {}"),
+            ("acf/sr-map.toml", "[SR-1]\nchecks = [\"a.rs#f\"]\n[SR-2]\nchecks = [\"a.rs#g\", \"b.rs\"]\n[SR-9]\nchecks = []\n[AC-1]\nchecks = []\n"),
+        ]);
+        assert!(target_ok(&d, "a.rs#f").is_ok());
+        assert!(target_ok(&d, "a.rs").is_ok());
+        assert!(target_ok(&d, "a.rs#g").is_err());
+        assert!(target_ok(&d, "b.rs").is_err());
+        let ds = Dossier::from_texts(&[(
+            "s.md",
+            "| ID | X | Trace |\n|---|---|---|\n| SR-1 | y | R-1 |\n| SR-2 | z | R-1 |\n| SR-3 | z | R-1 |\n| SR-9 | z | R-1 |\n| AC-1 | a | R-1 |\n| AC-2 | a | R-1 |\n\n| Codes | Unknown (TBD/TBR) | Answered by |\n|---|---|---|\n| SR-3, AC-2 | x | y |\n",
+        )]);
+        let f18 = sr18_at(&d, &ds, Path::new("acf/sr-map.toml"));
+        let red: Vec<&str> = f18
+            .iter()
+            .filter(|f| f.level == Level::Red)
+            .map(|f| f.msg.as_str())
+            .collect();
+        assert_eq!(red.len(), 3, "{red:?}");
+        assert!(red
+            .iter()
+            .any(|m| m.contains("SR-2") && m.contains("function `g`")));
+        assert!(red.iter().any(|m| m.contains("SR-9 has no check yet")));
+        assert_eq!(f18.iter().filter(|f| f.level == Level::Exempt).count(), 1);
+        let f12 = sr12_at(&d, &ds, Path::new("acf/sr-map.toml"));
+        assert_eq!(f12.iter().filter(|f| f.level == Level::Red).count(), 1);
+        assert_eq!(f12.iter().filter(|f| f.level == Level::Exempt).count(), 1);
+        let ok = crate::testutil::dir(&[
+            ("a.rs", "fn f() {}"),
+            (
+                "acf/sr-map.toml",
+                "[SR-1]\nchecks = [\"a.rs#f\"]\n[AC-1]\nchecks = [\"a.rs#f\"]\n",
+            ),
+        ]);
+        let ds1 = Dossier::from_texts(&[(
+            "s.md",
+            "| ID | X | Trace |\n|---|---|---|\n| SR-1 | y | R-1 |\n| AC-1 | a | R-1 |\n",
+        )]);
+        assert!(sr18_at(&ok, &ds1, Path::new("acf/sr-map.toml")).is_empty());
+        assert!(sr12_at(&ok, &ds1, Path::new("acf/sr-map.toml")).is_empty());
+        let missing = crate::testutil::dir(&[("acf/sr-map.toml", "[AC-1]\nchecks = [\"x.rs\"]\n")]);
+        assert_eq!(
+            sr12_at(&missing, &ds1, Path::new("acf/sr-map.toml")).len(),
+            1
+        );
+    }
+
+    #[test]
+    fn tep_truy_duoc_cu() {
+        let g = Graph::new(&dossier());
+        assert!(g.reaches_goal("SR-1"));
+        assert!(!g.reaches_goal("KL-1"));
+        assert!(!g.reaches_goal("SR-9"));
+        let files = vec![
+            file("a.rs", "// SR-1"),
+            file("b.rs", "// KL-1, SR-9"),
+            file("README.md", "R-1 ![h](figures/x.svg) examples/vd"),
+            file("figures/x.svg", "<svg/>"),
+            file("figures/y.svg", "<svg/>"),
+            file("figures/z.svg", "<svg/>"),
+            file("drafts/n.md", "figures/z.svg"),
+            file("examples/vd/p.md", "R-1"),
+            file("acf/Cargo.lock", ""),
+        ];
+        let out = sr7(&g, &files);
+        let red: Vec<_> = out
+            .iter()
+            .filter(|f| f.level == Level::Red)
+            .map(|f| f.file.display().to_string())
+            .collect();
+        assert_eq!(red, vec!["b.rs", "figures/y.svg"]);
+        assert_eq!(out.iter().filter(|f| f.level == Level::Mark).count(), 1);
+    }
+
+    #[test]
+    fn anh_huong_cua_r() {
+        let d = dossier();
+        let files = vec![
+            file("a.rs", "// SR-1"),
+            file("b.rs", "// KL-1"),
+            file("n.md", "SR-1"),
+        ];
+        let out = impact(Path::new("."), &d, &files, "R-1");
+        assert!(out.iter().any(|l| l.ends_with("SR-1")));
+        assert!(out.iter().any(|l| l.ends_with("SR-2")));
+        assert!(out.iter().any(|l| l.contains("a.rs")));
+        assert!(!out.iter().any(|l| l.contains("b.rs") || l.contains("n.md")));
+        assert!(impact(Path::new("."), &d, &files, "R-1")
+            .iter()
+            .any(|l| l.ends_with(" R-1")));
+    }
+
+    #[test]
+    fn doc_bang_anh_xa() {
+        let m = parse_map(
+            "# x\n[SR-1]\nchecks = [\"a.rs#f\", # c\n  \"b.yml\"]\n[SR-2]\nchecks = []\n",
+        );
+        assert_eq!(m["SR-1"].1, vec!["a.rs#f", "b.yml"]);
+        assert!(m["SR-2"].1.is_empty());
+    }
+
+    #[test]
+    fn sr43_fix_sr18() {
+        let root = std::env::temp_dir().join(format!("acf-sr43-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(
+            root.join("m.toml"),
+            "[SR-1]\nchecks = []\n\n[SR-2]\nchecks = [\"x.rs#f\"]\n\n[SR-9]\nchecks = []\n",
+        )
+        .unwrap();
+        let d = Dossier::from_texts(&[
+            (
+                "s.md",
+                "| ID | System requirement | Trace |\n|---|---|---|\n| SR-1 | x | R-1 |\n| SR-2 | y | R-1 |\n| SR-3 | z | R-1 |\n",
+            ),
+            (
+                "u.md",
+                "| Unknown (TBD/TBR) | Codes |\n|---|---|\n| x | SR-3 |\n",
+            ),
+        ]);
+        let got: Vec<String> = sr18_at(&root, &d, Path::new("m.toml"))
+            .into_iter()
+            .filter_map(|f| f.fix)
+            .collect();
+        assert_eq!(
+            got,
+            [
+                "write a check for SR-1 and list it under [SR-1] (m.toml:1) as checks = [\"<file>#<function>\"], or add SR-1 to the Codes cell of an Unknowns row while it has none",
+                "correct `x.rs#f` under [SR-2] (m.toml:4), or create the file or function it names",
+                "none needed now (exempt by an Unknowns row); when it is answered, add a [SR-3] section with checks = [\"<file>#<function>\"] to m.toml, or add SR-3 to the Codes cell of an Unknowns row while it has no check",
+                "remove the [SR-9] section (m.toml:7), or add an SR-9 row to the system requirements table if the SR is real",
+            ]
+        );
+        let got: Vec<String> = sr18_at(&root, &d, Path::new("nope.toml"))
+            .into_iter()
+            .filter_map(|f| f.fix)
+            .collect();
+        assert_eq!(
+            got,
+            ["create nope.toml with one [SR-n] section per SR, or correct `sr_map` in acf.toml (an owner file) to the right path"]
+        );
+        std::fs::remove_dir_all(&root).ok();
+    }
+}

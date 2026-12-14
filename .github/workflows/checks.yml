@@ -1,4 +1,4 @@
-# Adapter CI của bộ kiểm (C-43): gọi tệp chạy trong checks/, không cần agent (AC-3).
+# Adapter CI của bộ kiểm (C-43): gọi tệp chạy trong acf/, không cần agent (AC-3).
 # Bốn job unit-tests, guard, proof1, mutants là check bắt buộc trong
 # .github/branch-protection.json (SR-1). Nằm trong .github/ nên đã khoá: agent không gỡ được
 # check mà không qua chủ dự án (C-31, C-41).
@@ -18,14 +18,14 @@ env:
 
 jobs:
   unit-tests:
-    # Test của checks/, và nợ code (SR-13, C-16): clippy không cảnh báo, định dạng rustfmt.
+    # Test của acf/, và nợ code (SR-13, C-16): clippy không cảnh báo, định dạng rustfmt.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
-      - run: cargo test --locked --manifest-path checks/Cargo.toml
-      - run: cargo clippy --locked --all-targets --manifest-path checks/Cargo.toml -- -D warnings
-      - run: cargo fmt --check --manifest-path checks/Cargo.toml
+      - run: cargo test --locked --manifest-path acf/Cargo.toml
+      - run: cargo clippy --locked --all-targets --manifest-path acf/Cargo.toml -- -D warnings
+      - run: cargo fmt --check --manifest-path acf/Cargo.toml
 
   guard:
     # Giữ R-2: CODEOWNERS khoá đủ (AC-1), cấu hình bảo vệ nhánh (SR-2), tên ở gốc (SR-17).
@@ -35,10 +35,10 @@ jobs:
         with:
           fetch-depth: 0
       - run: rustup toolchain install stable --profile minimal && rustup default stable
-      - run: cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin guard -- check .
+      - run: cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin guard -- check .
       # C-55: sr-map.toml chỉ được thêm, không được bỏ, trừ khi có lựa chọn của chủ dự án.
       - if: github.event_name == 'pull_request'
-        run: cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin guard -- sr-map origin/${{ github.base_ref }} .
+        run: cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin guard -- sr-map origin/${{ github.base_ref }} .
 
   proof1:
     # Proof 1 và các check của hồ sơ (SR-6, SR-7, SR-9, SR-10, SR-12, SR-16, SR-18; D-7, D-8),
@@ -52,9 +52,9 @@ jobs:
           fetch-depth: 0
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - if: github.event_name != 'pull_request'
-        run: cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin acf -- check
+        run: cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin acf -- check
       - if: github.event_name == 'pull_request'
-        run: cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin acf -- check --base origin/${{ github.base_ref }}
+        run: cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin acf -- check --base origin/${{ github.base_ref }}
 
   mutants:
     # SR-11 (C-18, C-20): mutation testing trên phần code vừa đổi có thực hiện SR.
@@ -69,11 +69,11 @@ jobs:
         with:
           tool: cargo-mutants
       - name: cargo mutants trên phần đổi
-        working-directory: checks
+        working-directory: acf
         run: |
-          git diff --relative=checks origin/${{ github.base_ref }}.. > "$RUNNER_TEMP/pr.diff"
+          git diff --relative=acf origin/${{ github.base_ref }}.. > "$RUNNER_TEMP/pr.diff"
           # Tệp thực hiện SR (C-137), đổi thành `-f <đường dẫn trong crate>` cho cargo-mutants.
-          ARGS=$(cd .. && cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin acf -- mutants files | sed -n 's#^checks/\(.*\.rs\)$#-f \1#p')
+          ARGS=$(cd .. && cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin acf -- mutants files | sed -n 's#^acf/\(.*\.rs\)$#-f \1#p')
           set +e
           cargo mutants --no-shuffle --in-diff "$RUNNER_TEMP/pr.diff" $ARGS
           code=$?
@@ -83,4 +83,4 @@ jobs:
           # Mã khác là lỗi (https://mutants.rs/exit-codes.html).
           if [ "$code" != 0 ] && [ "$code" != 2 ] && [ "$code" != 3 ]; then exit "$code"; fi
       # SR-11 (C-138): mutant sống chưa giải thích trong `mutants_explained` thì đỏ.
-      - run: cargo run --locked --quiet --manifest-path checks/Cargo.toml --bin acf -- check --mutants checks/mutants.out/missed.txt
+      - run: cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin acf -- check --mutants acf/mutants.out/missed.txt

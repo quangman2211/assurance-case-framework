@@ -1,10 +1,10 @@
 # Cấu hình acf cho chính repo này (C-136): CI gọi `acf check` thay cho chương trình `checks`.
-dossier = "."
-sr_map = "checks/sr-map.toml"
+dossier = "assurance-case"
+sr_map = "acf/sr-map.toml"
 public_names = ".github/public-names.txt"
 # Tệp của chủ dự án: acf check đòi dòng `Choice:` khi tệp đổi (SR-4); guard đòi CODEOWNERS
-# khoá chúng, cộng ba gốc tin cậy acf.toml, .github/, checks/src/bin/guard/ (SR-51).
-owner_files = ["choices.md", "problem-space/requirements.md", "architecture-characteristics.md", ".github/public-names.txt", "acf.toml", "checks/mutants.toml", "checks/Cargo.toml", ".claude/settings.json"]
+# khoá chúng, cộng ba gốc tin cậy acf.toml, .github/, acf/guard/ (SR-51).
+owner_files = ["assurance-case/choices.md", "assurance-case/problem-space/requirements.md", "assurance-case/architecture-characteristics.md", ".github/public-names.txt", "acf.toml", "acf/mutants.toml", "acf/Cargo.toml", ".claude/settings.json"]
 require_trace = true
-mutants_explained = "checks/mutants.toml"
-cold_read_allow = "checks/cold-read-allow.txt"
+mutants_explained = "acf/mutants.toml"
+cold_read_allow = "acf/cold-read-allow.txt"
