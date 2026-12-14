@@ -1,7 +1,8 @@
 //! `guard sr-map <nhánh gốc> [gốc]` (C-55): bảng `checks/sr-map.toml` không còn khoá bằng
 //! CODEOWNERS, mà do check này giữ. Thay đổi chỉ siết thì xanh: thêm mục, thêm đích. Bỏ một
 //! mục hay một đích thì đỏ, trừ khi một commit trong PR có dòng `Choice: C-n` và C-n có
-//! trong `choices.md` (tệp khoá, nên dòng đó đã qua chủ dự án duyệt).
+//! trong `choices.md` (tệp khoá, nên dòng đó đã qua chủ dự án duyệt). Có `acf.toml` thì
+//! bảng là khoá `sr_map` và `choices.md` nằm trong `dossier` (SR-51).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -78,22 +79,31 @@ fn git(root: &Path, args: &[&str]) -> Result<String, String> {
 
 /// Đỏ của PR `base..HEAD` với `sr-map.toml`.
 pub fn sr_map(root: &Path, base: &str) -> Result<Vec<String>, String> {
+    let cfg = crate::acftoml::load(root)?;
+    let map = cfg
+        .as_ref()
+        .and_then(|c| c.sr_map.clone())
+        .unwrap_or_else(|| SR_MAP.to_string());
+    let choices_md = cfg
+        .as_ref()
+        .map(|c| c.in_dossier("choices.md"))
+        .unwrap_or_else(|| "choices.md".to_string());
     let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
-    let before = git(root, &["show", &format!("{mb}:{SR_MAP}")]).unwrap_or_default();
-    let after = std::fs::read_to_string(root.join(SR_MAP)).unwrap_or_default();
+    let before = git(root, &["show", &format!("{mb}:{map}")]).unwrap_or_default();
+    let after = std::fs::read_to_string(root.join(&map)).unwrap_or_default();
     let gone = removed(&before, &after);
     if gone.is_empty() {
         return Ok(Vec::new());
     }
     let log = git(root, &["log", "--format=%B", &format!("{mb}..HEAD")])?;
-    let choices = std::fs::read_to_string(root.join("choices.md")).unwrap_or_default();
+    let choices = std::fs::read_to_string(root.join(&choices_md)).unwrap_or_default();
     if !cited_choices(&log, &choices).is_empty() {
         return Ok(Vec::new());
     }
     Ok(gone
         .into_iter()
         .map(|g| {
-            format!("{SR_MAP}: {g} but no commit has a `Choice: C-n` that is in choices.md (C-55)")
+            format!("{map}: {g} but no commit has a `Choice: C-n` that is in {choices_md} (C-55)")
         })
         .collect())
 }
@@ -168,6 +178,48 @@ mod tests {
         std::fs::write(d.join(SR_MAP), after).unwrap();
         g(&["commit", "-qam", msg]);
         d
+    }
+
+    #[test]
+    fn doc_acf_toml() {
+        let d = std::env::temp_dir().join(format!("guard-srmap-acf-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("docs")).unwrap();
+        let g = |a: &[&str]| {
+            assert!(Command::new("git")
+                .arg("-C")
+                .arg(&d)
+                .args(a)
+                .output()
+                .unwrap()
+                .status
+                .success())
+        };
+        g(&["init", "-q", "-b", "base"]);
+        g(&["config", "user.email", "t@t"]);
+        g(&["config", "user.name", "t"]);
+        std::fs::write(
+            d.join("acf.toml"),
+            "dossier = \"docs\"\nsr_map = \"m.toml\"\n",
+        )
+        .unwrap();
+        std::fs::write(d.join("m.toml"), A).unwrap();
+        std::fs::write(
+            d.join("docs/choices.md"),
+            "| ID | x |\n|---|---|\n| C-4 | y |\n",
+        )
+        .unwrap();
+        g(&["add", "-A"]);
+        g(&["commit", "-qm", "đầu"]);
+        g(&["checkout", "-qb", "pr"]);
+        std::fs::write(d.join("m.toml"), A.replace(", \"b.rs\"", "")).unwrap();
+        g(&["commit", "-qam", "bỏ"]);
+        let red = sr_map(&d, "base").unwrap();
+        assert_eq!(red.len(), 1, "{red:?}");
+        assert!(red[0].starts_with("m.toml:") && red[0].contains("docs/choices.md"));
+        g(&["commit", "-q", "--allow-empty", "-m", "x\n\nChoice: C-4"]);
+        assert!(sr_map(&d, "base").unwrap().is_empty());
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]
