@@ -1,5 +1,6 @@
-//! Lập luận bảo đảm: Proof 1, mã kế tiếp của dòng hồ sơ, quyết định thiết kế, subdomain, cách chia thư mục, gói phương pháp.
+//! Lập luận bảo đảm: Proof 1, danh sách nợ, mã kế tiếp của dòng hồ sơ, quyết định thiết kế, subdomain, cách chia thư mục, gói phương pháp.
 
+pub mod debt;
 pub mod decision;
 #[allow(dead_code)]
 pub mod method;

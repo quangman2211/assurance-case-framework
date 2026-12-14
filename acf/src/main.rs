@@ -24,7 +24,7 @@ mod trace;
 mod vertical_slice;
 
 use assurance_case::proof1::{Dossier, Finding, Level};
-use assurance_case::{decision, method, partitioning, proof1, subdomain};
+use assurance_case::{debt, decision, method, partitioning, proof1, subdomain};
 use choice::{ownerguard, quadrant, statements};
 use fitness_function::{coldread, mutants, naming, snapshots};
 use installation::{install, scaffold, tools};
@@ -37,7 +37,7 @@ use vertical_slice::slices;
 const PROBLEM: &str = include_str!(concat!(env!("OUT_DIR"), "/problem-space.md"));
 const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md"));
 const USAGE: &str =
-    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] [--mutants <file>] [--cold-read <log.jsonl>] | acf guard install <owner account> | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote> | acf rights show <SR-n|path> | acf trace show <R-n> | acf project search <words> | acf project read <code> | acf project verify <file#code> <quote> | acf docs prompt | acf docs report <file> | acf mutants files | acf status | acf gate | acf slice show <SL-n> | acf new <kind>";
+    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] [--mutants <file>] [--cold-read <log.jsonl>] | acf guard install <owner account> | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote> | acf rights show <SR-n|path> | acf trace show <R-n> | acf project search <words> | acf project read <code> | acf project verify <file#code> <quote> | acf docs prompt | acf docs report <file> | acf mutants files | acf status | acf gate | acf slice show <SL-n> | acf new <kind> | acf debt record";
 
 /// Dòng phiên bản.
 fn version_line() -> String {
@@ -133,7 +133,7 @@ fn check(
         .any(|c| c.starts_with("R-") || c.starts_with("G-"));
     if cfg.require_trace && has_goal {
         // Tệp cấu hình của framework không cần truy về R.
-        let own: Vec<&str> = ["acf.toml"]
+        let own: Vec<&str> = ["acf.toml", debt::FILE]
             .into_iter()
             .chain(cfg.sr_map.as_deref())
             .chain(cfg.public_names.as_deref())
@@ -356,7 +356,7 @@ fn main() -> ExitCode {
         },
         Some(
             "rights" | "trace" | "project" | "docs" | "mutants" | "status" | "gate" | "slice"
-            | "new",
+            | "new" | "debt",
         ) => run_tool(here, &args),
         _ => {
             eprintln!("{USAGE}");
@@ -671,8 +671,18 @@ fn run_check(here: &Path, cfg: &config::Config, flags: &CheckFlags) -> ExitCode 
                     return ExitCode::from(2);
                 }
             }
+            let (mut findings, left) = debt::settle(here, findings);
+            if let Some(b) = base {
+                match debt::sr59_base(here, b) {
+                    Ok(f) => findings.extend(f),
+                    Err(e) => {
+                        eprintln!("acf check --base {b}: {e}");
+                        return ExitCode::from(2);
+                    }
+                }
+            }
             let (text, green) = report(&findings, reqs);
-            print!("{text}");
+            print!("{text}{}", debt::summary(left));
             if green {
                 ExitCode::SUCCESS
             } else {
