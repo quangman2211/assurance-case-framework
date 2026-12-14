@@ -37,7 +37,7 @@ use vertical_slice::slices;
 const PROBLEM: &str = include_str!(concat!(env!("OUT_DIR"), "/problem-space.md"));
 const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md"));
 const USAGE: &str =
-    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] [--mutants <file>] [--cold-read <log.jsonl>] | acf guard install <owner account> | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote> | acf rights show <SR-n|path> | acf trace show <R-n> | acf project search <words> | acf project read <code> | acf project verify <file#code> <quote> | acf docs prompt | acf docs report <file> | acf mutants files | acf status | acf gate | acf slice show <SL-n>";
+    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] [--mutants <file>] [--cold-read <log.jsonl>] | acf guard install <owner account> | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote> | acf rights show <SR-n|path> | acf trace show <R-n> | acf project search <words> | acf project read <code> | acf project verify <file#code> <quote> | acf docs prompt | acf docs report <file> | acf mutants files | acf status | acf gate | acf slice show <SL-n> | acf new <kind>";
 
 /// Dòng phiên bản.
 fn version_line() -> String {
@@ -354,9 +354,10 @@ fn main() -> ExitCode {
                 ExitCode::SUCCESS
             }
         },
-        Some("rights" | "trace" | "project" | "docs" | "mutants" | "status" | "gate" | "slice") => {
-            run_tool(here, &args)
-        }
+        Some(
+            "rights" | "trace" | "project" | "docs" | "mutants" | "status" | "gate" | "slice"
+            | "new",
+        ) => run_tool(here, &args),
         _ => {
             eprintln!("{USAGE}");
             ExitCode::from(2)
