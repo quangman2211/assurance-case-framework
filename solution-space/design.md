@@ -41,4 +41,4 @@ Mỗi lần thay một thành phần bằng cách dựng cái mới bên cạnh 
 
 | ID | Replacee | Replacer | Rationale | Closes with | Status |
 |---|---|---|---|---|---|
-| PC-1 | `checks/src/main.rs`; `checks/src/coldread.rs`; `checks/src/docread.rs`; `checks/src/json.rs`; `checks/src/mutants.rs`; `checks/src/naming.rs`; `checks/src/snapshots.rs`; `checks/src/who.rs` | `checks/src/bin/acf.rs` | C-109 | SL-2e | open |
+| PC-1 | `checks/src/main.rs`; `checks/src/coldread.rs`; `checks/src/docread.rs`; `checks/src/json.rs`; `checks/src/mutants.rs`; `checks/src/naming.rs`; `checks/src/snapshots.rs`; `checks/src/who.rs` | `checks/src/bin/acf.rs` | C-109 | SL-2e | closed |

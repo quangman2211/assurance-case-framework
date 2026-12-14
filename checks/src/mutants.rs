@@ -19,15 +19,6 @@ pub fn files(sr_map: &str) -> Vec<String> {
     set.into_iter().collect()
 }
 
-/// Đối số `-f` cho cargo-mutants, đường dẫn tính từ `checks/` (gốc của crate).
-pub fn file_args(sr_map: &str) -> Vec<String> {
-    files(sr_map)
-        .into_iter()
-        .filter(|p| p.starts_with("checks/") && p.ends_with(".rs"))
-        .flat_map(|p| ["-f".to_string(), p["checks/".len()..].to_string()])
-        .collect()
-}
-
 /// Mutant tương đương đã giải thích: mục `[[equivalent]]` có `mutant = "…"` và `reason = "…"`.
 /// Trả về (mutant, có lý do không).
 pub fn equivalents(text: &str) -> Vec<(String, bool)> {
@@ -117,14 +108,6 @@ mod tests {
         );
         assert_eq!(f[0].file, std::path::PathBuf::from("m.txt"));
         assert!(sr11("m.txt", "", ex).is_empty());
-    }
-
-    #[test]
-    fn doi_so_tep() {
-        let m2 = "[SR-2]\nchecks = [\"docs/x.rs\", \"checks/a.toml\"]\n";
-        assert!(file_args(m2).is_empty());
-        let m = "[SR-1]\nchecks = [\"checks/src/a.rs#f\", \".github/x.yml\", \"checks/src/a.rs#g\", \"checks/src/b.rs\"]\n";
-        assert_eq!(file_args(m), vec!["-f", "src/a.rs", "-f", "src/b.rs"]);
     }
 
     #[test]

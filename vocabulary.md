@@ -110,7 +110,7 @@ Codes (G, R, K…) stay the same in every language.
 | private fact | ③ | none | riêng, sự thật | Something only the owner knows; given once | coined, as above; BMM calls the internal kinds internal Influencers |
 | private choice | ④ | `schema:ChooseAction` | riêng, lựa chọn | Something only the owner decides; the agent puts forward options | coined, as above |
 | reference corpus | | none | bộ não sách | The public texts (books) the agent looks up verbatim as sources for quadrants ① and ② | corpus: *Natural Language Annotation for Machine Learning*, `isbn-9781449332693` section 12 ("a collection of machine-readable texts"), looked up 2026-12-12; the compound name is coined (C-66) |
-| project corpus | | none | bộ não dự án | The owner's dossier in the repo (quadrants ③ and ④), looked up and quote-checked with the `checks` CLI (C-65) | as above; the compound name is coined (C-66) |
+| project corpus | | none | bộ não dự án | The owner's dossier in the repo (quadrants ③ and ④), looked up and quote-checked with `acf project` (C-65, C-137) | as above; the compound name is coined (C-66) |
 
 ## People and time
 

@@ -27,7 +27,7 @@ Tệp này không tả tình hình, vì câu tả tình hình cũ đi mà không
 - Lát nào đang mở: bảng Slices trong [solution-space/specification.md](solution-space/specification.md).
 - Điều còn chờ trả lời: bảng Unknowns trong [problem-space/domain-knowledge.md](problem-space/domain-knowledge.md). Lựa chọn đã chốt: [choices.md](choices.md).
 - Phần chưa chốt: [drafts/](drafts/). Phần nào chốt thì chuyển đi rồi xoá khỏi nháp.
-- Câu trong tệp này hay README đã cũ: chạy `checks doc-read` rồi giao cho một phiên agent mới (SR-33).
+- Câu trong tệp này hay README đã cũ: chạy `acf docs prompt` rồi giao cho một phiên agent mới (SR-33).
 
 ## Cấu trúc
 
