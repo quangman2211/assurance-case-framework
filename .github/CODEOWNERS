@@ -5,6 +5,9 @@
 /problem-space/requirements.md  @quangman2211
 /architecture-characteristics.md  @quangman2211
 
+# Sổ lời (SR-48, C-100): chỉ thêm dòng; khoá như kho (SR-42), không vào owner_files.
+/problem-space/stakeholder-statements.md  @quangman2211
+
 # Lớp giữ của checks/ (C-31, C-41): cấu hình mutation testing,
 # (bảng ánh xạ checks/sr-map.toml không khoá ở đây: guard sr-map giữ, chỉ cho thêm, C-55),
 # các check của R-2 (tên ở solution-space/design.md, D-5).
