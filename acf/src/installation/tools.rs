@@ -117,9 +117,7 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
             }
             Err(_) => Err((format!("cannot read {file}\n"), 2)),
         },
-        ["debt", "record"] => crate::check(root, cfg, None)
-            .map(|(f, _)| crate::assurance_case::debt::write_record(root, &f))
-            .map_err(|e| (format!("acf debt record: {e}\n"), 2)),
+        ["debt", "record"] => debt_record(root, cfg),
         ["mutants", "files"] => Ok((
             lines(&crate::fitness_function::mutants::files(&sr_map(root, cfg))),
             0,
@@ -127,6 +125,13 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
         _ => return None,
     };
     Some(r.unwrap_or_else(|e| e))
+}
+
+/// `acf debt record` (SR-59): chạy `acf check` rồi ghi danh sách nợ lần đầu.
+fn debt_record(root: &Path, cfg: &Config) -> Result<(String, u8), (String, u8)> {
+    crate::check(root, cfg, None)
+        .map(|(f, _)| crate::assurance_case::debt::write_record(root, &f))
+        .map_err(|e| (format!("acf debt record: {e}\n"), 2))
 }
 
 #[cfg(test)]
