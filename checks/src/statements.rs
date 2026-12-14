@@ -653,6 +653,11 @@ mod tests {
         assert!(pseudonymized(b, "Anh Lan ở Hà Nội nói [X-1]"));
         assert!(pseudonymized("ab", "[X-1]"));
         assert!(pseudonymized("ab", "a[X-1]"));
+        assert!(
+            !pseudonymized("xyab", "[A-1]ab[B-1]"),
+            "nothing left to mask at the end"
+        );
+        assert!(pseudonymized("1ab2ab3", "[A-1]ab[B-1]ab[C-1]"));
         assert!(!pseudonymized(b, b), "no token");
         assert!(
             !pseudonymized(b, "Anh [NAME-1] ở [CITY-1] nói không"),
@@ -753,6 +758,15 @@ mod tests {
             (f[0].1.as_str(), f[1].1.as_str()),
             ("choices.md", "choices.md")
         );
+        // Che giả danh qua được khi có `Choice:`; dòng mới một phương án đỏ ở cả hai lần chạy nên không báo lại.
+        let masked = ST.replace("| được |", "| [WORD-1] |");
+        assert!(base_changes(root, paths, (&old, ST), (&old, &masked), &cited).is_empty());
+        assert_eq!(
+            base_changes(root, paths, (&old, ST), (&old, &masked), &none).len(),
+            1
+        );
+        let one = old.clone() + "| C-6 | a | Goal | x | ST-2 | | |\n";
+        assert!(base_changes(root, paths, (&old, ST), (&one, ST), &none).is_empty());
         let gone = ST.replace("| ST-2 | 1/1 | owner | proposal | ý | |\n", "");
         let f = base_changes(root, paths, (&old, ST), (&old, &gone), &cited);
         assert_eq!(
