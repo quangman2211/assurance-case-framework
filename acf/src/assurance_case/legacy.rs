@@ -422,8 +422,9 @@ pub fn sr62_63(
     // Sổ và hồ sơ cũ khai ở điểm rẽ cũng xét: đổi `dossier`, bỏ dòng khai hay bỏ khoá trong nhánh
     // không né được luật.
     let (base_cfg, base_d) = at_rev(root, &mb)?;
+    let base_logs = append_only(&base_d);
     let mut logs = logs.to_vec();
-    for p in append_only(&base_d) {
+    for p in base_logs.clone() {
         if !logs.contains(&p) {
             logs.push(p);
         }
@@ -469,11 +470,32 @@ pub fn sr62_63(
     };
     let mut out = Vec::new();
     if !dirs.is_empty() {
-        let lines: Vec<_> = added(&diff_of(dirs)?)
+        // Sổ trong hồ sơ cũ thoát SR-62 khi đã khai ở điểm rẽ. Sổ khai mới trong nhánh chỉ thoát
+        // khi ở điểm rẽ tệp đã là sổ thật (`survey::log_at`; tệp chưa có thì không): khai một hồ
+        // sơ cũ là sổ, hay đổi tên, chuyển, chép nó sang tệp mới rồi khai, mà ghi thêm vào thì
+        // vẫn đỏ. Sổ mới trong hồ sơ cũ khai ở một PR trước, rồi mới ghi. Xét mỗi tệp một lần.
+        let all = added(&diff_of(dirs)?);
+        let free: BTreeSet<&str> = all
+            .iter()
+            .map(|(f, _, _)| f.as_str())
+            .collect::<BTreeSet<_>>()
             .into_iter()
-            .filter(|(f, _, _)| !under(f, logs))
+            .filter(|f| {
+                // Sổ đã khai ở điểm rẽ chỉ miễn tệp đã có khi ấy: chuyển, chép hồ sơ cũ vào thư
+                // mục sổ, hay tạo tệp mới có nội dung trong đó, vẫn tính cho SR-62.
+                (under(f, &base_logs)
+                    && git(&["cat-file", "-e", &format!("{mb}:{f}")])
+                        .is_ok_and(|o| o.status.success()))
+                    || (under(f, logs) && crate::assurance_case::survey::log_at(root, f, &mb))
+            })
+            .collect();
+        let lines: Vec<_> = all
+            .iter()
+            .filter(|(f, _, _)| !free.contains(f.as_str()))
+            .cloned()
             .collect();
         out.extend(sr62(&lines, defined));
+        out.extend(declared_logs(root, &mb, logs, &base_logs, dirs)?);
     }
     if !logs.is_empty() {
         let old_len = |f: &str| {
@@ -483,6 +505,43 @@ pub fn sr62_63(
                 .then(|| String::from_utf8_lossy(&o.stdout).lines().count())
         };
         out.extend(sr63(&diff_of(logs)?, old_len, logs));
+    }
+    Ok(out)
+}
+
+/// SR-62 lúc khai sổ: sổ khai mới (chưa khai ở điểm rẽ `mb`) mà phủ một tệp hồ sơ cũ (`dirs`) đã
+/// có ở điểm rẽ và chưa là sổ thật thì đỏ ở chính tệp ấy, để khai ở PR này rồi ghi ở PR sau không
+/// né được.
+fn declared_logs(
+    root: &Path,
+    mb: &str,
+    logs: &[String],
+    base_logs: &[String],
+    dirs: &[String],
+) -> Result<Vec<Finding>, String> {
+    let mut out = Vec::new();
+    for p in logs.iter().filter(|p| !under(p, base_logs)) {
+        let o = git(root)
+            .args(["ls-tree", "-r", "-z", "--name-only", mb, "--", p])
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !o.status.success() {
+            return Err(String::from_utf8_lossy(&o.stderr).trim().to_string());
+        }
+        for f in names_z(&o.stdout)
+            .into_iter()
+            .filter(|f| under(f, std::slice::from_ref(p)) && under(f, dirs) && !under(f, base_logs))
+            .filter(|f| !crate::assurance_case::survey::log_at(root, f, mb))
+        {
+            out.push(Finding {
+                sr: "SR-62",
+                file: PathBuf::from(&f),
+                line: 1,
+                level: Level::Red,
+                msg: format!("`{f}` is an old record, not a log at the branch point; it cannot be declared append-only"),
+                fix: Some("take it out of the append-only row: old records only lose lines or turn them into pointers; new lines go into the assurance case".into()),
+            });
+        }
     }
     Ok(out)
 }
@@ -611,11 +670,15 @@ mod tests {
     #[test]
     fn sr63_so_voi_nhanh_goc() {
         let d = crate::testutil::repo(&[
-            ("docs/so/log.md", "| L-1 | a |\n| L-2 | b |\n"),
+            ("docs/so/log.md", "| L-1 | a |\n"),
             ("docs/adr/a.md", "| BR-1 | a |\n"),
         ]);
         let dirs = vec!["docs".to_string()];
         let logs = vec!["docs/so".to_string()];
+        // Ở nhánh gốc sổ đã là sổ thật: hai commit, lần nào cũng chỉ ghi thêm.
+        crate::testutil::write(&d, &[("docs/so/log.md", "| L-1 | a |\n| L-2 | b |\n")]);
+        crate::testutil::git(&d, &["commit", "-qam", "ghi them"]);
+        crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
         // Cấu hình diff của người dùng không làm lệch tên tệp.
         crate::testutil::git(&d, &["config", "diff.mnemonicPrefix", "true"]);
         // Ghi thêm vào sổ: không đỏ, kể cả SR-62 dù sổ nằm trong `legacy_records`.
@@ -646,6 +709,206 @@ mod tests {
         assert!(sr62_63(&d, &[], &logs, &BTreeSet::new(), "nowhere").is_err());
         // Đường dẫn làm git lỗi: báo lỗi, không im lặng.
         assert!(sr62_63(&d, &["/abs".to_string()], &[], &BTreeSet::new(), "base").is_err());
+    }
+
+    /// Repo có hồ sơ cũ `docs/` ở nhánh gốc: `cu.md` một commit, `sua.md` có lần sửa dòng, `k.md`
+    /// là sổ thật (hai commit chỉ ghi thêm), `k.rs` tệp code cùng lịch sử; đứng ở nhánh `pr`.
+    fn repo_ho_so_cu() -> std::path::PathBuf {
+        let d = crate::testutil::repo(&[
+            ("docs/cu.md", "| BR-1 | a |\n"),
+            ("docs/sua.md", "| BR-1 | a |\n"),
+            ("docs/k.rs", "a\n"),
+            ("docs/k.md", "a\n"),
+        ]);
+        crate::testutil::write(
+            &d,
+            &[
+                ("docs/sua.md", "| BR-1 | x |\n"),
+                ("docs/k.rs", "a\nb\n"),
+                ("docs/k.md", "a\nb\n"),
+            ],
+        );
+        crate::testutil::git(&d, &["commit", "-qam", "sua"]);
+        crate::testutil::write(&d, &[("docs/sua.md", "| BR-1 | x |\n| BR-2 | y |\n")]);
+        crate::testutil::git(&d, &["commit", "-qam", "them"]);
+        crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        d
+    }
+
+    #[test]
+    fn sr62_vao_thu_muc_so_da_khai() {
+        // Ở điểm rẽ đã khai thư mục sổ `docs/so` (có `docs/so/a.md`) trong hồ sơ cũ `docs`.
+        let d = crate::testutil::repo(&[
+            ("choices.md", "x\n"),
+            ("problem-space.md", "x\n"),
+            (
+                "solution-space.md",
+                "| Path | Kind | Evidence |\n|---|---|---|\n| `docs/so` | append-only | x |\n| `docs/mix/b.md` | append-only | x |\n",
+            ),
+            ("docs/so/a.md", "| L-1 | a |\n"),
+            ("docs/mix/b.md", "| L-1 | a |\n"),
+            ("docs/r.md", "| R-1 | a |\n"),
+        ]);
+        crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        let dirs = vec!["docs".to_string()];
+        // Chuyển hồ sơ cũ vào thư mục sổ rồi ghi thêm: tệp mới ở điểm rẽ, vẫn đỏ SR-62.
+        crate::testutil::git(&d, &["mv", "docs/r.md", "docs/so/r.md"]);
+        crate::testutil::write(&d, &[("docs/so/r.md", "| R-1 | a |\n| R-3 | c |\n")]);
+        crate::testutil::git(&d, &["add", "-A"]);
+        // Khai thư mục cha của một sổ đã khai: sổ ấy không bị xét lại lúc khai.
+        let logs = vec!["docs/so".to_string(), "docs/mix".to_string()];
+        let f = sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base").unwrap();
+        let got: Vec<(&str, String, usize)> = f
+            .iter()
+            .map(|x| (x.sr, x.file.display().to_string(), x.line))
+            .collect();
+        let r = "docs/so/r.md".to_string();
+        assert_eq!(
+            got,
+            [
+                ("SR-62", r.clone(), 1),
+                ("SR-62", r.clone(), 2),
+                ("SR-63", r.clone(), 1)
+            ],
+            "{f:?}"
+        );
+        // Ghi thêm vào sổ đã có ở điểm rẽ: được.
+        crate::testutil::git(&d, &["reset", "-q", "--hard", "base"]);
+        crate::testutil::write(&d, &[("docs/so/a.md", "| L-1 | a |\n| L-2 | b |\n")]);
+        assert!(sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base")
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn sr62_doi_ten_va_chep_khong_ne_duoc() {
+        let d = repo_ho_so_cu();
+        let dirs = vec!["docs".to_string()];
+        // Đổi tên hay chép hồ sơ cũ sang tệp mới, khai là sổ rồi ghi thêm: vẫn đỏ. Sổ mới trong
+        // hồ sơ cũ phải khai ở một PR trước (khi ấy nó đã khai ở điểm rẽ).
+        crate::testutil::write(
+            &d,
+            &[
+                ("docs/cu.md", "| BR-1 | a |\n"),
+                ("docs/sua.md", "| BR-1 | x |\n| BR-2 | y |\n"),
+                ("docs/cu2.md", "| BR-1 | a |\n| BR-9 | moi |\n"),
+            ],
+        );
+        crate::testutil::git(&d, &["add", "-A"]);
+        let logs = vec!["docs/cu2.md".to_string()];
+        let f = sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base").unwrap();
+        assert_eq!(
+            f.iter()
+                .map(|x| (x.sr, x.file.display().to_string()))
+                .collect::<Vec<_>>(),
+            [
+                ("SR-62", "docs/cu2.md".to_string()),
+                ("SR-62", "docs/cu2.md".to_string())
+            ],
+            "{f:?}"
+        );
+        // Sổ thật ở điểm rẽ (`docs/k.md`), khai trong nhánh rồi ghi thêm: được.
+        crate::testutil::git(&d, &["rm", "-q", "-f", "docs/cu2.md"]);
+        crate::testutil::write(&d, &[("docs/k.md", "a\nb\nc\n")]);
+        let logs = vec!["docs/k.md".to_string()];
+        assert!(sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base")
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn sr62_khai_so_moi_khong_ne_duoc() {
+        // Ở nhánh gốc: hồ sơ cũ `docs/cu.md` (một commit) và `docs/sua.md` (có lần sửa dòng),
+        // chưa khai sổ nào.
+        let d = repo_ho_so_cu();
+        // Sổ thật: tệp văn bản, hai commit chỉ ghi thêm; tệp code cùng lịch sử thì không.
+        use crate::assurance_case::survey::log_at;
+        assert!(log_at(&d, "docs/k.md", "base"));
+        assert!(!log_at(&d, "docs/k.rs", "base"));
+        assert!(!log_at(&d, "docs/cu.md", "base"));
+        assert!(!log_at(&d, "docs/sua.md", "base"));
+        let dirs = vec!["docs".to_string()];
+        // Nhánh khai hai tệp là sổ rồi ghi thêm: SR-62 vẫn đỏ, vì ở điểm rẽ chúng chưa là sổ.
+        let logs = vec!["docs/cu.md".to_string(), "docs/sua.md".to_string()];
+        crate::testutil::write(
+            &d,
+            &[
+                ("docs/cu.md", "| BR-1 | a |\n| BR-9 | moi |\n"),
+                (
+                    "docs/sua.md",
+                    "| BR-1 | x |\n| BR-2 | y |\n| BR-9 | moi |\n",
+                ),
+            ],
+        );
+        let f = sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base").unwrap();
+        let mut files: Vec<String> = f
+            .iter()
+            .filter(|x| x.sr == "SR-62")
+            .map(|x| x.file.display().to_string())
+            .collect();
+        files.sort();
+        // Mỗi tệp hai lỗi: dòng thêm, và khai hồ sơ cũ là sổ.
+        assert_eq!(
+            files,
+            ["docs/cu.md", "docs/cu.md", "docs/sua.md", "docs/sua.md"],
+            "{f:?}"
+        );
+        // Chỉ khai (chưa ghi thêm) hồ sơ cũ là sổ: đỏ ngay lúc khai, để tách hai PR không né được.
+        crate::testutil::write(
+            &d,
+            &[
+                ("docs/cu.md", "| BR-1 | a |\n"),
+                ("docs/sua.md", "| BR-1 | x |\n| BR-2 | y |\n"),
+            ],
+        );
+        let f = sr62_63(&d, &dirs, &["docs".to_string()], &BTreeSet::new(), "base").unwrap();
+        let mut got: Vec<String> = f.iter().map(|x| x.file.display().to_string()).collect();
+        got.sort();
+        assert_eq!(got, ["docs/cu.md", "docs/k.rs", "docs/sua.md"], "{f:?}");
+        assert!(f[0].msg.contains("cannot be declared append-only"), "{f:?}");
+        // Sổ khai ngoài hồ sơ cũ: luật này không xét (SR-63 lo phần ghi).
+        assert!(sr62_63(
+            &d,
+            &["docs/cu.md".to_string()],
+            &["docs/sua.md".to_string()],
+            &BTreeSet::new(),
+            "base"
+        )
+        .unwrap()
+        .is_empty());
+        // Khai một sổ mới chưa có tệp nào ở điểm rẽ: được.
+        assert!(sr62_63(
+            &d,
+            &dirs,
+            &["docs/so-moi".to_string()],
+            &BTreeSet::new(),
+            "base"
+        )
+        .unwrap()
+        .is_empty());
+    }
+
+    #[test]
+    fn sr62_so_da_khai_o_diem_re() {
+        // Sổ đã khai ở điểm rẽ (như sổ của một repo đã áp dụng): không bị xét lại lúc khai, dù
+        // lịch sử của nó chưa đủ để `log_at` nhận là sổ.
+        let d = crate::testutil::repo(&[
+            ("choices.md", "x\n"),
+            ("problem-space.md", "x\n"),
+            (
+                "solution-space.md",
+                "| Path | Kind | Evidence |\n|---|---|---|\n| `docs/so.md` | append-only | x |\n",
+            ),
+            ("docs/so.md", "| L-1 | a |\n"),
+        ]);
+        crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        crate::testutil::write(&d, &[("docs/so.md", "| L-1 | a |\n| L-2 | b |\n")]);
+        let logs = vec!["docs/so.md".to_string()];
+        assert!(
+            sr62_63(&d, &["docs".to_string()], &logs, &BTreeSet::new(), "base")
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]

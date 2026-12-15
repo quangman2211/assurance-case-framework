@@ -192,6 +192,18 @@ pub fn merged(base: &str, p1: &str, p2: &str, cur: &str) -> bool {
 /// Sổ chỉ ghi thêm qua lịch sử nhánh chính (`--first-parent`) của tệp `f`: mỗi commit thường
 /// là `appended`, mỗi commit merge là `merged`. Không có commit nào (git lỗi) thì không phải sổ.
 fn log_history(root: &Path, f: &str) -> bool {
+    log_commits(root, f, "HEAD").is_some_and(|n| n > 0)
+}
+
+/// Tệp `f` đã là sổ ở commit `rev` (SR-62): tệp văn bản (`LOG_EXT`), đổi ít nhất hai lần trên
+/// nhánh chính tới `rev`, và lần nào cũng chỉ ghi thêm ở cuối, như `acf survey` nhận ra sổ.
+pub fn log_at(root: &Path, f: &str, rev: &str) -> bool {
+    let ext = f.rsplit_once('.').map_or("", |(_, e)| e);
+    LOG_EXT.contains(&ext) && log_commits(root, f, rev).is_some_and(|n| n >= 2)
+}
+
+/// Số commit trên nhánh chính tới `rev` chạm `f` khi mọi commit ấy chỉ ghi thêm; không thì `None`.
+fn log_commits(root: &Path, f: &str, rev: &str) -> Option<usize> {
     let run = |args: &[&str]| {
         crate::assurance_case::legacy::git(root)
             .args(args)
@@ -201,17 +213,16 @@ fn log_history(root: &Path, f: &str) -> bool {
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
     };
     let show = |rev: &str| run(&["show", &format!("{rev}:{f}")]).unwrap_or_default();
-    let Some(list) = run(&[
+    let list = run(&[
         "log",
         "--first-parent",
         "--reverse",
         "--format=%H %P",
+        rev,
         "--",
         f,
-    ]) else {
-        return false;
-    };
-    let mut any = false;
+    ])?;
+    let mut n = 0;
     for l in list.lines() {
         let ids: Vec<&str> = l.split_whitespace().collect();
         let Some((c, parents)) = ids.split_first() else {
@@ -227,11 +238,11 @@ fn log_history(root: &Path, f: &str) -> bool {
             _ => appended(&p1, &cur),
         };
         if !ok {
-            return false;
+            return None;
         }
-        any = true;
+        n += 1;
     }
-    any
+    Some(n)
 }
 
 /// Lịch sử từ `git log --format=@%ct --numstat`: số commit, dòng xoá, ngày im theo tệp.
@@ -598,6 +609,17 @@ mod tests {
             }
         );
         assert!(history("junk\n").is_empty());
+    }
+
+    #[test]
+    fn sr64_tep_chua_commit_khong_phai_so() {
+        // Tệp mới chỉ có trong index, chưa commit nào: không phải sổ.
+        let d = crate::testutil::repo(&[("a.md", "x\n")]);
+        crate::testutil::write(&d, &[("moi.md", "x\n")]);
+        crate::testutil::git(&d, &["add", "moi.md"]);
+        assert_eq!(log_commits(&d, "moi.md", "HEAD"), Some(0));
+        assert!(!log_history(&d, "moi.md"));
+        assert!(log_history(&d, "a.md"));
     }
 
     #[test]
