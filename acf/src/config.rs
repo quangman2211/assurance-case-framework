@@ -29,6 +29,8 @@ pub struct Config {
     pub mutants_explained: Option<String>,
     /// Danh sách tệp phiên cold read được đọc.
     pub cold_read_allow: Option<String>,
+    /// Thư mục hồ sơ cũ: chỉ được bớt dòng hay đổi dòng thành lời trỏ (SR-62, C-149).
+    pub legacy_records: Vec<String>,
 }
 
 impl Default for Config {
@@ -50,6 +52,7 @@ impl Default for Config {
             require_trace: false,
             mutants_explained: None,
             cold_read_allow: None,
+            legacy_records: Vec::new(),
         }
     }
 }
@@ -139,6 +142,12 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
             "cold_read_allow" => c.cold_read_allow = Some(string(v).ok_or_else(bad)?),
             "owner_files" => c.owner_files = array(v).ok_or_else(bad)?,
             "locked_files" => c.locked_files = array(v).ok_or_else(bad)?,
+            "legacy_records" => {
+                c.legacy_records = array(v).ok_or_else(bad)?;
+                if c.legacy_records.iter().any(|p| !relative(p)) {
+                    return Err(bad());
+                }
+            }
             "methods" => {
                 c.methods = array(v).ok_or_else(bad)?;
                 if let Some(m) = c.methods.iter().find(|m| crate::assurance_case::method::find(m).is_none()) {
@@ -191,7 +200,7 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
                 return Err((
                     n,
                     format!(
-                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, locked_files, methods, references, reference_command, references_unlocked_until, partitioning_roots, partitioning_level_<n>, partitioning_technical, partitioning_element, partitioning_container, require_trace, mutants_explained, cold_read_allow)"
+                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, locked_files, methods, references, reference_command, references_unlocked_until, partitioning_roots, partitioning_level_<n>, partitioning_technical, partitioning_element, partitioning_container, require_trace, mutants_explained, cold_read_allow, legacy_records)"
                     ),
                 ))
             }
@@ -282,6 +291,7 @@ mod tests {
                 require_trace: false,
                 mutants_explained: None,
                 cold_read_allow: None,
+                legacy_records: Vec::new(),
             }
         );
         let e = parse("").unwrap();
@@ -322,7 +332,13 @@ mod tests {
         assert!(parse("bad = 1")
             .unwrap_err()
             .1
-            .ends_with("mutants_explained, cold_read_allow)"));
+            .ends_with("mutants_explained, cold_read_allow, legacy_records)"));
+        assert_eq!(
+            parse("legacy_records = [\"docs\"]").unwrap().legacy_records,
+            vec!["docs"]
+        );
+        assert!(parse("legacy_records = [\"/abs\"]").is_err());
+        assert!(parse("legacy_records = \"docs\"").is_err());
         let c = parse("mutants_explained = \"m.toml\"\ncold_read_allow = \"a.txt\"").unwrap();
         assert_eq!(c.mutants_explained.as_deref(), Some("m.toml"));
         assert_eq!(c.cold_read_allow.as_deref(), Some("a.txt"));
