@@ -27,6 +27,15 @@ fn action_chay_acf_check() {
     ] {
         assert!(a.contains(part), "action.yml lacks `{part}`");
     }
+    // SR-31: build from source outside the caller's tree, so the pull request's
+    // .cargo/config.toml or rust-toolchain.toml cannot control the build.
+    let build = &a[a.find("else").expect("else branch")..];
+    let cd = build.find("cd \"$RUNNER_TEMP\"\n");
+    let install = build.find("cargo install");
+    assert!(
+        matches!((cd, install), (Some(c), Some(i)) if c < i),
+        "action.yml must `cd \"$RUNNER_TEMP\"` before `cargo install`"
+    );
 }
 
 #[test]
