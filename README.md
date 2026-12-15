@@ -194,7 +194,7 @@ Then, in your project:
 | Command | What it does |
 |---|---|
 | `acf init` | Writes an empty assurance case from the templates into `assurance-case/` (`choices.md`, `problem-space/`, `solution-space/`) and an `acf.toml` that points to it (SR-26, SR-50) |
-| `acf check` | Runs Proof 1 and the assurance case rules; exit code 1 when something blocks (SR-27, SR-29) |
+| `acf check` | Runs Proof 1 and the assurance case rules; exit code 1 when something blocks (SR-27, SR-29). In a git repository it reads the files git tracks plus untracked files that `.gitignore` does not exclude |
 | `acf check --base main` | Also checks that owner files changed only with a `Choice: C-n` line in some commit (SR-31) |
 | `acf check --mutants <file>` | Also reads the surviving mutants of one mutation testing run: each one not explained in the `mutants_explained` file is red (SR-11, C-138) |
 | `acf check --cold-read <log.jsonl>` | Also reads the log of a cold read session: each read outside the `cold_read_allow` list is reported, without blocking (SR-15, C-139) |

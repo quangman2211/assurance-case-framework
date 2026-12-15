@@ -67,6 +67,26 @@ fn walk(root: &Path, rel: &str, out: &mut Vec<(String, Option<String>)>) {
     }
 }
 
+/// Tệp của dự án kèm nội dung: trong repo git là tệp theo `trace::project_paths` (tệp
+/// `.gitignore` loại như `node_modules` không phải tài liệu của dự án), ngoài repo git thì
+/// duyệt thư mục (`walk`).
+fn project_files(root: &Path) -> Vec<(String, Option<String>)> {
+    match trace::project_paths(root) {
+        Some(paths) => paths
+            .into_iter()
+            .map(|p| {
+                let text = std::fs::read_to_string(root.join(&p)).ok();
+                (p, text)
+            })
+            .collect(),
+        None => {
+            let mut v = Vec::new();
+            walk(root, "", &mut v);
+            v
+        }
+    }
+}
+
 /// Các luật đọc được từ hồ sơ, cộng các luật mà `acf.toml` bật.
 /// Trả (phát hiện, số R đã xét).
 fn check(
@@ -76,8 +96,7 @@ fn check(
 ) -> Result<(Vec<Finding>, usize), String> {
     let d = Dossier::load(&root.join(&cfg.dossier))
         .map_err(|e| format!("cannot read the dossier here: {e}"))?;
-    let mut files = Vec::new();
-    walk(root, "", &mut files);
+    let mut files = project_files(root);
     files.sort();
     // Thư mục kho không phải tài liệu của dự án.
     let refdir = ref_dir(cfg);
@@ -978,6 +997,72 @@ mod tests {
         assert!(f
             .iter()
             .all(|x| !["SR-7", "SR-17", "SR-18"].contains(&x.sr)));
+    }
+
+    #[test]
+    fn bo_tep_gitignore_bo() {
+        // Tệp `.gitignore` loại không được xét; tệp mới chưa theo dõi mà không bị loại thì có.
+        let d = testutil::repo(&[
+            ("acf.toml", "dossier = \".\"\n"),
+            (".gitignore", "node_modules/\nignored.md\n"),
+            ("choices.md", "x\n"),
+            ("problem-space.md", "x\n"),
+            ("solution-space.md", "x\n"),
+        ]);
+        testutil::write(
+            &d,
+            &[
+                ("node_modules/p/README.md", "[a](missing.md)\n"),
+                ("ignored.md", "[a](missing.md)\n"),
+                ("new.md", "[a](missing.md)\n"),
+            ],
+        );
+        let (f, _) = check(&d, &config::load(&d).unwrap(), None).unwrap();
+        let files: Vec<_> = f
+            .iter()
+            .map(|x| x.file.to_string_lossy().to_string())
+            .collect();
+        assert!(files.iter().any(|x| x == "new.md"), "{files:?}");
+        assert!(
+            !files
+                .iter()
+                .any(|x| x.starts_with("node_modules") || x == "ignored.md"),
+            "{files:?}"
+        );
+        assert_eq!(
+            config::root_names(&d),
+            [
+                ".gitignore",
+                "acf.toml",
+                "choices.md",
+                "new.md",
+                "problem-space.md",
+                "solution-space.md"
+            ]
+            .iter()
+            .map(|s| s.to_string())
+            .collect()
+        );
+        // SR-37: tên ở gốc bị `.gitignore` loại không thành từ của dự án.
+        let words = crate::assurance_case::subdomain::root_words(&d);
+        assert!(words.iter().any(|w| w.join(" ") == "new"), "{words:?}");
+        assert!(
+            !words
+                .iter()
+                .any(|w| w.iter().any(|x| x == "node" || x == "modules")),
+            "{words:?}"
+        );
+        // Tệp git còn theo dõi mà đã xoá khỏi đĩa không được tính.
+        std::fs::remove_file(d.join("choices.md")).unwrap();
+        let paths = crate::trace::project_paths(&d).unwrap();
+        assert!(!paths.contains(&"choices.md".to_string()), "{paths:?}");
+        testutil::write(&d, &[("choices.md", "x\n")]);
+        let cold = crate::fitness_function::coldread::repo_files(&d);
+        assert!(
+            !cold.iter().any(|x| x.starts_with("node_modules")),
+            "{cold:?}"
+        );
+        assert!(cold.contains(&"new.md".to_string()), "{cold:?}");
     }
 
     #[test]
