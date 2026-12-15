@@ -491,6 +491,28 @@ pub fn sr62_63(
             .cloned()
             .collect();
         out.extend(sr62(&lines, defined));
+        // Khai sổ mới phủ hồ sơ cũ: mọi tệp hồ sơ cũ đã có ở điểm rẽ dưới đường dẫn ấy phải đã là
+        // sổ thật, không thì đỏ ngay lúc khai, để khai ở PR này rồi ghi ở PR sau không né được.
+        for p in logs.iter().filter(|p| !under(p, &base_logs)) {
+            let o = git(&["ls-tree", "-r", "-z", "--name-only", &mb, "--", p])?;
+            if !o.status.success() {
+                return Err(String::from_utf8_lossy(&o.stderr).trim().to_string());
+            }
+            for f in names_z(&o.stdout)
+                .into_iter()
+                .filter(|f| under(f, std::slice::from_ref(p)) && under(f, dirs))
+                .filter(|f| !crate::assurance_case::survey::log_at(root, f, &mb))
+            {
+                out.push(Finding {
+                    sr: "SR-62",
+                    file: PathBuf::from(&f),
+                    line: 1,
+                    level: Level::Red,
+                    msg: format!("`{f}` is an old record, not a log at the branch point; it cannot be declared append-only"),
+                    fix: Some("take it out of the append-only row: old records only lose lines or turn them into pointers; new lines go into the assurance case".into()),
+                });
+            }
+        }
     }
     if !logs.is_empty() {
         let old_len = |f: &str| {
@@ -717,7 +739,45 @@ mod tests {
             .map(|x| x.file.display().to_string())
             .collect();
         files.sort();
-        assert_eq!(files, ["docs/cu.md", "docs/sua.md"], "{f:?}");
+        // Mỗi tệp hai lỗi: dòng thêm, và khai hồ sơ cũ là sổ.
+        assert_eq!(
+            files,
+            ["docs/cu.md", "docs/cu.md", "docs/sua.md", "docs/sua.md"],
+            "{f:?}"
+        );
+        // Chỉ khai (chưa ghi thêm) hồ sơ cũ là sổ: đỏ ngay lúc khai, để tách hai PR không né được.
+        crate::testutil::write(
+            &d,
+            &[
+                ("docs/cu.md", "| BR-1 | a |\n"),
+                ("docs/sua.md", "| BR-1 | x |\n| BR-2 | y |\n"),
+            ],
+        );
+        let f = sr62_63(&d, &dirs, &["docs".to_string()], &BTreeSet::new(), "base").unwrap();
+        let mut got: Vec<String> = f.iter().map(|x| x.file.display().to_string()).collect();
+        got.sort();
+        assert_eq!(got, ["docs/cu.md", "docs/k.rs", "docs/sua.md"], "{f:?}");
+        assert!(f[0].msg.contains("cannot be declared append-only"), "{f:?}");
+        // Sổ khai ngoài hồ sơ cũ: luật này không xét (SR-63 lo phần ghi).
+        assert!(sr62_63(
+            &d,
+            &["docs/cu.md".to_string()],
+            &["docs/sua.md".to_string()],
+            &BTreeSet::new(),
+            "base"
+        )
+        .unwrap()
+        .is_empty());
+        // Khai một sổ mới chưa có tệp nào ở điểm rẽ: được.
+        assert!(sr62_63(
+            &d,
+            &dirs,
+            &["docs/so-moi".to_string()],
+            &BTreeSet::new(),
+            "base"
+        )
+        .unwrap()
+        .is_empty());
         // Đổi tên hay chép hồ sơ cũ sang tệp mới, khai là sổ rồi ghi thêm: vẫn đỏ. Sổ mới trong
         // hồ sơ cũ phải khai ở một PR trước (khi ấy nó đã khai ở điểm rẽ).
         crate::testutil::write(
@@ -748,6 +808,29 @@ mod tests {
         assert!(sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base")
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn sr62_so_da_khai_o_diem_re() {
+        // Sổ đã khai ở điểm rẽ (như sổ của một repo đã áp dụng): không bị xét lại lúc khai, dù
+        // lịch sử của nó chưa đủ để `log_at` nhận là sổ.
+        let d = crate::testutil::repo(&[
+            ("choices.md", "x\n"),
+            ("problem-space.md", "x\n"),
+            (
+                "solution-space.md",
+                "| Path | Kind | Evidence |\n|---|---|---|\n| `docs/so.md` | append-only | x |\n",
+            ),
+            ("docs/so.md", "| L-1 | a |\n"),
+        ]);
+        crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        crate::testutil::write(&d, &[("docs/so.md", "| L-1 | a |\n| L-2 | b |\n")]);
+        let logs = vec!["docs/so.md".to_string()];
+        assert!(
+            sr62_63(&d, &["docs".to_string()], &logs, &BTreeSet::new(), "base")
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
