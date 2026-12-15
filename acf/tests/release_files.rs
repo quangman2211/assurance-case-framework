@@ -27,15 +27,54 @@ fn action_chay_acf_check() {
     ] {
         assert!(a.contains(part), "action.yml lacks `{part}`");
     }
-    // SR-31: build from source outside the caller's tree, so the pull request's
-    // .cargo/config.toml or rust-toolchain.toml cannot control the build.
-    let build = &a[a.find("else").expect("else branch")..];
-    let cd = build.find("cd \"$RUNNER_TEMP\"\n");
-    let install = build.find("cargo install");
     assert!(
-        matches!((cd, install), (Some(c), Some(i)) if c < i),
-        "action.yml must `cd \"$RUNNER_TEMP\"` before `cargo install`"
+        builds_outside_caller(&a),
+        "action.yml must `cd \"$RUNNER_TEMP\"` on the line before `cargo install`"
     );
+}
+
+/// SR-31: in the "Install acf" step, after the line `else`, the line right before
+/// `cargo install` is `cd "$RUNNER_TEMP"`, so the caller's .cargo/config.toml or
+/// rust-toolchain.toml cannot control the build. Lines are compared whole.
+fn builds_outside_caller(action: &str) -> bool {
+    let lines: Vec<&str> = action.lines().map(str::trim).collect();
+    let Some(step) = lines.iter().position(|l| *l == "- name: Install acf") else {
+        return false;
+    };
+    let step = &lines[step + 1..];
+    let step = &step[..step
+        .iter()
+        .position(|l| l.starts_with("- name:"))
+        .unwrap_or(step.len())];
+    let Some(e) = step.iter().position(|l| *l == "else") else {
+        return false;
+    };
+    let after = &step[e + 1..];
+    match after.iter().position(|l| l.starts_with("cargo install ")) {
+        Some(i) if i > 0 => after[i - 1] == "cd \"$RUNNER_TEMP\"",
+        _ => false,
+    }
+}
+
+#[test]
+fn sr31_build_ngoai_cay() {
+    let good = "    - name: Install acf\n      run: |\n        if x; then\n          y\n        else\n          # comment\n          cd \"$RUNNER_TEMP\"\n          cargo install --path p\n        fi\n    - name: acf check\n";
+    assert!(builds_outside_caller(good));
+    for bad in [
+        good.replace("cd \"$RUNNER_TEMP\"", "# cd \"$RUNNER_TEMP\""),
+        good.replace(
+            "        else\n          # comment",
+            "        # else\n          # comment",
+        ),
+        good.replace(
+            "cargo install --path",
+            "RUSTC_WRAPPER=w cargo install --path",
+        ),
+        good.replace("cd \"$RUNNER_TEMP\"\n          cargo", "cargo"),
+        good.replace("- name: Install acf", "- name: Other"),
+    ] {
+        assert!(!builds_outside_caller(&bad), "{bad}");
+    }
 }
 
 #[test]
