@@ -488,6 +488,20 @@ mod tests {
         }
         assert_eq!(n, 5, "{text}");
         assert!(!text.contains("PR #1") && !text.contains("PR #2") && !text.contains("PR #3"));
+        // Tệp trong `locked_files` của nhánh chính cũng là gốc tin cậy.
+        let mut f = repo();
+        f.0.insert(
+            "repos/u/r/contents/acf.toml?ref=main".into(),
+            format!(
+                r#"{{"encoding":"base64","content":"{}"}}"#,
+                b64("locked_files = [\"src/b.rs\"]\n")
+            ),
+        );
+        let (locked, _) = audit(&f, "u/r", "2026-12-15").unwrap();
+        assert!(
+            locked.contains("commit c3: pushed to main") && locked.contains("touches src/b.rs"),
+            "{locked}"
+        );
         // Số tệp API liệt kê nhiều hơn `changed_files`: lỗi.
         let mut f = repo();
         f.0.insert(
