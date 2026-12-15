@@ -722,6 +722,7 @@ fn run_check(here: &Path, cfg: &config::Config, flags: &CheckFlags) -> ExitCode 
                         b,
                     )?);
                     f.extend(assurance_case::frozen::sr65_base(here, &cfg.dossier, b)?);
+                    f.extend(assurance_case::kinds::sr66_base(here, &cfg.dossier, b)?);
                     Ok(f)
                 });
                 match more {
@@ -735,10 +736,13 @@ fn run_check(here: &Path, cfg: &config::Config, flags: &CheckFlags) -> ExitCode 
             let (text, green) = report(&findings, reqs);
             let kinds = Dossier::load(&here.join(&cfg.dossier))
                 .map(|d| {
+                    // Cùng tập tệp `sr66` xét: bỏ thư mục kho tham chiếu.
+                    let refdir = format!("{}/", ref_dir(cfg));
                     let names: Vec<String> = trace::load_files(here)
                         .unwrap_or_default()
                         .into_iter()
                         .map(|(p, _)| p)
+                        .filter(|p| !p.starts_with(&refdir))
                         .collect();
                     assurance_case::kinds::counts(here, &d, &names)
                 })

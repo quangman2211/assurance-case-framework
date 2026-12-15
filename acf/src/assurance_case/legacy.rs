@@ -206,11 +206,21 @@ pub fn append_only(d: &Dossier) -> Vec<String> {
     kind_paths(d, "append-only")
 }
 
-/// Đường dẫn khai loại `kind` trong bảng loại tệp (bảng có cột `Path` và `Kind`), chuẩn hoá.
+/// Bảng loại tệp: bảng có cột `Path` và `Kind` ở tầng Design (`solution-space.md` hay thư mục
+/// `solution-space/`), như C-150 viết; bảng khác có hai cột ấy (thành phần, dịch vụ) không tính.
+pub fn is_kinds_table(t: &crate::table::Table) -> bool {
+    t.has_header(&["Path", "Kind"])
+        && t.file.components().any(|c| {
+            let c = c.as_os_str();
+            c == "solution-space.md" || c == "solution-space"
+        })
+}
+
+/// Đường dẫn khai loại `kind` trong bảng loại tệp, chuẩn hoá.
 pub fn kind_paths(d: &Dossier, kind: &str) -> Vec<String> {
     d.tables
         .iter()
-        .filter(|t| t.has_header(&["Path", "Kind"]))
+        .filter(|t| is_kinds_table(t))
         .flat_map(|t| {
             t.rows
                 .iter()
