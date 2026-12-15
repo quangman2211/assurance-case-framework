@@ -549,18 +549,26 @@ fn tep_co_loai_chi_chiu_luat_cua_loai() {
         design,
         &text.replace(
             "|---|---|---|\n\nKinds",
-            "|---|---|---|\n| `docs/so/` | append-only | test |\n\nKinds",
+            "|---|---|---|\n| `./docs/so/` | append-only | test |\n| `docs/nhật-ký.md` | append-only | test |\n\nKinds",
         ),
     );
     assert!(std::fs::read_to_string(d.join(design))
         .unwrap()
-        .contains("`docs/so/`"));
+        .contains("`./docs/so/`"));
+    // Hồ sơ mới có một mã để lời trỏ trỏ tới.
+    let spec = "assurance-case/solution-space/specification.md";
+    let s = std::fs::read_to_string(d.join(spec)).unwrap();
+    w(
+        spec,
+        &format!("{s}\n| ID | Note |\n|---|---|\n| D-1 | x |\n"),
+    );
     let toml = std::fs::read_to_string(d.join("acf.toml")).unwrap();
     w(
         "acf.toml",
-        &format!("{toml}legacy_records = [\"docs/old/\"]\n"),
+        &format!("{toml}legacy_records = [\"./docs/old/\"]\n"),
     );
     w("docs/so/log.md", "a\nb\n");
+    w("docs/nhật-ký.md", "a\nb\n");
     w("docs/old/r.md", "| R-1 | x |\n| R-2 | y |\n");
     w("notes.md", "n\n");
     g(&["add", "-A"]);
@@ -588,20 +596,30 @@ fn tep_co_loai_chi_chiu_luat_cua_loai() {
         let (code, out, err) = acf(&["check", "--base", "base"], &d);
         assert_eq!(code, want, "{case}: {out}{err}");
         assert!(out.contains(has), "{case}: {out}");
-        assert!(
-            !out.contains("SR-59") && !out.contains("RED  SR-7"),
-            "{case}: {out}"
-        );
+        assert!(!out.contains("SR-59"), "{case}: {out}");
         g(&["checkout", "-q", "."]);
+        let _ = std::fs::remove_file(d.join("docs/so/new.rs"));
     };
+    check(0, "green", "nhánh chưa đổi gì");
     w("docs/so/log.md", "a\nb\nc\n");
     check(0, "green", "thêm dòng cuối sổ");
+    w("docs/nhật-ký.md", "a\nb\nc\n");
+    check(0, "green", "thêm dòng cuối sổ tên có dấu");
     w("docs/old/r.md", "| R-1 | x |\n");
     check(0, "green", "xoá dòng hồ sơ cũ");
-    w("docs/old/r.md", "| R-1 | moved to R-9 |\n| R-2 | y |\n");
+    w("docs/old/r.md", "| R-1 | moved to D-1 |\n| R-2 | y |\n");
     check(0, "green", "đổi dòng hồ sơ cũ thành lời trỏ");
+    w("docs/old/r.md", "| R-1 | moved to KL-1 |\n| R-2 | y |\n");
+    check(1, "does not define", "lời trỏ treo");
     w("docs/so/log.md", "a\nX\n");
     check(1, "SR-63", "sửa giữa sổ");
+    w("docs/nhật-ký.md", "X\nb\n");
+    check(1, "SR-63 docs/nhật-ký.md:1", "sửa sổ tên có dấu");
     w("docs/old/r.md", "| R-1 | x |\n| R-2 | y |\n| R-3 | z |\n");
     check(1, "SR-62", "thêm cuối hồ sơ cũ");
+    // Khai thư mục sổ không miễn được tệp code mới trong đó: vẫn phải truy về R.
+    w("docs/so/new.rs", "fn a() {}\n");
+    g(&["add", "docs/so/new.rs"]);
+    check(1, "SR-7 docs/so/new.rs", "tệp code dưới thư mục sổ");
+    g(&["rm", "-q", "--cached", "docs/so/new.rs"]);
 }
