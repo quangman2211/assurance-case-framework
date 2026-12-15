@@ -51,25 +51,25 @@ jobs:
         with:
           fetch-depth: 0
       - run: rustup toolchain install stable --profile minimal && rustup default stable
-      - if: github.event_name != 'pull_request'
-        run: cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin acf -- check
-      - if: github.event_name == 'pull_request'
-        run: cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin acf -- check --base origin/${{ github.base_ref }}
       # SR-71 (C-154) chạy bằng bản `acf` build từ nhánh đích, ở thư mục riêng ngoài cây PR và
       # đứng ở thư mục ấy (cargo đọc `.cargo/` và `rust-toolchain*` theo thư mục đang đứng),
       # rồi chỉ đọc cây PR như dữ liệu: PR sửa code `acf` để bỏ qua SR-71 không làm luật xanh.
       # Bản nhánh đích không đọc được `acf.toml` của PR (mã 2) thì đỏ, trừ khi PR đổi chính
-      # `acf.toml` (tệp khoá, chủ dự án duyệt).
+      # `acf.toml` (tệp khoá, chủ dự án duyệt). Bước này chạy trước mọi bước chạy code của PR
+      # (`build.rs`, `.cargo/config.toml`, code `acf`): code ấy có thể ghi `$GITHUB_ENV`,
+      # `$GITHUB_PATH` hay `~/.cargo` và làm bẩn bản build của nhánh đích.
       - if: github.event_name == 'pull_request'
         name: SR-71 bằng bản nhánh đích
         env:
           BASE: ${{ github.base_ref }}
         run: |
           set -uo pipefail
+          unset RUSTC_WRAPPER CARGO_BUILD_RUSTC_WRAPPER
           git worktree add -q "$RUNNER_TEMP/base" "origin/$BASE"
           (cd "$RUNNER_TEMP/base" && cargo build --locked --quiet --manifest-path acf/Cargo.toml --bin acf --target-dir "$RUNNER_TEMP/base-target")
-          "$RUNNER_TEMP/base-target/debug/acf" check --base "origin/$BASE" > "$RUNNER_TEMP/base-check.txt"
-          code=$?
+          # Shell của Actions có `-e`: giữ mã thoát thay vì dừng bước.
+          code=0
+          "$RUNNER_TEMP/base-target/debug/acf" check --base "origin/$BASE" > "$RUNNER_TEMP/base-check.txt" || code=$?
           if [ "$code" = 2 ]; then
             if git diff --quiet "origin/$BASE"... -- acf.toml; then
               echo "the target branch's acf cannot read this tree (exit 2)"; exit 1
@@ -77,6 +77,10 @@ jobs:
             echo "acf.toml changed in this pull request: SR-71 by the target branch's acf skipped"; exit 0
           fi
           if grep '^RED   SR-71 ' "$RUNNER_TEMP/base-check.txt"; then exit 1; fi
+      - if: github.event_name != 'pull_request'
+        run: cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin acf -- check
+      - if: github.event_name == 'pull_request'
+        run: cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin acf -- check --base origin/${{ github.base_ref }}
 
   mutants:
     # SR-11 (C-18, C-20): mutation testing trên phần code vừa đổi có thực hiện SR.

@@ -21,7 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Không có `ref`: checkout nhánh mặc định, không phải code của PR.
-      - uses: actions/checkout@v4
+      # Ghim theo SHA (C-154); không giữ token trong `.git/config`.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - name: acf guard approval
         env:
