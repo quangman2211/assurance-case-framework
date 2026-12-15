@@ -219,7 +219,7 @@ checks = ["acf/src/assurance_case/kinds.rs#sr68_mot_thu_muc_mot_loai", "acf/src/
 checks = ["acf/src/assurance_case/frozen.rs#sr65_ham_thuan", "acf/src/assurance_case/frozen.rs#sr65_bon_kieu_doi", "acf/src/assurance_case/frozen.rs#sr65_so_thanh_dong_bang", "acf/tests/acf_cli.rs#sr65_luu_tru_dong_bang", "acf/src/assurance_case/frozen.rs#sr65_khong_ne_duoc", "acf/src/assurance_case/frozen.rs#sr65_chi_mien_tep_van_ban"]
 
 [SR-69]
-checks = []
+checks = ["acf/src/choice/approval.rs#sr69_xep_tep", "acf/src/choice/approval.rs#sr69_xep_workflow", "acf/src/choice/approval.rs#sr69_doc_dong_ghim", "acf/src/choice/approval.rs#sr69_ghim_trung_tinh", "acf/src/choice/approval.rs#sr69_luot_duyet", "acf/src/choice/approval.rs#sr69_chu_du_an_va_base64", "acf/src/choice/approval.rs#sr69_chay_tren_pr", "acf/src/choice/approval.rs#sr69_ghim_tren_pr", "acf/src/choice/approval.rs#sr69_doc_het_cac_trang", "acf/src/choice/approval.rs#sr69_khong_doan", "acf/src/choice/approval.rs#sr69_luot_duyet_tren_pr", "acf/tests/acf_cli.rs#sr69_guard_approval_goi_gh"]
 
 [SR-70]
 checks = []

@@ -4,7 +4,7 @@
 
 #[path = "../../guard/codeowners.rs"]
 #[allow(dead_code)]
-mod codeowners;
+pub(crate) mod codeowners;
 
 use crate::assurance_case::proof1::Dossier;
 use std::path::Path;
