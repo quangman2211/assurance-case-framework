@@ -1043,6 +1043,20 @@ mod tests {
             .map(|s| s.to_string())
             .collect()
         );
+        // SR-37: tên ở gốc bị `.gitignore` loại không thành từ của dự án.
+        let words = crate::assurance_case::subdomain::root_words(&d);
+        assert!(words.iter().any(|w| w.join(" ") == "new"), "{words:?}");
+        assert!(
+            !words
+                .iter()
+                .any(|w| w.iter().any(|x| x == "node" || x == "modules")),
+            "{words:?}"
+        );
+        // Tệp git còn theo dõi mà đã xoá khỏi đĩa không được tính.
+        std::fs::remove_file(d.join("choices.md")).unwrap();
+        let paths = crate::trace::project_paths(&d).unwrap();
+        assert!(!paths.contains(&"choices.md".to_string()), "{paths:?}");
+        testutil::write(&d, &[("choices.md", "x\n")]);
         let cold = crate::fitness_function::coldread::repo_files(&d);
         assert!(
             !cold.iter().any(|x| x.starts_with("node_modules")),
