@@ -245,7 +245,7 @@ pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>, logs: &[String]
         let (minus, plus, eol) = hunk_body(&lines, i);
         let eol_only = eol
             && a + removed == len + 1
-            && plus.len() > minus.len()
+            && plus.len() >= minus.len()
             && plus[..minus.len()] == minus[..];
         let msg = if removed > 0 && !eol_only {
             "line changed or deleted in an append-only log"
@@ -566,6 +566,10 @@ mod tests {
             added(eol),
             [("docs/so/a.md".to_string(), 6, "f".to_string())]
         );
+        // Chỉ thêm xuống dòng cuối tệp, không thêm dòng: chữ không đổi, không đỏ.
+        let nl = "diff --git x\n--- a/docs/so/a.md\n+++ b/docs/so/a.md\n@@ -5 +5 @@\n-e\n\\ No newline at end of file\n+e\n";
+        assert!(sr63(nl, len, &[]).is_empty());
+        assert!(added(nl).is_empty());
         // Sửa dòng cuối, hay dấu ở dòng giữa: vẫn đỏ.
         let edit = eol.replace("+e\n+f", "+E\n+f");
         assert_eq!(sr63(&edit, len, &[]).len(), 1);
