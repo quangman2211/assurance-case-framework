@@ -217,3 +217,12 @@ checks = ["acf/src/assurance_case/kinds.rs#sr68_mot_thu_muc_mot_loai", "acf/src/
 
 [SR-65]
 checks = ["acf/src/assurance_case/frozen.rs#sr65_ham_thuan", "acf/src/assurance_case/frozen.rs#sr65_bon_kieu_doi", "acf/src/assurance_case/frozen.rs#sr65_so_thanh_dong_bang", "acf/tests/acf_cli.rs#sr65_luu_tru_dong_bang", "acf/src/assurance_case/frozen.rs#sr65_khong_ne_duoc", "acf/src/assurance_case/frozen.rs#sr65_chi_mien_tep_van_ban"]
+
+[SR-69]
+checks = []
+
+[SR-70]
+checks = []
+
+[SR-71]
+checks = []
