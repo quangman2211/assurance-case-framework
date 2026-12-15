@@ -79,6 +79,7 @@ fn guard_install() {
     assert!(out.contains("branches/main/protection"), "{out}");
     let (code, _, err) = acf(&["guard", "install", "an"], &d);
     assert_eq!(code, 1);
+    assert!(err.contains("already exists, nothing written"), "{err}");
     assert!(
         err.contains(".github/CODEOWNERS, .github/workflows/acf.yml"),
         "{err}"
@@ -86,6 +87,35 @@ fn guard_install() {
     assert_eq!(acf(&["guard", "install"], &d).0, 2);
     std::fs::write(d.join("acf.toml"), "bad\n").unwrap();
     assert_eq!(acf(&["guard", "install", "an"], &d).0, 2);
+    // Repo đã có workflow: vẫn ghi CODEOWNERS, báo tệp giữ nguyên; lệnh bảo vệ nhánh dùng nhánh
+    // chính, không dùng nhánh đang đứng.
+    let e = tmp("g2");
+    git_ok(&e, &["init", "-q", "-b", "main"]);
+    git_ok(
+        &e,
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "a",
+        ],
+    );
+    git_ok(&e, &["checkout", "-q", "-b", "acf-guard"]);
+    std::fs::create_dir_all(e.join(".github/workflows")).unwrap();
+    std::fs::write(e.join(".github/workflows/acf.yml"), "name: cu\n").unwrap();
+    let (code, out, err) = acf(&["guard", "install", "an"], &e);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(
+        out.starts_with("created .github/CODEOWNERS\nkept .github/workflows/acf.yml: it already exists, not changed\n"),
+        "{out}"
+    );
+    assert!(out.contains("branches/main/protection"), "{out}");
+    assert!(!out.contains("branches/acf-guard/"), "{out}");
 }
 
 #[test]

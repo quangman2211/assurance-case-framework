@@ -664,14 +664,16 @@ fn run_method_add(here: &Path, pack: &str) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Mã 0 khi ghi xong, 1 khi đã có tệp, 2 khi không phải repo git.
+/// Mã 0 khi ghi được ít nhất một tệp, 1 khi mọi tệp đã có, 2 khi không phải repo git.
 fn run_install(here: &Path, account: &str, cfg: &config::Config) -> ExitCode {
     match install::install(here, account, cfg, env!("CARGO_PKG_VERSION")) {
-        install::Outcome::Written(files) => {
-            files.iter().for_each(|p| println!("created {p}"));
+        install::Outcome::Written { written, kept } => {
+            written.iter().for_each(|p| println!("created {p}"));
+            kept.iter()
+                .for_each(|p| println!("kept {p}: it already exists, not changed"));
             print!(
                 "\n{}",
-                install::instructions(account, &install::branch(here))
+                install::instructions(account, &install::default_branch(here))
             );
             ExitCode::SUCCESS
         }

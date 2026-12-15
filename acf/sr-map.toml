@@ -84,7 +84,7 @@ checks = ["acf/src/choice/sr4.rs#decision_items", "acf/src/choice/sr4.rs#decisio
 checks = ["acf/src/config.rs#parse", "acf/src/config.rs#sr17", "acf/src/main.rs#check", "acf/tests/acf_cli.rs#acf_toml_sai_thi_ma_2"]
 
 [SR-30]
-checks = ["acf/src/installation/install.rs#install", "acf/src/installation/install.rs#codeowners", "acf/src/installation/install.rs#protection_command", "acf/tests/acf_cli.rs#guard_install"]
+checks = ["acf/src/installation/install.rs#install", "acf/src/installation/install.rs#codeowners", "acf/src/installation/install.rs#protection_command", "acf/tests/acf_cli.rs#guard_install", "acf/src/installation/install.rs#default_branch"]
 
 [SR-31]
 checks = ["acf/src/choice/ownerguard.rs#run", "acf/src/choice/ownerguard.rs#cited", "acf/tests/acf_cli.rs#check_base_khong_phai_git", "acf/tests/release_files.rs#action_chay_acf_check"]

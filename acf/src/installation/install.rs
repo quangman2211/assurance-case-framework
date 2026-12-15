@@ -62,6 +62,43 @@ pub fn branch(root: &Path) -> String {
         .unwrap_or_else(|| "main".into())
 }
 
+/// Nhánh chính, để bảo vệ: nhánh `origin/HEAD` trỏ tới; không có thì `main` hay `master` nếu có
+/// (ở máy hay ở `origin`); không có nữa thì nhánh hiện tại. Không lấy nhánh đang đứng trước, vì
+/// agent hay chạy lệnh trên nhánh làm việc, chép lệnh in ra thì bảo vệ nhầm nhánh.
+pub fn default_branch(root: &Path) -> String {
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(args)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+    };
+    if let Some(b) = git(&[
+        "symbolic-ref",
+        "--quiet",
+        "--short",
+        "refs/remotes/origin/HEAD",
+    ])
+    .and_then(|r| r.strip_prefix("origin/").map(String::from))
+    {
+        return b;
+    }
+    ["main", "master"]
+        .into_iter()
+        .find(|b| {
+            [
+                format!("refs/heads/{b}"),
+                format!("refs/remotes/origin/{b}"),
+            ]
+            .iter()
+            .any(|r| git(&["rev-parse", "--verify", "--quiet", r]).is_some())
+        })
+        .map_or_else(|| branch(root), String::from)
+}
+
 /// Lời dặn in ra sau khi ghi tệp.
 pub fn instructions(account: &str, branch: &str) -> String {
     format!(
@@ -78,28 +115,38 @@ If the agent uses your account it can approve its own changes, and the gate mean
 /// Kết quả của `install`.
 #[derive(Debug, PartialEq)]
 pub enum Outcome {
-    Written(Vec<&'static str>),
+    /// Tệp đã ghi, và tệp đã có nên giữ nguyên.
+    Written {
+        written: Vec<&'static str>,
+        kept: Vec<&'static str>,
+    },
     Exists(Vec<&'static str>),
     NotGit,
 }
 
-/// Ghi hai tệp nếu chưa có tệp nào; không ghi gì nếu đã có.
+/// Ghi từng tệp còn thiếu (CODEOWNERS khi chưa có ở chỗ nào GitHub nhận; workflow khi chưa có),
+/// giữ nguyên tệp đã có. Repo đã có workflow từ trước vẫn nhận CODEOWNERS khoá. Cả hai đã có thì
+/// không ghi gì.
 pub fn install(root: &Path, account: &str, cfg: &Config, version: &str) -> Outcome {
     if !root.join(".git").exists() {
         return Outcome::NotGit;
     }
-    let existing: Vec<&'static str> = OWNERS_PLACES
+    let kept: Vec<&'static str> = OWNERS_PLACES
         .into_iter()
         .chain([WORKFLOW])
         .filter(|p| root.join(p).exists())
         .collect();
-    if !existing.is_empty() {
-        return Outcome::Exists(existing);
+    let owners = OWNERS_PLACES.iter().any(|p| kept.contains(p));
+    let mut files = Vec::new();
+    if !owners {
+        files.push((OWNERS_PLACES[0], codeowners(account, cfg)));
     }
-    let files = [
-        (OWNERS_PLACES[0], codeowners(account, cfg)),
-        (WORKFLOW, workflow(version)),
-    ];
+    if !kept.contains(&WORKFLOW) {
+        files.push((WORKFLOW, workflow(version)));
+    }
+    if files.is_empty() {
+        return Outcome::Exists(kept);
+    }
     let mut written = Vec::new();
     for (p, text) in files {
         let f = root.join(p);
@@ -110,7 +157,7 @@ pub fn install(root: &Path, account: &str, cfg: &Config, version: &str) -> Outco
             written.push(p);
         }
     }
-    Outcome::Written(written)
+    Outcome::Written { written, kept }
 }
 
 #[cfg(test)]
@@ -188,6 +235,32 @@ mod tests {
     }
 
     #[test]
+    fn nhanh_chinh() {
+        use crate::testutil::{git as g, repo};
+        // Không có `origin`, không có `main`/`master`: nhánh hiện tại.
+        let d = repo(&[("a", "x\n")]);
+        g(&d, &["checkout", "-q", "-b", "lam-viec"]);
+        assert_eq!(default_branch(&d), "lam-viec");
+        // Có `master` ở máy: dùng `master`, không dùng nhánh đang đứng.
+        g(&d, &["branch", "master"]);
+        assert_eq!(default_branch(&d), "master");
+        // `main` đứng trước `master`; `main` chỉ có ở `origin` cũng tính.
+        g(&d, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        assert_eq!(default_branch(&d), "main");
+        // `origin/HEAD` nói nhánh chính thì theo nó.
+        g(&d, &["update-ref", "refs/remotes/origin/trunk", "HEAD"]);
+        g(
+            &d,
+            &[
+                "symbolic-ref",
+                "refs/remotes/origin/HEAD",
+                "refs/remotes/origin/trunk",
+            ],
+        );
+        assert_eq!(default_branch(&d), "trunk");
+    }
+
+    #[test]
     fn cai_khong_ghi_de() {
         let cfg = Config::default();
         let d = crate::testutil::dir(&[]);
@@ -195,7 +268,10 @@ mod tests {
         std::fs::create_dir_all(d.join(".git")).unwrap();
         assert_eq!(
             install(&d, "an", &cfg, "0.1.0"),
-            Outcome::Written(vec![".github/CODEOWNERS", WORKFLOW])
+            Outcome::Written {
+                written: vec![".github/CODEOWNERS", WORKFLOW],
+                kept: vec![]
+            }
         );
         assert!(std::fs::read_to_string(d.join(".github/CODEOWNERS"))
             .unwrap()
@@ -207,13 +283,34 @@ mod tests {
         assert!(!std::fs::read_to_string(d.join(".github/CODEOWNERS"))
             .unwrap()
             .contains("@x"));
+        // CODEOWNERS đã có ở chỗ khác: giữ nguyên, không ghi thêm bản thứ hai; vẫn ghi workflow.
         for place in ["CODEOWNERS", "docs/CODEOWNERS"] {
             let e = crate::testutil::dir(&[(".git/HEAD", "x"), (place, "* @y\n")]);
             assert_eq!(
                 install(&e, "an", &cfg, "0.1.0"),
-                Outcome::Exists(vec![place])
+                Outcome::Written {
+                    written: vec![WORKFLOW],
+                    kept: vec![place]
+                }
             );
-            assert!(!e.join(WORKFLOW).exists());
+            assert!(!e.join(".github/CODEOWNERS").exists());
+            assert_eq!(std::fs::read_to_string(e.join(place)).unwrap(), "* @y\n");
         }
+        // Repo đã có workflow từ trước (đã dùng ACF): vẫn nhận CODEOWNERS khoá.
+        let e = crate::testutil::dir(&[(".git/HEAD", "x"), (WORKFLOW, "name: cu\n")]);
+        assert_eq!(
+            install(&e, "an", &cfg, "0.1.0"),
+            Outcome::Written {
+                written: vec![".github/CODEOWNERS"],
+                kept: vec![WORKFLOW]
+            }
+        );
+        assert_eq!(
+            std::fs::read_to_string(e.join(WORKFLOW)).unwrap(),
+            "name: cu\n"
+        );
+        assert!(std::fs::read_to_string(e.join(".github/CODEOWNERS"))
+            .unwrap()
+            .contains("/acf.toml @an"));
     }
 }
