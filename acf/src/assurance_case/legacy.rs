@@ -481,7 +481,11 @@ pub fn sr62_63(
             .collect::<BTreeSet<_>>()
             .into_iter()
             .filter(|f| {
-                under(f, &base_logs)
+                // Sổ đã khai ở điểm rẽ chỉ miễn tệp đã có khi ấy: chuyển, chép hồ sơ cũ vào thư
+                // mục sổ, hay tạo tệp mới có nội dung trong đó, vẫn tính cho SR-62.
+                (under(f, &base_logs)
+                    && git(&["cat-file", "-e", &format!("{mb}:{f}")])
+                        .is_ok_and(|o| o.status.success()))
                     || (under(f, logs) && crate::assurance_case::survey::log_at(root, f, &mb))
             })
             .collect();
@@ -526,7 +530,7 @@ fn declared_logs(
         }
         for f in names_z(&o.stdout)
             .into_iter()
-            .filter(|f| under(f, std::slice::from_ref(p)) && under(f, dirs))
+            .filter(|f| under(f, std::slice::from_ref(p)) && under(f, dirs) && !under(f, base_logs))
             .filter(|f| !crate::assurance_case::survey::log_at(root, f, mb))
         {
             out.push(Finding {
@@ -729,6 +733,51 @@ mod tests {
         crate::testutil::git(&d, &["commit", "-qam", "them"]);
         crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
         d
+    }
+
+    #[test]
+    fn sr62_vao_thu_muc_so_da_khai() {
+        // Ở điểm rẽ đã khai thư mục sổ `docs/so` (có `docs/so/a.md`) trong hồ sơ cũ `docs`.
+        let d = crate::testutil::repo(&[
+            ("choices.md", "x\n"),
+            ("problem-space.md", "x\n"),
+            (
+                "solution-space.md",
+                "| Path | Kind | Evidence |\n|---|---|---|\n| `docs/so` | append-only | x |\n| `docs/mix/b.md` | append-only | x |\n",
+            ),
+            ("docs/so/a.md", "| L-1 | a |\n"),
+            ("docs/mix/b.md", "| L-1 | a |\n"),
+            ("docs/r.md", "| R-1 | a |\n"),
+        ]);
+        crate::testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        let dirs = vec!["docs".to_string()];
+        // Chuyển hồ sơ cũ vào thư mục sổ rồi ghi thêm: tệp mới ở điểm rẽ, vẫn đỏ SR-62.
+        crate::testutil::git(&d, &["mv", "docs/r.md", "docs/so/r.md"]);
+        crate::testutil::write(&d, &[("docs/so/r.md", "| R-1 | a |\n| R-3 | c |\n")]);
+        crate::testutil::git(&d, &["add", "-A"]);
+        // Khai thư mục cha của một sổ đã khai: sổ ấy không bị xét lại lúc khai.
+        let logs = vec!["docs/so".to_string(), "docs/mix".to_string()];
+        let f = sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base").unwrap();
+        let got: Vec<(&str, String, usize)> = f
+            .iter()
+            .map(|x| (x.sr, x.file.display().to_string(), x.line))
+            .collect();
+        let r = "docs/so/r.md".to_string();
+        assert_eq!(
+            got,
+            [
+                ("SR-62", r.clone(), 1),
+                ("SR-62", r.clone(), 2),
+                ("SR-63", r.clone(), 1)
+            ],
+            "{f:?}"
+        );
+        // Ghi thêm vào sổ đã có ở điểm rẽ: được.
+        crate::testutil::git(&d, &["reset", "-q", "--hard", "base"]);
+        crate::testutil::write(&d, &[("docs/so/a.md", "| L-1 | a |\n| L-2 | b |\n")]);
+        assert!(sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base")
+            .unwrap()
+            .is_empty());
     }
 
     #[test]
