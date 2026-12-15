@@ -758,7 +758,7 @@ fn sr66_loai_va_so_tep() {
     assert_eq!(code, 0, "{out}{err}");
     assert!(
         out.contains(
-            "file kinds: append-only 0, frozen 0, generated 1, git-ignored 0, abandoned 0 files\n"
+            "file kinds: append-only 0, frozen 0, generated 1, git-ignored 0, abandoned 0 files; in acf.toml: legacy-records 0, references 0 files\n"
         ),
         "{out}"
     );
@@ -797,4 +797,44 @@ fn sr67_da_bo_de_xuat_xoa() {
     assert!(out.contains("`ban cu` is abandoned: delete it"), "{out}");
     assert!(out.contains("git rm -r -- 'ban cu'"), "{out}");
     assert!(out.contains("abandoned 1 files"), "{out}");
+}
+
+#[test]
+fn sr68_loai_o_acf_toml() {
+    // C-150: hồ sơ cũ khai ở `acf.toml`; khai thêm loại ở bảng cho cùng thư mục thì đỏ.
+    let d = tmp("s68");
+    let g = |a: &[&str]| git_ok(&d, a);
+    g(&["init", "-q", "-b", "base"]);
+    assert_eq!(acf(&["init"], &d).0, 0);
+    let toml = std::fs::read_to_string(d.join("acf.toml")).unwrap();
+    std::fs::write(
+        d.join("acf.toml"),
+        format!("{toml}legacy_records = [\"ho-so-cu\"]\n"),
+    )
+    .unwrap();
+    std::fs::create_dir_all(d.join("ho-so-cu")).unwrap();
+    std::fs::write(d.join("ho-so-cu/a.md"), "x\n").unwrap();
+    let design = d.join("assurance-case/solution-space/design.md");
+    let text = std::fs::read_to_string(&design).unwrap();
+    g(&["add", "-A"]);
+    let (code, out, err) = acf(&["check"], &d);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(
+        out.contains("; in acf.toml: legacy-records 1, references 0 files\n"),
+        "{out}"
+    );
+    std::fs::write(
+        &design,
+        text.replace(
+            "|---|---|---|\n\nKinds",
+            "|---|---|---|\n| `ho-so-cu` | frozen | x |\n\nKinds",
+        ),
+    )
+    .unwrap();
+    let (code, out, _) = acf(&["check"], &d);
+    assert_eq!(code, 1, "{out}");
+    assert!(
+        out.contains("RED   SR-68") && out.contains("which acf.toml makes kind `legacy-records`"),
+        "{out}"
+    );
 }

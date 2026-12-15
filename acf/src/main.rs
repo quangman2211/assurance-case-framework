@@ -145,6 +145,10 @@ fn check(
     let names: Vec<String> = tracked.iter().map(|(p, _)| p.clone()).collect();
     all.extend(partitioning::sr47(cfg, &d, &names, &public));
     all.extend(kinds::sr66(root, &cfg.dossier, &d, &tracked));
+    all.extend(kinds::sr68(
+        &d,
+        &kinds::owner_kinds(&cfg.legacy_records, &refdir),
+    ));
     // SR-7 bật bằng `require_trace = true` và cần có chỗ để truy về: hồ sơ chưa có R
     // hay Goal thì chưa xét, trừ khi dự án đã có danh sách nợ (SR-59): dự án có code mà
     // chưa có R thì mọi tệp vào vùng chưa áp ngay từ đầu (C-147).
@@ -761,15 +765,13 @@ fn run_check(here: &Path, cfg: &config::Config, flags: &CheckFlags) -> ExitCode 
             let (text, green) = report(&findings, reqs);
             let kinds = Dossier::load(&here.join(&cfg.dossier))
                 .map(|d| {
-                    // Cùng tập tệp `sr66` xét: bỏ thư mục kho tham chiếu.
-                    let refdir = format!("{}/", ref_dir(cfg));
                     let names: Vec<String> = trace::load_files(here)
                         .unwrap_or_default()
                         .into_iter()
                         .map(|(p, _)| p)
-                        .filter(|p| !p.starts_with(&refdir))
                         .collect();
-                    kinds::counts(here, &d, &names)
+                    let owner = kinds::owner_kinds(&cfg.legacy_records, &ref_dir(cfg));
+                    kinds::counts(here, &d, &names, &owner)
                 })
                 .unwrap_or_default();
             print!("{text}{}{kinds}", debt::summary(left));
