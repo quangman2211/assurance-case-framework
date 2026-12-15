@@ -51,10 +51,16 @@ pub fn added(diff: &str) -> Vec<(String, usize, String)> {
     let mut out = Vec::new();
     let mut file = String::new();
     let mut n = 0;
+    // Dòng `+++ ` chỉ là đầu tệp khi nằm giữa `diff --git` và `@@` đầu tiên; trong khối, dòng
+    // nội dung bắt đầu bằng `++ ` cũng thành `+++ `.
+    let mut header = false;
     for l in diff.lines() {
-        if let Some(f) = l.strip_prefix("+++ ") {
+        if l.starts_with("diff --git ") {
+            header = true;
+        } else if let (true, Some(f)) = (header, l.strip_prefix("+++ ")) {
             file = diff_path(f);
         } else if let Some(h) = l.strip_prefix("@@ ") {
+            header = false;
             // `@@ -a,b +c,d @@`: dòng mới bắt đầu ở c.
             n = h
                 .split_whitespace()
@@ -135,7 +141,15 @@ pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>, logs: &[String]
     let mut out = Vec::new();
     let mut file = String::new();
     let mut gone = String::new();
+    let mut header = false;
     for l in diff.lines() {
+        if l.starts_with("diff --git ") {
+            header = true;
+            continue;
+        }
+        if !header && !l.starts_with("@@ ") {
+            continue;
+        }
         if let Some(f) = l.strip_prefix("--- ") {
             gone = f
                 .trim_matches('"')
@@ -146,12 +160,24 @@ pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>, logs: &[String]
         }
         if let Some(f) = l.strip_prefix("+++ ") {
             // Tệp bị xoá: `+++ /dev/null`, tên ở dòng `---`.
-            file = if f == "/dev/null" {
-                gone.clone()
-            } else {
-                diff_path(f)
-            };
-            if f != "/dev/null" && old_len(&file).is_none() && !logs.contains(&file) {
+            if f == "/dev/null" {
+                out.push(Finding {
+                    sr: "SR-63",
+                    file: PathBuf::from(&gone),
+                    line: 1,
+                    level: Level::Red,
+                    msg: "append-only log deleted".into(),
+                    fix: Some(
+                        "restore the log; an append-only log only gains lines at its end".into(),
+                    ),
+                });
+                // Không xét các khối của tệp đã xoá nữa.
+                file.clear();
+                header = false;
+                continue;
+            }
+            file = diff_path(f);
+            if old_len(&file).is_none() && !logs.contains(&file) {
                 out.push(Finding {
                     sr: "SR-63",
                     file: PathBuf::from(&file),
@@ -169,6 +195,10 @@ pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>, logs: &[String]
         let Some(h) = l.strip_prefix("@@ ") else {
             continue;
         };
+        header = false;
+        if file.is_empty() {
+            continue;
+        }
         let ((a, removed), (c, _)) = (range(h, '-'), range(h, '+'));
         let Some(len) = old_len(&file) else {
             continue;
@@ -269,6 +299,8 @@ pub fn sr62_63(
         let mut args = vec![
             "diff",
             "-U0",
+            "--src-prefix=a/",
+            "--dst-prefix=b/",
             "--text",
             "--no-textconv",
             "--no-color",
@@ -322,6 +354,11 @@ mod tests {
         assert!(!allowed("| BR-12 | moved to KL-1 |"));
         assert!(!allowed("| BR-12 | moved to BP-3, KL-1 |"));
         assert!(allowed("| BR-12 | moved to BP-3, R-1 |"));
+        // Lời của chủ dự án sang sổ lời (ST), luật sang BP, mục tiêu sang G.
+        let def2: BTreeSet<String> = ["ST-1".to_string(), "G-2".to_string()].into();
+        assert!(super::allowed("| x | moved to ST-1 |", &def2));
+        assert!(super::allowed("| x | moved to G-2 |", &def2));
+        assert!(!allowed("| x | moved to ST-1 |"));
         let diff = "diff --git a/docs/a.md b/docs/a.md\n--- a/docs/a.md\n+++ b/docs/a.md\n@@ -3 +3 @@\n-| BR-12 | old |\n+| BR-12 | moved to BP-3 |\n@@ -9,0 +10,2 @@\n+| BR-13 | new |\n+\n";
         let a = added(diff);
         assert_eq!(
@@ -358,28 +395,64 @@ mod tests {
         assert_eq!(range("-4 +4,2 @@", '+'), (4, 2));
         let len = |f: &str| (f != "docs/so/new.md").then_some(5);
         // Thêm ở cuối: được. Tệp mới: được.
-        assert!(sr63("+++ b/docs/so/a.md\n@@ -5,0 +6,2 @@\n+x\n+y\n", len, &[]).is_empty());
+        assert!(sr63(
+            "diff --git x\n+++ b/docs/so/a.md\n@@ -5,0 +6,2 @@\n+x\n+y\n",
+            len,
+            &[]
+        )
+        .is_empty());
         // Tệp mới: chỉ được khi khai chính đường dẫn của nó.
-        let new = "+++ b/docs/so/new.md\n@@ -0,0 +1 @@\n+x\n";
+        let new = "diff --git x\n+++ b/docs/so/new.md\n@@ -0,0 +1 @@\n+x\n";
         assert!(sr63(new, len, &["docs/so/new.md".to_string()]).is_empty());
         let f = sr63(new, len, &["docs/so".to_string()]);
         assert_eq!(f.len(), 1);
         assert_eq!(f[0].msg, "new file in a folder declared append-only");
         // Xoá cả sổ: đỏ ở chính tệp ấy.
         let f = sr63(
-            "--- a/docs/so/a.md\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n",
+            "diff --git x\n--- a/docs/so/a.md\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n",
             len,
             &[],
         );
         assert_eq!(f.len(), 1);
-        assert_eq!(f[0].file, PathBuf::from("docs/so/a.md"));
+        assert_eq!(
+            (f[0].file.clone(), f[0].line, f[0].msg.as_str()),
+            (PathBuf::from("docs/so/a.md"), 1, "append-only log deleted")
+        );
+        // Dòng nội dung bắt đầu bằng `++ ` hay `-- ` trong khối không phải đầu tệp.
+        let tricky = "diff --git x\n--- a/docs/so/a.md\n+++ b/docs/so/a.md\n@@ -5,0 +6,2 @@\n+++ dem\n+--- x\n";
+        assert!(
+            sr63(tricky, len, &[]).is_empty(),
+            "{:?}",
+            sr63(tricky, len, &[])
+        );
+        assert_eq!(
+            added(tricky),
+            [
+                ("docs/so/a.md".to_string(), 6, "++ dem".to_string()),
+                ("docs/so/a.md".to_string(), 7, "--- x".to_string())
+            ]
+        );
+        // Không có `diff --git`: không có tệp nào.
+        assert!(sr63("+++ b/docs/so/new.md\n@@ -0,0 +1 @@\n+x\n", len, &[]).is_empty());
         // Chèn giữa, sửa, xoá: đỏ.
-        let f = sr63("+++ b/docs/so/a.md\n@@ -2,0 +3 @@\n+x\n", len, &[]);
+        let f = sr63(
+            "diff --git x\n+++ b/docs/so/a.md\n@@ -2,0 +3 @@\n+x\n",
+            len,
+            &[],
+        );
         assert_eq!((f.len(), f[0].line), (1, 3));
         assert!(f[0].msg.contains("inserted"));
-        let f = sr63("+++ b/docs/so/a.md\n@@ -4 +4 @@\n-a\n+b\n", len, &[]);
+        let f = sr63(
+            "diff --git x\n+++ b/docs/so/a.md\n@@ -4 +4 @@\n-a\n+b\n",
+            len,
+            &[],
+        );
         assert!(f[0].msg.contains("changed or deleted"), "{f:?}");
-        let f = sr63("+++ b/docs/so/a.md\n@@ -1,2 +0,0 @@\n-a\n-b\n", len, &[]);
+        let f = sr63(
+            "diff --git x\n+++ b/docs/so/a.md\n@@ -1,2 +0,0 @@\n-a\n-b\n",
+            len,
+            &[],
+        );
         assert_eq!(f.len(), 1);
     }
 
@@ -391,6 +464,8 @@ mod tests {
         ]);
         let dirs = vec!["docs".to_string()];
         let logs = vec!["docs/so".to_string()];
+        // Cấu hình diff của người dùng không làm lệch tên tệp.
+        crate::testutil::git(&d, &["config", "diff.mnemonicPrefix", "true"]);
         // Ghi thêm vào sổ: không đỏ, kể cả SR-62 dù sổ nằm trong `legacy_records`.
         crate::testutil::write(
             &d,
