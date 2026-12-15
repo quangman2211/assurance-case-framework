@@ -76,16 +76,12 @@ fn toml_changes(toml_before: &Config, cfg: &Config) -> Vec<(&'static str, String
 /// đối trong hồ sơ; `after` đọc bản trên đĩa theo đường dẫn từ gốc repo.
 fn dossier_changes(
     cfg: &Config,
+    rels: &BTreeSet<String>,
     old: &dyn Fn(&str) -> String,
     after: &dyn Fn(&str) -> String,
 ) -> Vec<(&'static str, String, String)> {
     let mut changes = Vec::new();
-    for rel in [
-        "problem-space/domain-knowledge.md",
-        "problem-space.md",
-        "solution-space/specification.md",
-        "solution-space.md",
-    ] {
+    for rel in rels {
         let p = in_dossier(cfg, rel);
         for k in decisions_changed(&p, &old(rel), &after(&p)) {
             changes.push(("SR-28", p.clone(), format!("{k} changed")));
@@ -119,14 +115,17 @@ fn dossier_changes(
     changes
 }
 
-/// Lát đổi (SR-28) mà không dòng C nào được trích (`Choice: C-n`) nhắc mã lát ấy: một lựa
-/// chọn cũ không liên quan không thay được lời chốt cho chính lát này. (tệp, mã lát).
+/// Thay đổi lát làm Proof 1 bỏ qua một R (lát lùi về `planned`, hay R rời lát đã bắt đầu)
+/// mà không dòng C nào được trích (`Choice: C-n`) nhắc cùng lúc mã lát và một R của thay đổi
+/// ấy: một lựa chọn cũ chỉ nhắc mã lát (như chốt thứ tự lát) không thay được lời chốt này.
+/// Thêm lát hay đổi thứ tự lát không cần điều này: lời chốt của chủ dự án thường viết bằng R,
+/// còn mã lát do agent đặt. (tệp, thay đổi).
 fn unchosen_slices(
     changes: &[(&'static str, String, String)],
     cited: &BTreeSet<String>,
     choices: &str,
 ) -> BTreeSet<(String, String)> {
-    let said: BTreeSet<String> = choices
+    let rows: Vec<BTreeSet<String>> = choices
         .lines()
         .filter(|l| {
             let id = l
@@ -137,19 +136,58 @@ fn unchosen_slices(
                 .trim();
             cited.contains(id)
         })
-        .flat_map(codes)
+        .map(|l| codes(l).into_iter().collect())
         .collect();
     changes
         .iter()
-        .filter(|(sr, _, _)| *sr == "SR-28")
-        .flat_map(|(_, file, what)| {
-            codes(what)
-                .into_iter()
-                .filter(|c| c.starts_with("SL-"))
-                .map(move |c| (file.clone(), c))
+        .filter(|(sr, _, what)| {
+            *sr == "SR-28" && (what.contains(" moved back from ") || what.contains(" left slice "))
         })
-        .filter(|(_, c)| !said.contains(c))
+        .filter(|(_, _, what)| {
+            let cs = codes(what);
+            let sl: Vec<&String> = cs.iter().filter(|c| c.starts_with("SL-")).collect();
+            let rs: Vec<&String> = cs.iter().filter(|c| c.starts_with("R-")).collect();
+            !rows.iter().any(|row| {
+                sl.iter().all(|s| row.contains(*s))
+                    && (rs.is_empty() || rs.iter().any(|r| row.contains(*r)))
+            })
+        })
+        .map(|(_, file, what)| (file.clone(), what.clone()))
         .collect()
+}
+
+/// Tệp `.md` của hồ sơ (tương đối với thư mục hồ sơ) mà SR-28 đọc. Đọc cùng tập tệp với
+/// Proof 1: mọi `.md` trong `problem-space/`, `solution-space/`, ở nhánh gốc `mb` (theo hồ sơ
+/// cũ) và bây giờ, không chỉ bốn tệp tên cố định.
+fn dossier_files(root: &Path, cfg: &Config, toml_before: &Config, mb: &str) -> BTreeSet<String> {
+    let mut rels: BTreeSet<String> = [
+        "problem-space/domain-knowledge.md",
+        "problem-space.md",
+        "solution-space/specification.md",
+        "solution-space.md",
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect();
+    for layer in ["problem-space", "solution-space"] {
+        let old_dir = in_dossier(toml_before, layer);
+        let listed = git(
+            root,
+            &["ls-tree", "--name-only", mb, "--", &format!("{old_dir}/")],
+        )
+        .unwrap_or_default();
+        rels.extend(listed.lines().filter_map(|p| {
+            let name = p.rsplit('/').next()?;
+            name.ends_with(".md").then(|| format!("{layer}/{name}"))
+        }));
+        if let Ok(rd) = std::fs::read_dir(root.join(in_dossier(cfg, layer))) {
+            rels.extend(rd.flatten().filter_map(|e| {
+                let name = e.file_name().to_string_lossy().to_string();
+                name.ends_with(".md").then(|| format!("{layer}/{name}"))
+            }));
+        }
+    }
+    rels
 }
 
 /// Chạy cho các commit từ điểm rẽ với `base` tới HEAD.
@@ -179,7 +217,8 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
     }
     // Bật hay bỏ một gói phương pháp là lựa chọn của chủ dự án.
     changes.extend(toml_changes(&toml_before, cfg));
-    changes.extend(dossier_changes(cfg, &old, &after));
+    let rels = dossier_files(root, cfg, &toml_before, &mb);
+    changes.extend(dossier_changes(cfg, &rels, &old, &after));
     // Luật mới không vào thứ đang bị thay, ở mọi dự án khai `sr_map`.
     if let Some(m) = &cfg.sr_map {
         let reps = crate::assurance_case::proof1::Dossier::load(&root.join(&cfg.dossier))
@@ -238,11 +277,11 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
         }
     }
     if !cited.is_empty() {
-        for (file, slice) in unchosen_slices(&changes, &cited, &choices) {
+        for (file, what) in unchosen_slices(&changes, &cited, &choices) {
             out.push(f(
                 "SR-28",
                 &file,
-                format!("{slice} changed but no cited choice mentions {slice}"),
+                format!("{what}, but no cited choice names both the slice and its requirement"),
             ));
         }
     }
@@ -493,41 +532,59 @@ mod tests {
 
     #[test]
     fn lat_ve_planned_can_choice() {
-        let spec = |s: &str| {
-            format!("| ID | Slice | Requirements | Competency questions | Order | Status | Trace |\n|---|---|---|---|---|---|---|\n| SL-1 | a | R-1 | | 1 | {s} | C-1 |\n")
+        const H: &str = "| ID | Slice | Requirements | Competency questions | Order | Status | Trace |\n|---|---|---|---|---|---|---|\n";
+        let row = |id: &str, rs: &str, o: &str, s: &str| {
+            format!("| {id} | a | {rs} | | {o} | {s} | C-1 |\n")
         };
-        let run_pr = |msg: &str| {
-            let ch = format!("{CH}| C-2 | lùi SL-1 | a; b | t | a | owner | 13/12/2026 |\n");
-            let d = repo(&[
-                ("docs/choices.md", &ch),
-                ("docs/solution-space/specification.md", &spec("open")),
-            ]);
+        // C-2 nhắc cả lát và R; C-3 chỉ nhắc mã lát (như lời chốt thứ tự lát cũ).
+        let ch = format!(
+            "{CH}| C-2 | lùi SL-1, SL-2d và R-1 | a; b | t | a | owner | 13/12/2026 |\n| C-3 | thứ tự SL-1, SL-2d | a; b | t | a | owner | 13/12/2026 |\n"
+        );
+        let run_pr = |file: &str, before: &str, after: &str, msg: &str| {
+            let d = repo(&[("docs/choices.md", &ch), (file, before)]);
             g(&d, &["checkout", "-q", "-b", "pr"]);
-            write(
-                &d,
-                &[("docs/solution-space/specification.md", &spec("planned"))],
-            );
+            write(&d, &[(file, after)]);
             g(&d, &["commit", "-qam", msg]);
             run(&d, &cfg(), "base").unwrap()
         };
-        let f = run_pr("đổi");
-        assert!(
-            f.iter().any(|x| x.sr == "SR-28"
-                && x.level == Level::Red
-                && x.msg.contains("slice SL-1 moved back from open to planned")),
-            "{f:?}"
+        let red = |f: &[Finding]| {
+            f.iter()
+                .filter(|x| x.level == Level::Red)
+                .map(|x| x.msg.clone())
+                .collect::<Vec<_>>()
+        };
+        let spec = "docs/solution-space/specification.md";
+        let open = format!("{H}{}", row("SL-1", "R-1", "1", "open"));
+        let back = format!("{H}{}", row("SL-1", "R-1", "1", "planned"));
+        assert_eq!(
+            red(&run_pr(spec, &open, &back, "đổi")),
+            ["slice SL-1 (R-1) moved back from open to planned but no commit has a `Choice: C-n` line"]
         );
-        // Trích một lựa chọn cũ không nhắc lát này: vẫn đỏ.
-        let f = run_pr("đổi\n\nChoice: C-1");
-        assert!(
-            f.iter().any(|x| x.sr == "SR-28"
-                && x.level == Level::Red
-                && x.msg == "SL-1 changed but no cited choice mentions SL-1"),
-            "{f:?}"
+        // Trích C chỉ nhắc mã lát: vẫn đỏ; C nhắc cả lát và R: xanh.
+        assert_eq!(
+            red(&run_pr(spec, &open, &back, "đổi\n\nChoice: C-3")),
+            ["slice SL-1 (R-1) moved back from open to planned, but no cited choice names both the slice and its requirement"]
         );
-        assert!(run_pr("đổi\n\nChoice: C-2")
-            .iter()
-            .all(|x| x.level != Level::Red));
+        assert!(red(&run_pr(spec, &open, &back, "đổi\n\nChoice: C-2")).is_empty());
+        // Mã lát có chữ đuôi, bảng Slices ở một tệp khác trong solution-space/.
+        let sl = "docs/solution-space/slices.md";
+        let a = format!(
+            "{H}{}{}",
+            row("SL-2d", "R-10", "2d", "closed"),
+            row("SL-5", "R-5", "5", "planned")
+        );
+        let b = format!(
+            "{H}{}{}",
+            row("SL-2d", "", "2d", "closed"),
+            row("SL-5", "R-5, R-10", "5", "planned")
+        );
+        assert_eq!(
+            red(&run_pr(sl, &a, &b, "đổi\n\nChoice: C-3")),
+            ["R-10 left slice SL-2d (closed), but no cited choice names both the slice and its requirement"]
+        );
+        // Thêm lát hay đổi thứ tự lát: lời chốt không cần nhắc mã lát.
+        let added = format!("{open}{}", row("SL-9", "R-1", "9", "planned"));
+        assert!(red(&run_pr(spec, &open, &added, "thêm\n\nChoice: C-1")).is_empty());
     }
 
     #[test]

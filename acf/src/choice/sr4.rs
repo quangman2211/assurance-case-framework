@@ -152,7 +152,11 @@ pub fn slices_moved_back(path: &str, before: &str, after: &str) -> Vec<String> {
             continue;
         };
         if n == "planned" {
-            out.push(format!("slice {id} moved back from {s} to planned"));
+            let rs: Vec<&str> = rs.iter().map(String::as_str).collect();
+            out.push(format!(
+                "slice {id} ({}) moved back from {s} to planned",
+                rs.join(", ")
+            ));
         }
         // R rời lát đã bắt đầu (sang lát planned, hay đổi mã) cũng né được Proof 1.
         for r in rs.difference(now) {
@@ -213,8 +217,8 @@ mod tests {
         assert_eq!(
             f(&t("open", "closed"), &t("planned", "planned")),
             [
-                "slice SL-1 moved back from open to planned",
-                "slice SL-2 moved back from closed to planned"
+                "slice SL-1 (R-1) moved back from open to planned",
+                "slice SL-2 (R-2) moved back from closed to planned"
             ]
         );
         // Mở lát, đóng lát, giữ nguyên, hay lát mới: không cần lời chốt ở đây.

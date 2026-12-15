@@ -55,6 +55,12 @@ pub fn codes(s: &str) -> Vec<String> {
                     while k < chars.len() && chars[k].is_ascii_digit() {
                         k += 1;
                     }
+                    // Mã lát có chữ đuôi (`SL-2b`) như bảng Slices vẫn dùng; mã khác thì không.
+                    if *p == "SL" && k > end + 1 {
+                        while k < chars.len() && chars[k].is_ascii_lowercase() {
+                            k += 1;
+                        }
+                    }
                     let after_ok = k == chars.len() || !chars[k].is_alphanumeric();
                     if k > end + 1 && after_ok {
                         matched = Some((chars[i..k].iter().collect::<String>(), k));
@@ -679,6 +685,7 @@ mod tests {
             vec!["R-2", "SR-2", "AC-1", "C-14", "CQ-3"]
         );
         assert!(codes("R-2a, ABC-1, R-").is_empty());
+        assert_eq!(codes("SL-2b, SL-3, SL-x, SL-2B"), vec!["SL-2b", "SL-3"]);
     }
 
     const CH_HEAD: &str = "| ID | Choice | Type | Rationale | `actionOption` | Tradeoffs | `Recommendation` | `agent` | `endTime` |\n|---|---|---|---|---|---|---|---|---|\n";
