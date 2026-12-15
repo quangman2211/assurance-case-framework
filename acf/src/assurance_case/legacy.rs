@@ -85,7 +85,7 @@ pub fn append_only(d: &Dossier) -> Vec<String> {
 }
 
 /// `file` nằm dưới một trong `paths` (hay chính là nó).
-fn under(file: &str, paths: &[String]) -> bool {
+pub fn under(file: &str, paths: &[String]) -> bool {
     paths
         .iter()
         .any(|p| file == p || file.starts_with(&format!("{p}/")))
@@ -139,6 +139,20 @@ pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>) -> Vec<Finding>
         });
     }
     out
+}
+
+/// Đường dẫn đã có loại (C-150): sổ chỉ ghi thêm trong bảng loại tệp và các thư mục
+/// `legacy_records`. Tệp dưới chúng chỉ chịu luật của loại (SR-62, SR-63): SR-7 không bắt
+/// truy về R, SR-59 không coi là chưa áp.
+pub fn kinded(d: Option<&Dossier>, dirs: &[String]) -> Vec<String> {
+    dirs.iter()
+        .map(|p| {
+            let p = p.replace('\\', "/");
+            let p = p.trim_end_matches('/');
+            p.strip_prefix("./").unwrap_or(p).to_string()
+        })
+        .chain(d.map(append_only).unwrap_or_default())
+        .collect()
 }
 
 /// SR-62 và SR-63 với `--base`: so cây làm việc với điểm rẽ khỏi `base`. Sổ chỉ ghi thêm đọc
