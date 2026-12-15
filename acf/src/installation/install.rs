@@ -54,31 +54,48 @@ pub fn protection_command(branch: &str) -> String {
     )
 }
 
+/// Hạn chờ một lệnh git của `default_branch`, kể cả khi hỏi `origin` (mọi giao thức).
+const ASK_LIMIT: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Chạy `git -C root args`, chờ tối đa `limit`: quá hạn thì dừng tiến trình và trả `None`
+/// (`origin` không trả lời, kể cả qua https khi TCP chưa mở được); lỗi cũng `None`.
+fn git_within(root: &Path, args: &[&str], limit: std::time::Duration) -> Option<String> {
+    use std::io::Read;
+    use std::process::{Command, Stdio};
+    let mut child = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .args(["-c", "core.sshCommand=ssh -o BatchMode=yes"])
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let start = std::time::Instant::now();
+    let status = loop {
+        match child.try_wait().ok()? {
+            Some(s) => break s,
+            None if start.elapsed() >= limit => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+            None => std::thread::sleep(std::time::Duration::from_millis(20)),
+        }
+    };
+    let mut out = String::new();
+    child.stdout.take()?.read_to_string(&mut out).ok()?;
+    status.success().then(|| out.trim().to_string())
+}
+
 /// Nhánh chính, để bảo vệ: nhánh `origin/HEAD` trỏ tới; không có (repo tạo ở máy rồi push) thì
 /// hỏi `origin` (`git ls-remote --symref origin HEAD`); không có nữa thì `main` hay `master` ở máy,
 /// rồi ở `origin`. Không đoán được thì `None`: không lấy nhánh đang đứng, vì agent hay chạy lệnh
 /// trên nhánh làm việc, chép lệnh in ra thì bảo vệ nhầm nhánh.
 pub fn default_branch(root: &Path) -> Option<String> {
-    let git = |args: &[&str]| {
-        std::process::Command::new("git")
-            .arg("-C")
-            .arg(root)
-            .env("GIT_TERMINAL_PROMPT", "0")
-            // `origin` không trả lời thì thôi sau khoảng 10 giây, không treo.
-            .args([
-                "-c",
-                "core.sshCommand=ssh -o BatchMode=yes -o ConnectTimeout=10",
-                "-c",
-                "http.lowSpeedLimit=1",
-                "-c",
-                "http.lowSpeedTime=10",
-            ])
-            .args(args)
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-    };
+    let git = |args: &[&str]| git_within(root, args, ASK_LIMIT);
     let origin_head = || {
         git(&[
             "symbolic-ref",
@@ -150,6 +167,7 @@ pub enum Outcome {
     /// bật bảo vệ nhánh với check `acf` thì mọi PR kẹt, nên không in lời dặn.
     Failed {
         written: Vec<&'static str>,
+        kept: Vec<&'static str>,
         failed: Vec<&'static str>,
     },
     NotGit,
@@ -192,7 +210,11 @@ pub fn install(root: &Path, account: &str, cfg: &Config, version: &str) -> Outco
         }
     }
     if !failed.is_empty() {
-        return Outcome::Failed { written, failed };
+        return Outcome::Failed {
+            written,
+            kept,
+            failed,
+        };
     }
     Outcome::Written { written, kept }
 }
@@ -313,6 +335,28 @@ mod tests {
             ],
         );
         assert_eq!(default_branch(&d).as_deref(), Some("dev"));
+        // `origin` không trả lời: dừng sau hạn chờ, không treo (mọi giao thức).
+        g(&d, &["config", "protocol.ext.allow", "always"]);
+        g(&d, &["remote", "add", "cham", "ext::sleep 30"]);
+        let t = std::time::Instant::now();
+        assert_eq!(
+            git_within(
+                &d,
+                &["ls-remote", "cham"],
+                std::time::Duration::from_millis(500)
+            ),
+            None
+        );
+        assert!(
+            t.elapsed() < std::time::Duration::from_secs(5),
+            "{:?}",
+            t.elapsed()
+        );
+        assert_eq!(
+            git_within(&d, &["rev-parse", "--abbrev-ref", "HEAD"], ASK_LIMIT).as_deref(),
+            Some("lam-viec")
+        );
+        assert_eq!(git_within(&d, &["khong-co-lenh-nay"], ASK_LIMIT), None);
         let _ = std::fs::remove_dir_all(&bare);
     }
 
@@ -358,6 +402,7 @@ mod tests {
             install(&e, "an", &cfg, "0.1.0"),
             Outcome::Failed {
                 written: vec![],
+                kept: vec![],
                 failed: vec![".github/CODEOWNERS", WORKFLOW]
             }
         );
@@ -367,6 +412,7 @@ mod tests {
             install(&e, "an", &cfg, "0.1.0"),
             Outcome::Failed {
                 written: vec![".github/CODEOWNERS"],
+                kept: vec![],
                 failed: vec![WORKFLOW]
             }
         );

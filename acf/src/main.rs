@@ -687,8 +687,14 @@ fn run_install(here: &Path, account: &str, cfg: &config::Config) -> ExitCode {
             );
             ExitCode::SUCCESS
         }
-        install::Outcome::Failed { written, failed } => {
+        install::Outcome::Failed {
+            written,
+            kept,
+            failed,
+        } => {
             written.iter().for_each(|p| println!("created {p}"));
+            kept.iter()
+                .for_each(|p| println!("kept {p}: it already exists, not changed"));
             failed
                 .iter()
                 .for_each(|p| eprintln!("acf guard install: cannot write {p}"));
