@@ -160,24 +160,23 @@ fn strip_comments(text: &str) -> (String, Option<usize>) {
                     }
                 }
             }
-            let (tick, cm) = (rest.find('`'), rest.find("<!--"));
-            match (tick, cm) {
-                (Some(t), c) if c.is_none_or(|c| t < c) => {
-                    let len = code_span_end(&rest[t..])
-                        .unwrap_or_else(|| rest[t..].chars().take_while(|c| *c == '`').count());
-                    out.push_str(&rest[..t + len]);
-                    rest = &rest[t + len..];
-                }
-                (_, Some(c)) => {
-                    out.push_str(&rest[..c]);
-                    open = Some(n + 1);
-                    rest = &rest[c + 4..];
-                }
-                _ => {
-                    out.push_str(rest);
-                    break;
-                }
+            // Backtick đứng trước `<!--` mở cặp code span; `<!--` trong span là chữ.
+            let cm = rest.find("<!--");
+            if let Some(t) = rest[..cm.unwrap_or(rest.len())].find('`') {
+                let len = code_span_end(&rest[t..])
+                    .unwrap_or_else(|| rest[t..].chars().take_while(|c| *c == '`').count());
+                out.push_str(&rest[..t + len]);
+                rest = &rest[t + len..];
+                continue;
             }
+            let Some(c) = cm else {
+                out.push_str(rest);
+                break;
+            };
+            out.push_str(&rest[..c]);
+            open = Some(n + 1);
+            // Tìm `-->` từ ngay chỗ mở, như HTML: `<!-->` và `<!--->` đóng luôn.
+            rest = &rest[c..];
         }
     }
     (out, open)
@@ -438,6 +437,28 @@ mod tests {
             ["R-5 left slice SL-1 (open)"]
         );
         assert!(f(&u("R-1", "R-2, R-5"), &u("R-1, R-5", "R-2")).is_empty());
+    }
+
+    #[test]
+    fn bo_comment() {
+        let s = |t: &str| super::strip_comments(t);
+        let kept = "`a`` <!-- x` y -->z\n";
+        assert_eq!(s(kept), (kept.into(), None));
+        let kept = "`a`` <!-- `b` -->\n";
+        assert_eq!(s(kept), (kept.into(), None));
+        assert_eq!(s("`a` <!--`b`-->c\n").0, "`a` c\n");
+        let kept = "`a``` <!-- x -->` \n";
+        assert_eq!(s(kept), (kept.into(), None));
+        assert_eq!(s("<!-- a -->b\n").0, "b\n");
+        assert_eq!(s("x<!-->y<!--->z\n"), ("xyz\n".into(), None));
+        assert_eq!(s("<!-- a\nb\n--> c\n").0, "\n\n c\n");
+        assert_eq!(s("a <!-- b\nc\n"), ("a \n\n".into(), Some(1)));
+        let t = "```\n~~~\n<!--\n```\n<!-- x -->y\n";
+        assert_eq!(s(t), ("```\n~~~\n<!--\n```\ny\n".into(), None));
+        let t = "```\n<!--\n```\na<!--b-->\n";
+        assert_eq!(s(t), ("```\n<!--\n```\na\n".into(), None));
+        let t = "<!--\n```\n-->a\n<!--b-->c\n";
+        assert_eq!(s(t), ("\n\na\nc\n".into(), None));
     }
 
     #[test]
