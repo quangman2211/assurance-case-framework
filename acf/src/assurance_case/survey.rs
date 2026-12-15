@@ -5,7 +5,6 @@
 use crate::assurance_case::debt::{cluster, mentions, stem};
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::process::Command;
 
 /// Đuôi tệp code.
 const CODE: &[&str] = &[
@@ -128,9 +127,7 @@ pub fn survey_at(root: &Path, dossier: &str) -> (String, u8) {
     let Some(paths) = crate::trace::project_paths(root) else {
         return ("acf survey: not a git repository\n".into(), 2);
     };
-    let log = Command::new("git")
-        .arg("-C")
-        .arg(root)
+    let log = crate::assurance_case::legacy::git(root)
         .args(["log", "--format=@%ct", "--numstat", "--no-renames"])
         .output()
         .map(|o| String::from_utf8_lossy(&o.stdout).to_string())

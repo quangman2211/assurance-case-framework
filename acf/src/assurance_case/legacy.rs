@@ -4,19 +4,46 @@
 //! một chỗ có thẩm quyền.
 
 use crate::assurance_case::proof1::{codes, Dossier, Finding, Level};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Chữ mở đầu lời trỏ.
 pub const POINTER: &str = "moved to ";
 
-/// Dòng được phép thêm vào hồ sơ cũ: dòng trống, hay lời trỏ `moved to` kèm ít nhất một mã
-/// của hồ sơ mới (`moved to BP-3`).
-pub fn allowed(line: &str) -> bool {
+/// Dòng được phép thêm vào hồ sơ cũ: dòng trống, hay lời trỏ `moved to` kèm ít nhất một mã,
+/// mà mọi mã sau chữ ấy đều có trong hồ sơ mới (`defined`) ở cùng commit: lời trỏ treo thì
+/// dòng cũ mất mà không có dòng mới.
+pub fn allowed(line: &str, defined: &BTreeSet<String>) -> bool {
     line.trim().is_empty()
-        || line
-            .find(POINTER)
-            .is_some_and(|i| !codes(&line[i + POINTER.len()..]).is_empty())
+        || line.find(POINTER).is_some_and(|i| {
+            let cs = codes(&line[i + POINTER.len()..]);
+            !cs.is_empty() && cs.iter().all(|c| defined.contains(c))
+        })
+}
+
+/// Đuôi tệp mà loại `append-only` áp được (sổ là văn bản). Tệp khác dưới đường dẫn khai sổ
+/// không được miễn gì.
+pub const LOG_EXT: &[&str] = &["md", "txt", "log", "csv", "jsonl"];
+
+/// Đường dẫn dạng `/`, không `./` đầu, không `/` cuối.
+pub fn norm(p: &str) -> String {
+    let p = p.trim().replace('\\', "/");
+    let p = p.trim_end_matches('/');
+    p.strip_prefix("./").unwrap_or(p).to_string()
+}
+
+/// Tên tệp trong dòng `+++ ` của `git diff` (chạy với `core.quotePath=false`).
+fn diff_path(l: &str) -> String {
+    let f = l.trim_matches('"');
+    f.strip_prefix("b/").unwrap_or(f).to_string()
+}
+
+/// Lệnh git không đặt tên có dấu trong ngoặc kép dạng mã bát phân, để tên khớp tên thật.
+pub fn git(root: &Path) -> Command {
+    let mut c = Command::new("git");
+    c.args(["-c", "core.quotePath=false", "-C"]).arg(root);
+    c
 }
 
 /// Các dòng thêm vào trong một `git diff -U0`: (tệp, số dòng mới, chữ).
@@ -26,7 +53,7 @@ pub fn added(diff: &str) -> Vec<(String, usize, String)> {
     let mut n = 0;
     for l in diff.lines() {
         if let Some(f) = l.strip_prefix("+++ ") {
-            file = f.strip_prefix("b/").unwrap_or(f).to_string();
+            file = diff_path(f);
         } else if let Some(h) = l.strip_prefix("@@ ") {
             // `@@ -a,b +c,d @@`: dòng mới bắt đầu ở c.
             n = h
@@ -44,16 +71,20 @@ pub fn added(diff: &str) -> Vec<(String, usize, String)> {
 }
 
 /// Mỗi dòng thêm vào mà không phải lời trỏ là một lỗi đỏ.
-pub fn sr62(added: &[(String, usize, String)]) -> Vec<Finding> {
+pub fn sr62(added: &[(String, usize, String)], defined: &BTreeSet<String>) -> Vec<Finding> {
     added
         .iter()
-        .filter(|(_, _, t)| !allowed(t))
-        .map(|(f, n, _)| Finding {
+        .filter(|(_, _, t)| !allowed(t, defined))
+        .map(|(f, n, t)| Finding {
             sr: "SR-62",
             file: PathBuf::from(f),
             line: *n,
             level: Level::Red,
-            msg: "line added to the old records (`legacy_records`); they may only lose lines".into(),
+            msg: if t.contains(POINTER) {
+                "`moved to` points to a code the assurance case does not define".into()
+            } else {
+                "line added to the old records (`legacy_records`); they may only lose lines".into()
+            },
             fix: Some(
                 "write the new row in the assurance case; in the old records, only delete a row or turn it into `moved to <new code>`"
                     .into(),
@@ -72,13 +103,7 @@ pub fn append_only(d: &Dossier) -> Vec<String> {
             t.rows
                 .iter()
                 .filter(|r| t.cell(r, "Kind").trim_matches('`') == "append-only")
-                .map(|r| {
-                    t.cell(r, "Path")
-                        .trim_matches('`')
-                        .trim_end_matches('/')
-                        .to_string()
-                })
-                .collect::<Vec<_>>()
+                .map(|r| norm(t.cell(r, "Path").trim_matches('`')))
         })
         .filter(|p| !p.is_empty())
         .collect()
@@ -109,7 +134,7 @@ pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>) -> Vec<Finding>
     let mut file = String::new();
     for l in diff.lines() {
         if let Some(f) = l.strip_prefix("+++ ") {
-            file = f.strip_prefix("b/").unwrap_or(f).to_string();
+            file = diff_path(f);
             continue;
         }
         let Some(h) = l.strip_prefix("@@ ") else {
@@ -141,18 +166,35 @@ pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>) -> Vec<Finding>
     out
 }
 
-/// Đường dẫn đã có loại (C-150): sổ chỉ ghi thêm trong bảng loại tệp và các thư mục
-/// `legacy_records`. Tệp dưới chúng chỉ chịu luật của loại (SR-62, SR-63): SR-7 không bắt
-/// truy về R, SR-59 không coi là chưa áp.
-pub fn kinded(d: Option<&Dossier>, dirs: &[String]) -> Vec<String> {
-    dirs.iter()
-        .map(|p| {
-            let p = p.replace('\\', "/");
-            let p = p.trim_end_matches('/');
-            p.strip_prefix("./").unwrap_or(p).to_string()
-        })
-        .chain(d.map(append_only).unwrap_or_default())
-        .collect()
+/// Đường dẫn đã có loại (C-150): các sổ chỉ ghi thêm trong bảng loại tệp và các thư mục
+/// `legacy_records`.
+#[derive(Default)]
+pub struct Kinded {
+    pub legacy: Vec<String>,
+    pub logs: Vec<String>,
+}
+
+impl Kinded {
+    /// Tệp chỉ chịu luật của loại (SR-62, SR-63): SR-7 không bắt truy về R, SR-59 không coi là
+    /// chưa áp. Dưới đường dẫn sổ chỉ tệp văn bản (`LOG_EXT`) mới được miễn, để khai một thư mục
+    /// code là sổ không né được SR-7. Dưới `legacy_records`, dòng thêm nào cũng đỏ SR-62 nên tệp
+    /// nào cũng chỉ bớt được.
+    pub fn covers(&self, file: &str) -> bool {
+        let ext = file.rsplit_once('.').map_or("", |(_, e)| e);
+        under(file, &self.legacy) || (LOG_EXT.contains(&ext) && under(file, &self.logs))
+    }
+}
+
+/// `Kinded` của hồ sơ `d` và `legacy_records` `dirs`.
+pub fn kinded(d: Option<&Dossier>, dirs: &[String]) -> Kinded {
+    Kinded {
+        legacy: dirs
+            .iter()
+            .map(|p| norm(p))
+            .filter(|p| !p.is_empty())
+            .collect(),
+        logs: d.map(append_only).unwrap_or_default(),
+    }
 }
 
 /// SR-62 và SR-63 với `--base`: so cây làm việc với điểm rẽ khỏi `base`. Sổ chỉ ghi thêm đọc
@@ -164,10 +206,15 @@ pub fn sr62_base(
     dirs: &[String],
     base: &str,
 ) -> Result<Vec<Finding>, String> {
-    let logs = Dossier::load(dossier)
-        .map(|d| append_only(&d))
-        .unwrap_or_default();
-    sr62_63(root, dirs, &logs, base)
+    let d = Dossier::load(dossier).ok();
+    let logs = d.as_ref().map(append_only).unwrap_or_default();
+    let defined = d.map(|d| d.defined()).unwrap_or_default();
+    let dirs: Vec<String> = dirs
+        .iter()
+        .map(|p| norm(p))
+        .filter(|p| !p.is_empty())
+        .collect();
+    sr62_63(root, &dirs, &logs, &defined, base)
 }
 
 /// Phần chạy git của `sr62_base`, với danh sách sổ cho sẵn.
@@ -175,19 +222,13 @@ pub fn sr62_63(
     root: &Path,
     dirs: &[String],
     logs: &[String],
+    defined: &BTreeSet<String>,
     base: &str,
 ) -> Result<Vec<Finding>, String> {
     if dirs.is_empty() && logs.is_empty() {
         return Ok(Vec::new());
     }
-    let git = |args: &[&str]| {
-        Command::new("git")
-            .arg("-C")
-            .arg(root)
-            .args(args)
-            .output()
-            .map_err(|e| e.to_string())
-    };
+    let git = |args: &[&str]| git(root).args(args).output().map_err(|e| e.to_string());
     let mb = git(&["merge-base", base, "HEAD"])?;
     if !mb.status.success() {
         return Err(String::from_utf8_lossy(&mb.stderr).trim().to_string());
@@ -211,7 +252,7 @@ pub fn sr62_63(
             .into_iter()
             .filter(|(f, _, _)| !under(f, logs))
             .collect();
-        out.extend(sr62(&lines));
+        out.extend(sr62(&lines, defined));
     }
     if !logs.is_empty() {
         let old_len = |f: &str| {
@@ -231,6 +272,8 @@ mod tests {
 
     #[test]
     fn sr62_loi_tro_va_dong_them() {
+        let def: BTreeSet<String> = ["BP-3".to_string(), "R-1".to_string()].into();
+        let allowed = |l: &str| super::allowed(l, &def);
         assert!(allowed(""));
         assert!(allowed("   "));
         assert!(allowed("| BR-12 | moved to BP-3 |"));
@@ -238,6 +281,10 @@ mod tests {
         assert!(!allowed("| BR-13 | a new rule |"));
         // Mã đứng trước `moved to` không tính: lời trỏ phải trỏ sau chữ ấy.
         assert!(!allowed("| R-1 | moved to the new place |"));
+        // Lời trỏ treo: mã chưa có trong hồ sơ mới thì đỏ (giấu được nợ).
+        assert!(!allowed("| BR-12 | moved to KL-1 |"));
+        assert!(!allowed("| BR-12 | moved to BP-3, KL-1 |"));
+        assert!(allowed("| BR-12 | moved to BP-3, R-1 |"));
         let diff = "diff --git a/docs/a.md b/docs/a.md\n--- a/docs/a.md\n+++ b/docs/a.md\n@@ -3 +3 @@\n-| BR-12 | old |\n+| BR-12 | moved to BP-3 |\n@@ -9,0 +10,2 @@\n+| BR-13 | new |\n+\n";
         let a = added(diff);
         assert_eq!(
@@ -252,7 +299,7 @@ mod tests {
                 ("docs/a.md".to_string(), 11, String::new()),
             ]
         );
-        let f = sr62(&a);
+        let f = sr62(&a, &def);
         assert_eq!(f.len(), 1);
         assert_eq!(
             (f[0].file.to_string_lossy().to_string(), f[0].line),
@@ -299,10 +346,12 @@ mod tests {
             &d,
             &[("docs/so/log.md", "| L-1 | a |\n| L-2 | b |\n| L-3 | c |\n")],
         );
-        assert!(sr62_63(&d, &dirs, &logs, "base").unwrap().is_empty());
+        assert!(sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base")
+            .unwrap()
+            .is_empty());
         // Thêm dòng vào hồ sơ cũ ngoài sổ: SR-62 vẫn đỏ.
         crate::testutil::write(&d, &[("docs/adr/a.md", "| BR-1 | a |\n| BR-2 | b |\n")]);
-        let f = sr62_63(&d, &dirs, &logs, "base").unwrap();
+        let f = sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base").unwrap();
         assert_eq!(f.iter().map(|x| x.sr).collect::<Vec<_>>(), ["SR-62"]);
         // Sửa dòng cũ của sổ: SR-63 đỏ.
         crate::testutil::write(
@@ -312,10 +361,12 @@ mod tests {
                 ("docs/adr/a.md", "| BR-1 | a |\n"),
             ],
         );
-        let f = sr62_63(&d, &dirs, &logs, "base").unwrap();
+        let f = sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base").unwrap();
         assert_eq!(f.iter().map(|x| x.sr).collect::<Vec<_>>(), ["SR-63"]);
-        assert!(sr62_63(&d, &[], &[], "base").unwrap().is_empty());
-        assert!(sr62_63(&d, &[], &logs, "nowhere").is_err());
+        assert!(sr62_63(&d, &[], &[], &BTreeSet::new(), "base")
+            .unwrap()
+            .is_empty());
+        assert!(sr62_63(&d, &[], &logs, &BTreeSet::new(), "nowhere").is_err());
     }
 
     #[test]
@@ -335,6 +386,21 @@ mod tests {
                     "| BR-2 | moved to BP-1 |\n| BR-3 | c |\n| BR-4 | d |\n",
                 ),
                 ("other.md", "x\ny\n"),
+            ],
+        );
+        // BP-1 chưa có trong hồ sơ mới: lời trỏ treo, đỏ.
+        let f = sr62_base(&d, &d, &dirs, "base").unwrap();
+        assert_eq!(f.len(), 2, "{f:?}");
+        assert!(f[0].msg.contains("does not define"), "{f:?}");
+        crate::testutil::write(
+            &d,
+            &[
+                ("choices.md", "x\n"),
+                (
+                    "problem-space.md",
+                    "| ID | Policy |\n|---|---|\n| BP-1 | p |\n",
+                ),
+                ("solution-space.md", "x\n"),
             ],
         );
         let f = sr62_base(&d, &d, &dirs, "base").unwrap();

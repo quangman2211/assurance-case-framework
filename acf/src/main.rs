@@ -157,7 +157,7 @@ fn check(
         let kinded = assurance_case::legacy::kinded(Some(&d), &cfg.legacy_records);
         let rest: Vec<_> = tracked
             .iter()
-            .filter(|(p, _)| !own.contains(p) && !assurance_case::legacy::under(p, &kinded))
+            .filter(|(p, _)| !own.contains(p) && !kinded.covers(p))
             .cloned()
             .collect();
         let map = trace::map_at(root, cfg.sr_map.as_deref());
