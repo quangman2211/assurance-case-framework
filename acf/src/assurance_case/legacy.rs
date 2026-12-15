@@ -104,6 +104,8 @@ mod tests {
         assert!(allowed("| BR-12 | moved to BP-3 |"));
         assert!(!allowed("| BR-12 | moved to the new place |"));
         assert!(!allowed("| BR-13 | a new rule |"));
+        // Mã đứng trước `moved to` không tính: lời trỏ phải trỏ sau chữ ấy.
+        assert!(!allowed("| R-1 | moved to the new place |"));
         let diff = "diff --git a/docs/a.md b/docs/a.md\n--- a/docs/a.md\n+++ b/docs/a.md\n@@ -3 +3 @@\n-| BR-12 | old |\n+| BR-12 | moved to BP-3 |\n@@ -9,0 +10,2 @@\n+| BR-13 | new |\n+\n";
         let a = added(diff);
         assert_eq!(
