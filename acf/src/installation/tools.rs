@@ -139,8 +139,17 @@ fn debt(root: &Path, cfg: &Config, sub: &str) -> Result<(String, u8), (String, u
     if sub == "plan" {
         return Ok(crate::assurance_case::debt::plan_at(root));
     }
-    crate::check(root, cfg, None)
-        .map(|(f, _)| crate::assurance_case::debt::write_record(root, &f))
+    use crate::assurance_case::debt;
+    let p = root.join(debt::FILE);
+    if p.exists() {
+        return Ok(debt::write_record(root, &[]));
+    }
+    // SR-7 chạy khi đã có danh sách nợ, kể cả hồ sơ chưa có R (C-147): ghi tạm danh sách
+    // rỗng để lần kiểm này gồm cả các tệp chưa áp, rồi mới ghi danh sách thật.
+    std::fs::write(&p, debt::record(&[])).map_err(|e| (format!("acf debt record: {e}\n"), 2))?;
+    let res = crate::check(root, cfg, None);
+    let _ = std::fs::remove_file(&p);
+    res.map(|(f, _)| debt::write_record(root, &f))
         .map_err(|e| (format!("acf debt record: {e}\n"), 2))
 }
 
@@ -230,6 +239,31 @@ mod tests {
     }
 
     #[test]
+    fn debt_record_khi_chua_co_r() {
+        // Hồ sơ chưa có R: danh sách nợ vẫn ghi cả tệp chưa áp (SR-7, C-147).
+        let d = crate::testutil::repo(&[
+            ("acf.toml", "require_trace = true\n"),
+            ("choices.md", "x\n"),
+            ("problem-space.md", "x\n"),
+            ("solution-space.md", "x\n"),
+            ("src/a.rs", "fn a() {}\n"),
+        ]);
+        let c = crate::config::load(&d).unwrap();
+        let (out, code) = call(&d, &c, &["debt", "record"]).unwrap();
+        assert_eq!(code, 0, "{out}");
+        let text = std::fs::read_to_string(d.join("acf-debt.txt")).unwrap();
+        assert!(text.contains("SR-7\tsrc/a.rs\t"), "{text}");
+        // Sau khi ghi: không còn lỗi đỏ nào ngoài danh sách.
+        let (f, _) = crate::check(&d, &c, None).unwrap();
+        let (left, _) = crate::assurance_case::debt::settle(&d, f);
+        assert!(
+            left.iter()
+                .all(|x| x.level != crate::assurance_case::proof1::Level::Red),
+            "{left:?}"
+        );
+    }
+
+    #[test]
     fn debt_record_ghi_lan_dau() {
         let d = repo();
         let c = crate::config::parse("dossier = \".\"").unwrap();
@@ -241,10 +275,13 @@ mod tests {
         assert_eq!(call(&d, &c, &["debt"]), None);
         let (out, code) = call(&d, &c, &["debt", "plan"]).unwrap();
         assert_eq!(code, 0, "{out}");
+        // Kiểm lỗi thì không ghi gì, và không để lại tệp tạm.
+        let d = repo();
         let bad = crate::config::parse("dossier = \"nowhere\"").unwrap();
         let (out, code) = call(&d, &bad, &["debt", "record"]).unwrap();
         assert_eq!(code, 2);
         assert!(out.starts_with("acf debt record: "), "{out}");
+        assert!(!d.join("acf-debt.txt").exists());
     }
 
     #[test]
