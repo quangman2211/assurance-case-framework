@@ -35,6 +35,10 @@ runs:
           tar xzf "$RUNNER_TEMP/$asset" -C "$bin"
         else
           # No prebuilt file for this runner or this ref: build from the action's own source.
+          # Run cargo outside the caller's tree: cargo reads .cargo/config.toml and
+          # rust-toolchain.toml from the working directory, so a pull request could
+          # otherwise control the build of the tool that checks it (SR-31).
+          cd "$RUNNER_TEMP"
           cargo install --locked --quiet --path "$ACTION_PATH/acf" --bin acf --root "$RUNNER_TEMP/acf"
           cp "$RUNNER_TEMP"/acf/bin/acf* "$bin/"
         fi

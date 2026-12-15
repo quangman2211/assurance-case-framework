@@ -78,3 +78,7 @@ Lời chủ dự án và các bên liên quan, ghi nguyên văn (C-100 tới C-1
 | ST-72 | 15/12/2026 | owner | approval | Cả người dùng ACF | C-151 |
 | ST-73 | 15/12/2026 | owner | approval | Không chặn | C-151 |
 | ST-74 | 15/12/2026 | owner | approval | Duyệt | C-152 |
+| ST-75 | 15/12/2026 | owner | proposal | github riêng + tài khoản free sẽ không có, yêu cầu acf thiết kế lại tính năng này. | C-153 |
+| ST-76 | 15/12/2026 | owner | approval | C | C-153 |
+| ST-77 | 15/12/2026 | owner | proposal | Tra trước chốt | C-153 |
+| ST-78 | 15/12/2026 | owner | approval | B | C-154 |
