@@ -86,9 +86,18 @@ fn dossier_changes(
         for k in decisions_changed(&p, &old(rel), &after(&p)) {
             changes.push(("SR-28", p.clone(), format!("{k} changed")));
         }
-        for k in crate::choice::sr4::slices_moved_back(&p, &old(rel), &after(&p)) {
-            changes.push(("SR-28", p.clone(), k));
-        }
+    }
+    // Lát lùi về `planned`, hay R rời lát đã bắt đầu: xét gộp mọi tệp, để bảng Slices dời tệp,
+    // lát đổi mã hay bị bỏ vẫn thấy.
+    let olds: Vec<(String, String)> = rels.iter().map(|r| (in_dossier(cfg, r), old(r))).collect();
+    let news: Vec<(String, String)> = rels
+        .iter()
+        .map(|r| (in_dossier(cfg, r), after(&in_dossier(cfg, r))))
+        .collect();
+    let o: Vec<(&str, &str)> = olds.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let n: Vec<(&str, &str)> = news.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    for (file, msg) in crate::choice::sr4::slice_moves(&o, &n) {
+        changes.push(("SR-28", file, msg));
     }
     // Quyết định cũ không bị xoá hay sửa đè.
     for rel in crate::assurance_case::decision::DESIGN_FILES {
@@ -581,6 +590,24 @@ mod tests {
         assert_eq!(
             red(&run_pr(sl, &a, &b, "đổi\n\nChoice: C-3")),
             ["R-10 left slice SL-2d (closed), but no cited choice names both the slice and its requirement"]
+        );
+        // A: đổi mã lát đã mở thành lát planned mới, chỉ trích C không liên quan: đỏ.
+        let a7 = format!("{H}{}", row("SL-7", "R-1", "1", "planned"));
+        assert_eq!(
+            red(&run_pr(spec, &open, &a7, "đổi\n\nChoice: C-1")).len(),
+            1
+        );
+        // B: dời bảng sang tệp khác, cùng lúc lùi lát: đỏ.
+        let d = repo(&[("docs/choices.md", &ch), (spec, &open)]);
+        g(&d, &["checkout", "-q", "-b", "pr"]);
+        write(&d, &[(spec, "x\n"), (sl, &back)]);
+        g(&d, &["add", "-A"]);
+        g(&d, &["commit", "-qm", "dời\n\nChoice: C-1"]);
+        let f = red(&run(&d, &cfg(), "base").unwrap());
+        assert!(
+            f.iter()
+                .any(|m| m.starts_with("slice SL-1 (R-1) moved back from open to planned")),
+            "{f:?}"
         );
         // Thêm lát hay đổi thứ tự lát: lời chốt không cần nhắc mã lát.
         let added = format!("{open}{}", row("SL-9", "R-1", "9", "planned"));
