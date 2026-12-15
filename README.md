@@ -230,6 +230,8 @@ legacy_records = ["docs"]
 
 `legacy_records` names the folders of records kept from before the project used this framework. With `acf check --base`, a line added there is red: new rows go into the assurance case, and an old row may only be deleted or turned into a pointer such as `moved to BP-3` (SR-62, C-149).
 
+A folder of an append-only log (a journal that only gains lines at its end) is declared in the File kinds table of the Design (`| docs/log/ | append-only | … |`), not in `acf.toml`. With `acf check --base`, a changed, deleted or inserted line in it is red, and it is exempt from `legacy_records` (SR-63, C-150).
+
 In CI, as a GitHub Action (SR-31):
 
 ```

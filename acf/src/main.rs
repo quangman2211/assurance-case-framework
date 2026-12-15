@@ -713,6 +713,7 @@ fn run_check(here: &Path, cfg: &config::Config, flags: &CheckFlags) -> ExitCode 
                 let more = debt::sr59_base(here, b).and_then(|mut f| {
                     f.extend(assurance_case::legacy::sr62_base(
                         here,
+                        &here.join(&cfg.dossier),
                         &cfg.legacy_records,
                         b,
                     )?);

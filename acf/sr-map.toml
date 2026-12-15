@@ -199,3 +199,6 @@ checks = ["acf/src/assurance_case/import.rs#sr61_dem_dong_theo_loai", "acf/src/a
 
 [SR-62]
 checks = ["acf/src/assurance_case/legacy.rs#sr62_loi_tro_va_dong_them", "acf/src/assurance_case/legacy.rs#sr62_so_voi_nhanh_goc", "acf/src/config.rs#doc_du_khoa"]
+
+[SR-63]
+checks = ["acf/src/assurance_case/legacy.rs#sr63_so_chi_ghi_them", "acf/src/assurance_case/legacy.rs#sr63_so_voi_nhanh_goc"]
