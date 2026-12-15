@@ -62,25 +62,29 @@ pub fn propose(
     }) {
         return ("generated", format!("`{f}` says it is generated"));
     }
-    let mut stems: Vec<&str> = files.iter().filter_map(|f| stem(f)).collect();
-    // Tên thư mục cuối như một từ: link tới thư mục (`huong-dan/`) không có tên tệp.
-    // Tên thư mục cuối so nguyên văn (kể cả tên ngắn, tên chung, có dấu chấm như `v1.2`).
+    let stems: Vec<&str> = files.iter().filter_map(|f| stem(f)).collect();
+    // Tên thư mục cuối so nguyên văn (kể cả tên ngắn, tên chung, có dấu chấm như `v1.2`): link
+    // tới thư mục (`huong-dan/`) không có tên tệp. Chỉ dùng để chặn `abandoned`; chữ ngắn như
+    // `so`, `old` hay gặp trong câu văn, nên không dùng để xếp cụm vào `project`.
     let last = name.rsplit('/').next().unwrap_or(name);
-    stems.push(last);
     // Tên tệp kèm đuôi (`index.md`) cũng tính, kể cả tên chung mà `stem` bỏ: link tương đối
     // như `guide/index.md` trỏ tới bằng tên ấy. Thà ra `frozen` còn hơn đề xuất xoá nhầm.
     let bases: Vec<&str> = files
         .iter()
         .map(|f| f.rsplit('/').next().unwrap_or(f))
         .collect();
-    let named = all.iter().any(|(p, t)| {
-        cluster(p) != name
-            && t.as_deref().is_some_and(|t| {
-                mentions(t, name)
-                    || stems.iter().any(|s| mentions(t, s))
-                    || bases.iter().any(|b| mentions(t, b))
-            })
+    // Link GitHub mã hoá URL (`ban%20cu/`, `h%C6%B0…`): giải mã trước khi so.
+    let texts: Vec<String> = all
+        .iter()
+        .filter(|(p, _)| cluster(p) != name)
+        .filter_map(|(_, t)| t.as_deref().map(percent_decode))
+        .collect();
+    let named = texts.iter().any(|t| {
+        mentions(t, name)
+            || stems.iter().any(|s| mentions(t, s))
+            || bases.iter().any(|b| mentions(t, b))
     });
+    let linked = named || texts.iter().any(|t| mentions(t, last));
     // README hay index là cửa vào của thư mục: thường không ai link tới, nhưng không phải dấu
     // hiệu đã bỏ. Cụm có chúng cùng lắm ra `frozen`.
     let entry = files.iter().any(|f| {
@@ -88,7 +92,7 @@ pub fn propose(
         let s = base.split('.').next().unwrap_or(base).to_lowercase();
         s == "readme" || s == "index"
     });
-    if !named && !entry && quiet >= QUIET_DAYS {
+    if !linked && !entry && quiet >= QUIET_DAYS {
         return (
             "abandoned",
             format!("no other file names it; unchanged for {quiet} days; propose deleting it"),
@@ -107,6 +111,26 @@ pub fn propose(
         "ask the owner",
         "old records, a reference or copied code, or the owner's private files: ask a business question".into(),
     )
+}
+
+/// Giải mã `%XX` (UTF-8) như link GitHub; `%` không theo sau hai chữ số hệ 16 thì giữ nguyên.
+pub fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        let hex = |c: u8| (c as char).to_digit(16);
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2])) {
+                out.push((h * 16 + l) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// Cụm nằm trong hồ sơ mới. Hồ sơ ở gốc (`.`, khi chưa có `acf.toml`) thì chỉ các thư mục
@@ -408,6 +432,40 @@ mod tests {
                 "{n}"
             );
         }
+        // Link mã hoá URL tới thư mục có dấu cách hay dấu tiếng Việt: giải mã rồi mới so.
+        let all6 = vec![(
+            "README.md".to_string(),
+            Some("[a](docs/ban%20cu/) [b](docs/h%C6%B0%E1%BB%9Bng%20d%E1%BA%ABn/)".to_string()),
+        )];
+        for n in ["ban cu", "hướng dẫn"] {
+            let f = format!("docs/{n}/g.md");
+            let hist6: BTreeMap<String, History> = [(f.clone(), h(1, 0, 151))].into();
+            assert_eq!(
+                propose(&format!("docs/{n}"), &[&f], &all6, &hist6, "ac").0,
+                "frozen",
+                "{n}"
+            );
+        }
+        assert_eq!(percent_decode("a%20b%zz%2"), "a b%zz%2");
+        assert_eq!(percent_decode("%41%"), "A%");
+        // Chữ ngắn trùng tên thư mục trong câu văn chỉ chặn `abandoned`, không xếp vào `project`.
+        let all7 = vec![(
+            "README.md".to_string(),
+            Some("old news, so what".to_string()),
+        )];
+        let hist7: BTreeMap<String, History> = [
+            ("docs/so/x.md".to_string(), h(3, 0, 1)),
+            ("docs/old/y.md".to_string(), h(3, 0, 1)),
+        ]
+        .into();
+        assert_eq!(
+            propose("docs/so", &["docs/so/x.md"], &all7, &hist7, "ac").0,
+            "ask the owner"
+        );
+        assert_eq!(
+            propose("docs/old", &["docs/old/y.md"], &all7, &hist7, "ac").0,
+            "ask the owner"
+        );
         // README hay index không ai link tới: cửa vào của thư mục, không đề xuất xoá.
         assert_eq!(p4("docs", &["docs/README.md"]), "frozen");
         assert_eq!(
@@ -530,8 +588,9 @@ mod tests {
             let out = run(m);
             assert!(out.contains("so.md\t1 files\tappend-only\t"), "{m}: {out}");
         }
-        // Gỡ xung đột mà mất dòng A đã có trên nhánh chính: không phải sổ. (Mất dòng B chưa từng
-        // vào nhánh chính thì nhánh chính không thấy, và đúng là không mất gì.)
+        // Gỡ xung đột mà mất dòng A đã có trên nhánh chính: không phải sổ. Bản gộp giống hệt cha
+        // đầu (bỏ dòng B của nhánh kia) thì git không liệt kê commit merge ấy, nên không thấy
+        // (SR-64 ghi rõ).
         assert!(!run("l1\nB\n").contains("append-only\t"));
     }
 
