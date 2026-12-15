@@ -217,7 +217,19 @@ fn sr71(
                     .is_some_and(|row| codes(&row).iter().any(|x| x == sr))
         })
     };
-    crate::choice::sr4::sr_text_changes(before, after)
+    // `<!--` không đóng che cả phần sau khỏi so sánh: báo riêng, để lời báo "removed" của
+    // các SR phía sau không làm hiểu sai.
+    let unclosed = crate::choice::sr4::unclosed_comment(after).map(|line| Finding {
+        sr: "SR-71",
+        file: PathBuf::from(spec),
+        line,
+        level: Level::Red,
+        msg: format!("the comment opened (`<!--`) at line {line} is never closed, so every SR after it counts as removed"),
+        fix: Some("close the comment with `-->`, or put `<!--` inside backticks if it is text".into()),
+    });
+    unclosed
+        .into_iter()
+        .chain(crate::choice::sr4::sr_text_changes(before, after)
         .into_iter()
         .filter(|(sr, _)| !backs(sr))
         .map(|(sr, line)| Finding {
@@ -227,7 +239,7 @@ fn sr71(
             level: Level::Red,
             msg: format!("{sr} removed or its text changed, but no cited choice (`Choice: C-n`) names {sr}"),
             fix: Some(format!("add a commit whose message has the line \"Choice: C-n\" for an owner's choice that names {sr}, or restore the text of {sr}")),
-        })
+        }))
         .collect()
 }
 
@@ -664,6 +676,60 @@ mod tests {
         assert_eq!(run_pr(&cm, "bỏ", on), vec![1]);
         // PR tắt khoá: luật vẫn chạy theo khoá ở nhánh gốc.
         assert_eq!(run_pr(&doi, "đổi", ""), vec![5]);
+    }
+
+    #[test]
+    fn sr71_comment_trong_code() {
+        use crate::choice::sr4::{sr_text_changes, unclosed_comment};
+        const H: &str = "| A | x |\n|---|---|\n";
+        let rows = |a: &str, b: &str, c: &str| {
+            format!("{H}| SR-1 | {a} |\n| SR-2 | {b} |\n| SR-3 | {c} |\n")
+        };
+        // Cặp `<!--` … `-->` trong backtick là chữ trên trang: không che SR-2.
+        let base = rows("`<!--`", "hai", "`-->`");
+        assert_eq!(
+            sr_text_changes(&base, &rows("`<!--`", "HAI", "`-->`")),
+            vec![("SR-2".into(), 4)]
+        );
+        // Backtick đôi bọc một backtick đơn, và backtick không có cặp.
+        let base = rows("``a ` <!--``", "hai", "``-->``");
+        assert_eq!(
+            sr_text_changes(&base, &rows("``a ` <!--``", "HAI", "``-->``")),
+            vec![("SR-2".into(), 4)]
+        );
+        assert_eq!(unclosed_comment("a ` b <!-- c\n"), Some(1));
+        // Trong code fence (``` hay ~~~) cũng vậy.
+        for f in ["```", "~~~~", "   ```md"] {
+            let text = |b: &str| format!("{f}\n<!--\n{f}\n{H}| SR-2 | {b} |\n```\n-->\n```\n");
+            assert_eq!(
+                sr_text_changes(&text("hai"), &text("HAI")),
+                vec![("SR-2".into(), 6)],
+                "{f}"
+            );
+            assert_eq!(unclosed_comment(&text("hai")), None, "{f}");
+        }
+        // Fence chỉ đóng bằng cùng dấu, dài bằng hay hơn, không có chữ sau.
+        let text = |b: &str| format!("````\n```\n~~~~\n```` x\n<!--\n````\n{H}| SR-2 | {b} |\n");
+        assert_eq!(
+            sr_text_changes(&text("hai"), &text("HAI")),
+            vec![("SR-2".into(), 9)]
+        );
+        // Thụt bốn dấu cách hay dòng ``` có backtick phía sau thì không phải fence.
+        assert_eq!(unclosed_comment("    ```\n<!--\n"), Some(2));
+        assert_eq!(unclosed_comment("``` a`\n<!--\n"), Some(2));
+        // Comment ngoài code vẫn che, và comment chưa đóng thì báo riêng một dòng.
+        assert_eq!(unclosed_comment("a\nb <!-- c -->\nd <!-- e\nf\n"), Some(3));
+        assert_eq!(unclosed_comment("<!-- a\nb --> c\n"), None);
+        let base = rows("một", "hai", "ba");
+        let after = rows("một `<!--` <!-- x", "hai", "ba");
+        let f = sr71("spec.md", &base, &after, &BTreeSet::new(), "");
+        assert_eq!(f[0].line, 3);
+        assert!(f[0].msg.contains("line 3 is never closed"), "{}", f[0].msg);
+        assert_eq!(
+            f.iter().map(|f| f.line).collect::<Vec<_>>(),
+            vec![3, 3, 1, 1]
+        );
+        assert!(sr71("spec.md", &base, &base, &BTreeSet::new(), "").is_empty());
     }
 
     #[test]

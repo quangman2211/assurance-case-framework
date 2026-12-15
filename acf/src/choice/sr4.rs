@@ -84,17 +84,103 @@ pub fn sr_text_changes(before: &str, after: &str) -> Vec<(String, usize)> {
 
 /// Bỏ phần nằm trong `<!-- -->`, giữ số dòng: luật chỉ còn trong comment là đã bỏ.
 fn no_comments(text: &str) -> String {
-    let mut out = String::new();
-    let mut rest = text;
-    while let Some(i) = rest.find("<!--") {
-        out.push_str(&rest[..i]);
-        let tail = &rest[i..];
-        let end = tail.find("-->").map_or(tail.len(), |j| j + 3);
-        out.extend(tail[..end].chars().filter(|c| *c == '\n'));
-        rest = &tail[end..];
+    strip_comments(text).0
+}
+
+/// Dòng có `<!--` không bao giờ đóng, nếu có: cả phần sau nó bị che khỏi SR-71.
+pub fn unclosed_comment(text: &str) -> Option<usize> {
+    strip_comments(text).1
+}
+
+/// Dấu mở hay đóng code fence: tối đa ba dấu cách, rồi ba dấu `` ` `` hay `~` trở lên.
+fn fence_mark(line: &str) -> Option<(char, usize, &str)> {
+    let t = line.trim_start_matches(' ');
+    if line.len() - t.len() > 3 {
+        return None;
     }
-    out.push_str(rest);
-    out
+    let c = t.chars().next().filter(|c| *c == '`' || *c == '~')?;
+    let n = t.chars().take_while(|x| *x == c).count();
+    (n >= 3).then(|| (c, n, &t[n..]))
+}
+
+/// Chỗ kết thúc của cặp backtick mở ở đầu `s` (một chuỗi `` ` `` dài k, đóng bằng chuỗi
+/// dài đúng k trên cùng dòng), nếu có.
+fn code_span_end(s: &str) -> Option<usize> {
+    let k = s.chars().take_while(|c| *c == '`').count();
+    let b = s.as_bytes();
+    let mut j = k;
+    while j < b.len() {
+        if b[j] == b'`' {
+            let run = b[j..].iter().take_while(|c| **c == b'`').count();
+            if run == k {
+                return Some(j + k);
+            }
+            j += run;
+        } else {
+            j += 1;
+        }
+    }
+    None
+}
+
+/// Bỏ comment, giữ số dòng. `<!--` trong code fence, hay trong cặp backtick trên cùng
+/// dòng, là chữ hiện trên trang nên không mở comment. Trả kèm dòng của `<!--` chưa đóng.
+fn strip_comments(text: &str) -> (String, Option<usize>) {
+    let mut out = String::new();
+    let mut open: Option<usize> = None;
+    let mut fence: Option<(char, usize)> = None;
+    for (n, line) in text.split_inclusive('\n').enumerate() {
+        if let Some((c, k)) = fence {
+            if fence_mark(line).is_some_and(|(d, m, r)| d == c && m >= k && r.trim().is_empty()) {
+                fence = None;
+            }
+            out.push_str(line);
+            continue;
+        }
+        if open.is_none() {
+            if let Some((c, k, r)) = fence_mark(line) {
+                if c == '~' || !r.contains('`') {
+                    fence = Some((c, k));
+                    out.push_str(line);
+                    continue;
+                }
+            }
+        }
+        let mut rest = line;
+        loop {
+            if open.is_some() {
+                match rest.find("-->") {
+                    Some(j) => {
+                        open = None;
+                        rest = &rest[j + 3..];
+                    }
+                    None => {
+                        out.extend(rest.chars().filter(|c| *c == '\n'));
+                        break;
+                    }
+                }
+            }
+            let (tick, cm) = (rest.find('`'), rest.find("<!--"));
+            match (tick, cm) {
+                (Some(t), c) if c.is_none_or(|c| t < c) => {
+                    let len = code_span_end(&rest[t..])
+                        .unwrap_or_else(|| rest[t..].chars().take_while(|c| *c == '`').count());
+                    out.push_str(&rest[..t + len]);
+                    rest = &rest[t + len..];
+                }
+                (_, Some(c)) => {
+                    out.push_str(&rest[..c]);
+                    open = Some(n + 1);
+                    rest = &rest[c + 4..];
+                }
+                _ => {
+                    out.push_str(rest);
+                    break;
+                }
+            }
+        }
+    }
+    (out, open)
 }
 
 /// Cả dòng của mã C trong `choices.md`, nếu có.
