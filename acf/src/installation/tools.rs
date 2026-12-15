@@ -113,6 +113,7 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
             Err(_) => Err((format!("cannot read {file}\n"), 2)),
         },
         ["debt", sub @ ("record" | "plan")] => debt(root, cfg, sub),
+        ["survey"] => Ok(crate::assurance_case::survey::survey_at(root, &cfg.dossier)),
         ["import", "report", dir] => Ok(crate::assurance_case::import::report_at(&root.join(dir))),
         ["mutants", "files"] => Ok((
             lines(&crate::fitness_function::mutants::files(&sr_map(root, cfg))),
@@ -237,6 +238,14 @@ mod tests {
             "{out}"
         );
         assert_eq!(call(&d, &cfg(), &["new"]), None);
+    }
+
+    #[test]
+    fn survey_qua_lenh() {
+        let d = repo();
+        let (out, code) = call(&d, &cfg(), &["survey"]).unwrap();
+        assert_eq!(code, 0);
+        assert!(out.contains("(C-150)"), "{out}");
     }
 
     #[test]

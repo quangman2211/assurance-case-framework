@@ -210,7 +210,7 @@ pub fn sr59_base(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
 }
 
 /// Cụm của một tệp: thư mục tới hai cấp (`a/b/c.rs` → `a/b`, `a/x.rs` → `a`, `x.rs` → `.`).
-fn cluster(file: &str) -> String {
+pub fn cluster(file: &str) -> String {
     let parts: Vec<&str> = file.split('/').collect();
     match parts.len() {
         1 => ".".into(),
@@ -220,7 +220,7 @@ fn cluster(file: &str) -> String {
 }
 
 /// Tên tệp bỏ đuôi, đủ riêng để tìm trong tệp khác; tên ngắn hay chung chung thì `None`.
-fn stem(file: &str) -> Option<&str> {
+pub fn stem(file: &str) -> Option<&str> {
     let name = file.rsplit('/').next().unwrap_or(file);
     let s = name.split('.').next().unwrap_or(name);
     const GENERIC: &[&str] = &[
@@ -230,7 +230,7 @@ fn stem(file: &str) -> Option<&str> {
 }
 
 /// `word` đứng riêng trong `text`: ký tự hai bên không phải chữ, số, `_` hay `-`.
-fn mentions(text: &str, word: &str) -> bool {
+pub fn mentions(text: &str, word: &str) -> bool {
     let part = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '-');
     text.match_indices(word).any(|(i, _)| {
         !part(text[..i].chars().next_back()) && !part(text[i + word.len()..].chars().next())

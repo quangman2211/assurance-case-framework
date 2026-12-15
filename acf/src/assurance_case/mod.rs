@@ -12,3 +12,4 @@ pub mod partitioning;
 pub mod proof1;
 #[allow(dead_code)]
 pub mod subdomain;
+pub mod survey;

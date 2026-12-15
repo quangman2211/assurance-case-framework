@@ -211,6 +211,7 @@ Then, in your project:
 | `acf debt record` | For a project that already has code: writes every finding `acf check` reports today into `acf-debt.txt`. Listed findings no longer block a merge, new ones do, and lines may only be removed. Files that trace to no R are listed too, as the part not yet adopted: a pull request that changes one of them must trace it to an R first (SR-59) |
 | `acf debt plan` | Groups the files not yet adopted into clusters (folders, two levels deep) and orders them by how often git history changed them plus how many other files of the same kind name them, so busy and widely used code is adopted first; each cluster becomes one slice (SR-60) |
 | `acf import report <dir>` | For a project that kept its records in another format: counts the table rows in the Markdown files of `<dir>` whose first cell is a code (`BR-12`, `UC-3`…), by kind, and says where each kind of the earlier framework goes in the new assurance case (a kind that becomes the owner's rule or choice waits for the owner); reads only (SR-61) |
+| `acf survey` | For a project that already has files: one line per folder (two levels deep) with its file count, a proposed kind and the sign behind it (`assurance-case`, `project`, `generated`, `abandoned` with a proposal to delete it, `frozen`, or `ask the owner`); a text file that only ever gained lines gets its own `append-only` line, and a root folder git ignores is `git-ignored`. Write the machine-checked kinds in the File kinds table; reads only (SR-64, C-150) |
 
 Optional `acf.toml` at the project root (SR-29):
 
