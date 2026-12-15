@@ -6,6 +6,7 @@ acf
 acf.toml
 action.yml
 assurance-case
+AGENTS.md
 CLAUDE.md
 figures
 README.md
