@@ -87,7 +87,7 @@ Tệp này không tả tình hình, vì câu tả tình hình cũ đi mà không
   - Render bằng Edge headless ra PNG trong scratchpad rồi xem lại trước khi báo xong.
   - Lệnh render: `msedge --headless=new --screenshot=<png> --window-size=W,H file:///<svg>`.
 - **Nguồn:** dẫn địa chỉ trong bộ não (`isbn-…` mục N). Điều gì viết từ trí nhớ, chưa tra, thì ghi rõ là chưa tra. Bản gốc nằm ở `../cbok/framework-mau/ban-goc/` và **không đưa vào repo** vì bản quyền.
-- **Xong một việc thì agent tự commit (bằng bot) và mở PR, không hỏi (C-46).** PR không chạm tệp khoá: agent tự merge khi mọi check bắt buộc (`.github/branch-protection.json`) xanh. PR chạm tệp khoá (CODEOWNERS): chờ chủ dự án duyệt rồi mới merge. Tải tài liệu về phải xin phép trước.
+- **Xong một việc thì agent tự commit (bằng bot) và mở PR, không hỏi, nhưng không tự merge (C-151, thay C-46).** Mở PR rồi báo bộ điều phối (phiên home), kết thúc lượt để nhận tin. Bộ điều phối giao PR cho một phiên review; báo cáo review là bình luận trên PR (`gh pr view <số> --comments`). Có lỗi thì sửa trong chính PR. Chỉ merge khi review đạt và mọi check bắt buộc (`.github/branch-protection.json`) xanh. PR chạm tệp khoá (CODEOWNERS): chờ chủ dự án duyệt rồi mới merge. Tải tài liệu về phải xin phép trước.
 
 ## Việc còn mở
 

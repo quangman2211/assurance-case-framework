@@ -96,7 +96,7 @@ According to Dorst and Cross, building a solution reveals surprises about the pr
 
 | Part | Who may edit | After editing |
 |---|---|---|
-| Ends, Requirements, Business Policies, prefLabel in the Glossary | Only the owner decides; the agent writes the owner's words from chat into the statement ledger, and the pull request merges when the checks pass (the owner can revert it) | Rerun Proof 1 |
+| Ends, Requirements, Business Policies, prefLabel in the Glossary | Only the owner decides; the agent writes the owner's words from chat into the statement ledger, and the pull request merges once a review passes and the checks pass (the owner can revert it; C-151) | Rerun Proof 1 |
 | Assessment (`requirements.md`) | The agent proposes via a PR, the owner approves (C-42) | Check there is an AC or KL |
 | Domain knowledge, Phenomena, Influencers | The agent adds, with evidence and who verified it | Rerun Proof 1 |
 | altLabel in the Glossary | The agent adds, with a source | Nothing to rerun |
@@ -299,7 +299,7 @@ The figure places the nine steps on three columns: problem space, Specification 
 | 4. Specification | Agent | Writes the Specification part of `templates/solution-space.md`: system requirements, the S, K ⊢ R table, known limitations | Specification part of `solution-space.md` |
 | 5. Proof 1 | Machine | Checks that each R has enough promises plus K | |
 | 6. Cold read | New agent | Reads both layers, touches real data, then raises only what changes an outcome in the problem space. Conventions do not go into the documents; they become checks. **Done when** each point has a status: fixed; recorded under Unknowns (with a code and an owner); or recorded as a KL. A point that makes a "pass" row wrong or changes what blocks a merge must be fixed. **When fixing:** fix as little as possible, add no new SR or rule unless the owner has just chosen it; a new session rereads only what just changed (C-44) | `drafts/` |
-| 7. Red checks | Agent | Writes the Proof 1 checks first (C-44). Then writes competency questions, promises and characteristics as checks before any code exists. A red check means stop, not edit the test. Red checks live on the branch and merge together with the code once green (SR-1) | `checks/` |
+| 7. Red checks | Agent | Writes the Proof 1 checks first (C-44). Then writes competency questions, promises and characteristics as checks before any code exists. A red check means stop, not edit the test. Red checks live on the branch and merge together with the code once green and the review passes (SR-1, C-151) | `checks/` |
 | 8. Design and code | Agent | Writes the Design (architecture characteristics, bounded contexts, decisions, design constraints), then the code | Design part of `solution-space.md`, `src/` |
 | 9. Proof 2 | Machine | The checks run green | |
 

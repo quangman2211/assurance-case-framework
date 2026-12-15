@@ -229,6 +229,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 | KL-53 | Báo cáo nhập (SR-61) nói hồ sơ cũ có gì và mỗi loại sang bảng nào, nhưng chưa chuyển dòng nào; sáu loại thành luật hay lựa chọn của chủ dự án (BR, GR, DE, AT, CO, KC) chờ chủ dự án chọn chỗ (Unknowns). Bảng chuyển chỉ biết loại của framework cũ `cong-thuc-phan-mem` và các loại bộ não thêm; hồ sơ dạng khác thì loại của nó ra `no place yet` | R-7 | C-147 |
 | KL-54 | Lời trỏ `moved to <mã>` ở hồ sơ cũ (SR-62) chỉ được kiểm là mã có trong hồ sơ mới ở cùng commit, không kiểm dòng mới có nhận nội dung dòng cũ: đổi mọi dòng thành lời trỏ tới một mã không liên quan vẫn xanh. Máy không đọc được nghĩa; người đọc PR hay cold read mới thấy | R-8 | SR-62; C-149 |
 | KL-55 | SR-9 chỉ miễn R của lát `planned`, nên khi mọi lát đều `planned` (chưa lát nào mở) thì không R nào phải đạt. SR-28 chỉ chạy với `acf check --base`: chạy không có `--base` ở máy thì lùi lát chỉ ra NOTE, CI mới đỏ | R-1, R-3 | SR-9, SR-28; C-149 |
+| KL-56 | Vế "review đạt rồi mới merge" của C-151 do agent tự giữ, máy không chặn: `acf guard install` và `.github/branch-protection.json` chỉ bắt các check xanh và lượt duyệt của code owner cho tệp khoá. Mọi phiên agent dùng chung một tài khoản GitHub, và GitHub không cho tự duyệt PR của mình, nên bắt buộc lượt duyệt thì chặn cả PR hợp lệ. Chủ dự án chọn không chặn (ST-73). Vì agent không tất định (K-1), một agent có thể merge trước khi review xong; repo này đã gặp ở PR #186, #187, #188 | R-2 | C-151; K-1; ST-73 |
 
 ## 3. Slices
 
