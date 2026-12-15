@@ -73,3 +73,4 @@ Lời chủ dự án và các bên liên quan, ghi nguyên văn (C-100 tới C-1
 | ST-67 | 15/12/2026 | owner | approval | Chọn A, nhưng có lộ trình phát triển lên B | C-148 |
 | ST-68 | 15/12/2026 | owner | approval | Chọn D | C-149 |
 | ST-69 | 15/12/2026 | owner | approval | Chọn D | C-149 |
+| ST-70 | 15/12/2026 | owner | approval | Đồng ý | C-150 |

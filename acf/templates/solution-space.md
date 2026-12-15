@@ -109,6 +109,16 @@ Places where the how must be stated. Each row needs a rationale. Terms: INCOSE (
 |---|---|---|---|
 | CO-1 | | | BP-… |
 
+## 8. File kinds
+
+For a project that already had files before it used this framework (C-150). Each folder gets one kind; a folder with no kind is not adopted yet. The agent sets the kinds a machine can check, and each kind's condition is checked, so a wrong kind turns red. Old records, references or copied code, and the owner's private files are confirmed by the owner one by one, through business questions, and go in `acf.toml`.
+
+| Path | Kind | Evidence |
+|---|---|---|
+| … | append-only | … |
+
+Kinds checked here so far: `append-only`, a log that only gains lines at its end; any other change to it is red with `acf check --base` (SR-63).
+
 ## Machine checks
 
 - Every code in a Trace column must exist in `problem-space.md`.
