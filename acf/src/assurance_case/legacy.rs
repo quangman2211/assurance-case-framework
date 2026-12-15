@@ -65,6 +65,72 @@ fn hunk_body<'a>(lines: &[&'a str], i: usize) -> (Vec<&'a str>, Vec<&'a str>, bo
     (minus, plus, eol)
 }
 
+/// Danh sách tên do git in với `-z` (tách bằng NUL), để tên có `"`, `\` hay TAB không bị đặt
+/// trong ngoặc kép.
+pub fn names_z(out: &[u8]) -> Vec<String> {
+    out.split(|b| *b == 0)
+        .filter(|s| !s.is_empty())
+        .map(|s| String::from_utf8_lossy(s).into_owned())
+        .collect()
+}
+
+/// `acf.toml` và hồ sơ ở commit `rev`, đọc đúng tập tệp mà `Dossier::load` đọc (thư mục hồ sơ
+/// theo `acf.toml` của chính commit ấy, nên đổi `dossier` trong nhánh không làm mất bản cũ).
+pub fn at_rev(root: &Path, rev: &str) -> Result<(crate::config::Config, Dossier), String> {
+    let show = |p: &str| {
+        git(root)
+            .args(["show", &format!("{rev}:{p}")])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+    };
+    // `acf.toml` ở điểm rẽ mà không đọc được thì báo lỗi, không lặng lẽ coi hồ sơ ở gốc (sẽ mất
+    // bảng loại tệp cũ).
+    let cfg = match show("acf.toml") {
+        Some(t) => {
+            crate::config::parse(&t).map_err(|(n, e)| format!("acf.toml:{n} at {rev}: {e}"))?
+        }
+        None => crate::config::Config::default(),
+    };
+    let d = norm(&cfg.dossier);
+    // `dossier = "."` thành `./choices.md`: `git show rev:./x` đọc từ gốc (`-C root`), nên đúng.
+    let join = |f: &str| format!("{d}/{f}").trim_start_matches('/').to_string();
+    let mut files: Vec<String> = [
+        "choices.md",
+        "architecture-characteristics.md",
+        "problem-space.md",
+        "solution-space.md",
+    ]
+    .iter()
+    .map(|f| join(f))
+    .collect();
+    for layer in ["problem-space", "solution-space"] {
+        let o = git(root)
+            .args([
+                "ls-tree",
+                "-z",
+                "--name-only",
+                rev,
+                "--",
+                &format!("{}/", join(layer)),
+            ])
+            .output()
+            .map(|o| o.stdout)
+            .unwrap_or_default();
+        files.extend(names_z(&o).into_iter().filter(|p| p.ends_with(".md")));
+    }
+    let texts: Vec<(String, String)> = files
+        .into_iter()
+        .filter_map(|p| show(&p).map(|t| (p, t)))
+        .collect();
+    let refs: Vec<(&str, &str)> = texts
+        .iter()
+        .map(|(a, b)| (a.as_str(), b.as_str()))
+        .collect();
+    Ok((cfg, Dossier::from_texts(&refs)))
+}
+
 /// Lệnh git không đặt tên có dấu trong ngoặc kép dạng mã bát phân, để tên khớp tên thật.
 pub fn git(root: &Path) -> Command {
     let mut c = Command::new("git");
@@ -275,7 +341,8 @@ pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>, logs: &[String]
 pub struct Kinded {
     pub legacy: Vec<String>,
     pub logs: Vec<String>,
-    /// Lưu trữ đóng băng (SR-65): mọi thay đổi đều đỏ, nên tệp nào dưới đó cũng được miễn.
+    /// Lưu trữ đóng băng (SR-65): như sổ, chỉ tệp văn bản được miễn, để khai thư mục code là
+    /// đóng băng không né được SR-7.
     pub frozen: Vec<String>,
 }
 
@@ -287,8 +354,7 @@ impl Kinded {
     pub fn covers(&self, file: &str) -> bool {
         let ext = file.rsplit_once('.').map_or("", |(_, e)| e);
         under(file, &self.legacy)
-            || under(file, &self.frozen)
-            || (LOG_EXT.contains(&ext) && under(file, &self.logs))
+            || (LOG_EXT.contains(&ext) && (under(file, &self.logs) || under(file, &self.frozen)))
     }
 }
 
@@ -333,15 +399,36 @@ pub fn sr62_63(
     defined: &BTreeSet<String>,
     base: &str,
 ) -> Result<Vec<Finding>, String> {
-    if dirs.is_empty() && logs.is_empty() {
-        return Ok(Vec::new());
-    }
     let git = |args: &[&str]| git(root).args(args).output().map_err(|e| e.to_string());
     let mb = git(&["merge-base", base, "HEAD"])?;
     if !mb.status.success() {
         return Err(String::from_utf8_lossy(&mb.stderr).trim().to_string());
     }
     let mb = String::from_utf8_lossy(&mb.stdout).trim().to_string();
+    // Sổ và hồ sơ cũ khai ở điểm rẽ cũng xét: đổi `dossier`, bỏ dòng khai hay bỏ khoá trong nhánh
+    // không né được luật.
+    let (base_cfg, base_d) = at_rev(root, &mb)?;
+    let mut logs = logs.to_vec();
+    for p in append_only(&base_d) {
+        if !logs.contains(&p) {
+            logs.push(p);
+        }
+    }
+    let mut dirs = dirs.to_vec();
+    for p in base_cfg
+        .legacy_records
+        .iter()
+        .map(|p| norm(p))
+        .filter(|p| !p.is_empty())
+    {
+        if !dirs.contains(&p) {
+            dirs.push(p);
+        }
+    }
+    let (dirs, logs) = (&dirs[..], &logs[..]);
+    if dirs.is_empty() && logs.is_empty() {
+        return Ok(Vec::new());
+    }
     let diff_of = |paths: &[String]| -> Result<String, String> {
         // `--text --no-textconv`: tệp mà `.gitattributes` đánh `-diff` hay `binary` vẫn ra từng
         // dòng, để SR-62, SR-63 không im lặng trước "Binary files differ".
@@ -603,9 +690,11 @@ mod tests {
             )),
             "{msgs:?}"
         );
-        // Chép sổ sang tệp mới cùng thư mục (với `diff.renames=copies`): tệp mới đỏ.
+        // Chép sổ sang tệp mới cùng thư mục (với `diff.renames=copies`), cùng lúc ghi thêm vào
+        // sổ: git chỉ dò bản chép từ tệp đã đổi; không có `--no-renames` thì tệp mới mất dòng `+++`.
         crate::testutil::git(&d, &["mv", "docs/nk/t.md", "docs/nk/s.md"]);
         std::fs::copy(d.join("docs/nk/s.md"), d.join("docs/nk/u.md")).unwrap();
+        crate::testutil::write(&d, &[("docs/nk/s.md", "a\nb\nc\n")]);
         crate::testutil::git(&d, &["add", "-A"]);
         let f = sr62_63(&d, &[], &logs, &BTreeSet::new(), "base").unwrap();
         let msgs: Vec<_> = f
@@ -637,6 +726,38 @@ mod tests {
         assert!(sr62_63(&e, &dirs, &[], &BTreeSet::new(), "base")
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn sr63_so_khai_o_diem_re() {
+        // Đổi `dossier` và bỏ dòng khai sổ trong nhánh: sổ khai ở điểm rẽ vẫn được SR-63 xét.
+        let k =
+            "| Path | Kind | Evidence |\n|---|---|---|\n| `docs/so/log.md` | append-only | x |\n";
+        let d = crate::testutil::repo(&[
+            (
+                "acf.toml",
+                "dossier = \"ac\"\nlegacy_records = [\"docs/old\"]\n",
+            ),
+            ("ac/choices.md", "x\n"),
+            ("ac/problem-space.md", "x\n"),
+            ("ac/solution-space.md", k),
+            ("docs/so/log.md", "a\nb\n"),
+            ("docs/old/r.md", "| BR-1 | a |\n"),
+        ]);
+        crate::testutil::git(&d, &["mv", "ac", "ac2"]);
+        crate::testutil::write(
+            &d,
+            &[
+                ("acf.toml", "dossier = \"ac2\"\n"),
+                ("ac2/solution-space.md", "x\n"),
+                ("docs/so/log.md", "X\nb\n"),
+                ("docs/old/r.md", "| BR-1 | a |\n| BR-2 | b |\n"),
+            ],
+        );
+        let f = sr62_base(&d, &d.join("ac2"), &[], "base").unwrap();
+        let srs: Vec<&str> = f.iter().map(|x| x.sr).collect();
+        assert!(srs.contains(&"SR-63"), "{f:?}");
+        assert!(srs.contains(&"SR-62"), "{f:?}");
     }
 
     #[test]
