@@ -320,7 +320,7 @@ pub fn base64(s: &str) -> Option<String> {
 }
 
 /// Mọi phần tử của một danh sách API có trang (100 mỗi trang).
-fn list(api: &dyn Api, path: &str) -> Result<Vec<Value>, String> {
+pub(crate) fn list(api: &dyn Api, path: &str) -> Result<Vec<Value>, String> {
     let mut out = Vec::new();
     for page in 1.. {
         let sep = if path.contains('?') { '&' } else { '?' };
@@ -337,7 +337,12 @@ fn list(api: &dyn Api, path: &str) -> Result<Vec<Value>, String> {
 }
 
 /// Nội dung một tệp ở một ref; `None` khi tệp không có (HTTP 404).
-fn content(api: &dyn Api, repo: &str, path: &str, r: &str) -> Result<Option<String>, String> {
+pub(crate) fn content(
+    api: &dyn Api,
+    repo: &str,
+    path: &str,
+    r: &str,
+) -> Result<Option<String>, String> {
     match api.get(&format!("repos/{repo}/contents/{}?ref={r}", url_path(path))) {
         Ok(v) => {
             if v.get("encoding").and_then(Value::as_str) != Some("base64") {
