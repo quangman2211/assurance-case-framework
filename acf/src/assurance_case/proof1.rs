@@ -31,7 +31,7 @@ pub struct Finding {
 
 /// Tiền tố của các mã trong hồ sơ. Xếp dài trước để "CQ-1" không bị đọc thành "C-…".
 const PREFIXES: &[&str] = &[
-    "PH", "CQ", "BP", "SR", "KL", "AS", "IF", "AC", "MS", "TC", "R", "K", "C", "G", "D",
+    "PH", "CQ", "BP", "SR", "SL", "KL", "AS", "IF", "AC", "MS", "TC", "R", "K", "C", "G", "D",
 ];
 
 /// Mọi mã xuất hiện trong một chuỗi, theo thứ tự. "R-2" nằm trong "SR-2" không được tính,

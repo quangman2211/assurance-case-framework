@@ -125,7 +125,7 @@ pub fn decision_items(path: &str, text: &str) -> BTreeMap<String, String> {
 /// Lát đã bắt đầu (`open`, `closed`) mà bản sau đưa về `planned`: R của lát `planned` chưa
 /// đạt thì Proof 1 chỉ báo (SR-9), nên đưa lát về `planned` là việc ở cổng, cần lời chốt.
 pub fn slices_moved_back(path: &str, before: &str, after: &str) -> Vec<String> {
-    let status = |text: &str| -> BTreeMap<String, String> {
+    let rows = |text: &str| -> BTreeMap<String, (String, BTreeSet<String>)> {
         table::parse(Path::new(path), text)
             .iter()
             .filter(|t| t.has_header(&["ID", "Slice", "Requirements", "Status", "Trace"]))
@@ -133,17 +133,33 @@ pub fn slices_moved_back(path: &str, before: &str, after: &str) -> Vec<String> {
                 t.rows.iter().map(move |r| {
                     (
                         t.cell(r, "ID").trim().to_string(),
-                        t.cell(r, "Status").trim().to_string(),
+                        (
+                            t.cell(r, "Status").trim().to_string(),
+                            crate::assurance_case::proof1::codes(t.cell(r, "Requirements"))
+                                .into_iter()
+                                .filter(|c| c.starts_with("R-"))
+                                .collect(),
+                        ),
                     )
                 })
             })
             .collect()
     };
-    let (a, b) = (status(before), status(after));
-    a.iter()
-        .filter(|(id, s)| *s != "planned" && b.get(*id).is_some_and(|n| n == "planned"))
-        .map(|(id, s)| format!("slice {id} moved back from {s} to planned"))
-        .collect()
+    let (a, b) = (rows(before), rows(after));
+    let mut out = Vec::new();
+    for (id, (s, rs)) in a.iter().filter(|(_, (s, _))| s != "planned") {
+        let Some((n, now)) = b.get(id) else {
+            continue;
+        };
+        if n == "planned" {
+            out.push(format!("slice {id} moved back from {s} to planned"));
+        }
+        // R rời lát đã bắt đầu (sang lát planned, hay đổi mã) cũng né được Proof 1.
+        for r in rs.difference(now) {
+            out.push(format!("{r} left slice {id} ({s})"));
+        }
+    }
+    out
 }
 
 /// Các mục quyết định đã đổi giữa hai bản của một tệp.
@@ -206,6 +222,19 @@ mod tests {
         assert!(f(&t("planned", "planned"), &t("planned", "planned")).is_empty());
         assert!(f(H, &t("planned", "planned")).is_empty());
         assert!(f(&t("open", "open"), "").is_empty());
+        // R rời lát open (sang lát planned, hay đổi mã): cần lời chốt; lát planned thì không.
+        let u = |a: &str, b: &str| {
+            format!("{H}| SL-1 | a | {a} | | 1 | open | C-1 |\n| SL-2 | b | {b} | | 2 | planned | C-1 |\n")
+        };
+        assert_eq!(
+            f(&u("R-1, R-5", "R-2"), &u("R-1", "R-2, R-5")),
+            ["R-5 left slice SL-1 (open)"]
+        );
+        assert_eq!(
+            f(&u("R-5", "R-2"), &u("R-5x", "R-2")),
+            ["R-5 left slice SL-1 (open)"]
+        );
+        assert!(f(&u("R-1", "R-2, R-5"), &u("R-1, R-5", "R-2")).is_empty());
     }
 
     #[test]
