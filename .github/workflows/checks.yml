@@ -76,10 +76,13 @@ jobs:
             fi
             echo "acf.toml changed in this pull request: SR-71 by the target branch's acf skipped"; exit 0
           fi
+          # Mã khác 0, 1 và 2 (panic 101, bị kill 137) là hỏng: đỏ, không coi là xanh.
+          [ "$code" -le 1 ] || { echo "the target branch's acf failed (exit $code)"; exit 1; }
           if grep '^RED   SR-71 ' "$RUNNER_TEMP/base-check.txt"; then exit 1; fi
       - if: github.event_name != 'pull_request'
         run: cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin acf -- check
-      - if: github.event_name == 'pull_request'
+      # Vẫn chạy khi bước SR-71 đỏ, để PR thấy đủ các dòng đỏ một lần.
+      - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin acf -- check --base origin/${{ github.base_ref }}
 
   mutants:
