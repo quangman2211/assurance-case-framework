@@ -316,6 +316,10 @@ mod tests {
             out.contains("- README.md\n") && !out.contains("CLAUDE.md"),
             "{out}"
         );
+        // AGENTS.md có thì được đọc (C-148).
+        std::fs::write(d.join("AGENTS.md"), "x\n").unwrap();
+        let (out, _) = call(&d, &c, &["docs", "prompt"]).unwrap();
+        assert!(out.contains("- README.md\n- AGENTS.md\n"), "{out}");
         let red = call(&d, &c, &["docs", "report", "report.txt"]).unwrap();
         assert_eq!(red, ("red (2 stale)\n".into(), 1));
         let green = call(&d, &c, &["docs", "report", "ok.txt"]).unwrap();
