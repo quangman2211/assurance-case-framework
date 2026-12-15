@@ -81,10 +81,11 @@ pub fn propose(
         .collect();
     // Cụm một cấp: tên cụm chính là tên thư mục cuối, nên chỉ tính khi đủ dài và không phải tên
     // chung (như `stem`), để chữ "so", "old" trong câu văn không xếp cụm vào `project`.
+    // So cả tên (không cắt ở dấu chấm như `stem`), để `notes.old` không khớp chữ `notes`.
     let whole = if name.contains('/') {
         Some(name)
     } else {
-        stem(name)
+        stem(name).map(|_| name)
     };
     let named = texts.iter().any(|t| {
         whole.is_some_and(|w| mentions(t, w))
@@ -473,6 +474,25 @@ mod tests {
             propose("docs/old", &["docs/old/y.md"], &all7, &hist7, "ac").0,
             "ask the owner"
         );
+        // README hay index không ai link tới: cửa vào của thư mục, không đề xuất xoá.
+        assert_eq!(p4("docs", &["docs/README.md"]), "frozen");
+        assert_eq!(
+            propose("docs/guide", &["docs/guide/index.md"], &[], &hist3, "ac").0,
+            "frozen"
+        );
+        // Hồ sơ ở gốc (chưa có `acf.toml`).
+        let none = BTreeMap::new();
+        let q = |n: &str, f: &[&str]| propose(n, f, &[], &none, ".").0;
+        assert_eq!(q(".", &["notes/n.md"]), "project");
+        assert_eq!(q("problem-space", &["notes/n.md"]), "assurance-case");
+    }
+
+    #[test]
+    fn sr64_cum_mot_cap() {
+        let all7 = vec![(
+            "README.md".to_string(),
+            Some("old news, so what".to_string()),
+        )];
         // Cụm một cấp ở gốc: cùng như vậy.
         let hist8: BTreeMap<String, History> = [
             ("so/x.md".to_string(), h(3, 0, 1)),
@@ -487,6 +507,16 @@ mod tests {
             propose("old", &["old/y.md"], &all7, &hist8, "ac").0,
             "ask the owner"
         );
+        // Tên một cấp có dấu chấm: so cả tên, `notes/` trong câu không nhắc `notes.old`.
+        let all10 = vec![(
+            "README.md".to_string(),
+            Some("see notes/ for more".to_string()),
+        )];
+        let hist10: BTreeMap<String, History> = [("notes.old/x.md".to_string(), h(3, 0, 1))].into();
+        assert_eq!(
+            propose("notes.old", &["notes.old/x.md"], &all10, &hist10, "ac").0,
+            "ask the owner"
+        );
         // Tên một cấp đủ dài vẫn tính là được nhắc.
         let all9 = vec![(
             "README.md".to_string(),
@@ -497,17 +527,6 @@ mod tests {
             propose("ledger", &["ledger/x.md"], &all9, &hist9, "ac").0,
             "project"
         );
-        // README hay index không ai link tới: cửa vào của thư mục, không đề xuất xoá.
-        assert_eq!(p4("docs", &["docs/README.md"]), "frozen");
-        assert_eq!(
-            propose("docs/guide", &["docs/guide/index.md"], &[], &hist3, "ac").0,
-            "frozen"
-        );
-        // Hồ sơ ở gốc (chưa có `acf.toml`).
-        let none = BTreeMap::new();
-        let q = |n: &str, f: &[&str]| propose(n, f, &[], &none, ".").0;
-        assert_eq!(q(".", &["notes/n.md"]), "project");
-        assert_eq!(q("problem-space", &["notes/n.md"]), "assurance-case");
     }
 
     #[test]
