@@ -656,8 +656,45 @@ mod tests {
         );
         // Choice trỏ tới dòng C không có: vẫn đỏ.
         assert_eq!(run_pr(&doi, "đổi\n\nChoice: C-7", on), vec![5]);
+        // Chỉ còn trong comment là đã bỏ.
+        let cm = spec.replace(
+            "| SR-1 | luật một | PH-1 | R-1 | x |\n",
+            "<!-- | SR-1 | luật một | PH-1 | R-1 | x | -->\n",
+        );
+        assert_eq!(run_pr(&cm, "bỏ", on), vec![1]);
         // PR tắt khoá: luật vẫn chạy theo khoá ở nhánh gốc.
         assert_eq!(run_pr(&doi, "đổi", ""), vec![5]);
+    }
+
+    #[test]
+    fn sr71_trung_ma_o_nhanh_goc() {
+        let two = "| A | x |\n|---|---|\n| SR-1 | một |\n| SR-1 | hai |\n";
+        let ch = |after: &str| crate::choice::sr4::sr_text_changes(two, after);
+        // Đổi một dòng thành chữ của dòng kia, hay xoá một dòng: chữ cũ mất, đỏ.
+        assert_eq!(
+            ch("| A | x |\n|---|---|\n| SR-1 | một |\n| SR-1 | một |\n"),
+            vec![("SR-1".into(), 1)]
+        );
+        assert_eq!(
+            ch("| A | x |\n|---|---|\n| SR-1 | hai |\n"),
+            vec![("SR-1".into(), 1)]
+        );
+        assert!(ch(two).is_empty());
+        // Bỏ comment mà giữ số dòng: dòng đổi chữ vẫn báo đúng dòng.
+        assert_eq!(
+            crate::choice::sr4::sr_text_changes(
+                "| A | x |\n|---|---|\n| SR-1 | một |\n",
+                "<!-- a\nb -->\n| A | x |\n|---|---|\n| SR-1 | ba |\n"
+            ),
+            vec![("SR-1".into(), 5)]
+        );
+        assert!(crate::choice::sr4::sr_text_changes(
+            "| A | x |\n|---|---|\n| SR-1 | một |\n",
+            "| A | x |\n|---|---|\n<!-- c -->| SR-1 | một |\n"
+        )
+        .is_empty());
+        // Đổi thứ tự hai dòng: giữ chữ, không đổi.
+        assert!(ch("| A | x |\n|---|---|\n| SR-1 | hai |\n| SR-1 | một |\n").is_empty());
     }
 
     #[test]

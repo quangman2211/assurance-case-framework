@@ -63,18 +63,37 @@ pub fn sr_text_changes(before: &str, after: &str) -> Vec<(String, usize)> {
         }
         m
     };
-    let (a, b) = (rows(before), rows(after));
+    let (a, b) = (rows(&no_comments(before)), rows(&no_comments(after)));
     let mut out = Vec::new();
     for (id, old) in a {
-        match b.get(&id) {
-            None => out.push((id, 1)),
-            Some(new) => out.extend(
-                new.iter()
-                    .filter(|(t, _)| !old.iter().any(|(o, _)| o == t))
-                    .map(|(_, line)| (id.clone(), *line)),
-            ),
+        let new = b.get(&id).cloned().unwrap_or_default();
+        // Chữ mới nào không có ở bản cũ là dòng đổi chữ (đỏ ở dòng ấy). Không dòng nào đổi
+        // mà chữ cũ nào đó không còn thì là dòng bị bỏ (đỏ ở dòng 1).
+        let changed: Vec<usize> = new
+            .iter()
+            .filter(|(t, _)| !old.iter().any(|(o, _)| o == t))
+            .map(|(_, line)| *line)
+            .collect();
+        if changed.is_empty() && old.iter().any(|(o, _)| !new.iter().any(|(t, _)| t == o)) {
+            out.push((id.clone(), 1));
         }
+        out.extend(changed.into_iter().map(|line| (id.clone(), line)));
     }
+    out
+}
+
+/// Bỏ phần nằm trong `<!-- -->`, giữ số dòng: luật chỉ còn trong comment là đã bỏ.
+fn no_comments(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find("<!--") {
+        out.push_str(&rest[..i]);
+        let tail = &rest[i..];
+        let end = tail.find("-->").map_or(tail.len(), |j| j + 3);
+        out.extend(tail[..end].chars().filter(|c| *c == '\n'));
+        rest = &tail[end..];
+    }
+    out.push_str(rest);
     out
 }
 
