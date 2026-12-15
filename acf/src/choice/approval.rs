@@ -308,7 +308,7 @@ pub fn base64(s: &str) -> Option<String> {
         if c == b'=' {
             break;
         }
-        bits = (bits << 6) | A.iter().position(|x| *x == c)? as u32;
+        bits = (bits << 6) + A.iter().position(|x| *x == c)? as u32;
         n += 6;
         if n >= 8 {
             n -= 8;
@@ -508,7 +508,10 @@ mod tests {
     impl Api for Fake {
         fn get(&self, path: &str) -> Result<Value, String> {
             match self.0.get(path) {
-                Some(t) => json::parse(t),
+                Some(t) => match t.strip_prefix("ERR:") {
+                    Some(e) => Err(e.to_string()),
+                    None => json::parse(t),
+                },
                 None => Err(format!("gh api {path}: Not Found (HTTP 404)")),
             }
         }
@@ -645,6 +648,13 @@ mod tests {
             "modified",
             c,
             &c.replace("[dependencies]", "[deps]")
+        )));
+        // Dòng `version` của `[package]` đổi thành khoá khác: không phải chỉ đổi version.
+        assert!(owner(classify(
+            "acf/Cargo.toml",
+            "modified",
+            c,
+            &c.replace("version = \"0.7.0\"", "edition = \"0.8.0\"")
         )));
         assert!(owner(classify(
             "acf/Cargo.toml",
@@ -1032,6 +1042,16 @@ mod tests {
             .unwrap_err()
             .contains("not given as base64"));
         assert_eq!(url_path("a b/c#d.toml"), "a%20b/c%23d.toml");
+        // Lỗi API khác 404 khi đọc nội dung: lỗi, không coi là tệp không có.
+        let mut f = user_repo(toml, "[]", true);
+        f.0.insert(
+            "repos/u/r/contents/acf.toml?ref=h".into(),
+            "ERR:gh api: server error (HTTP 500)".into(),
+        );
+        assert!(run(&f, "u/r", "5", None).unwrap_err().contains("HTTP 500"));
+        // Đổi tên giữa hai chỗ ngoài gốc tin cậy: không chạm gốc tin cậy.
+        let mv = r#"[{"filename":"src/b.rs","previous_filename":"src/a.rs","status":"renamed"}]"#;
+        assert!(run(&user_repo(mv, "[]", true), "u/r", "5", None).unwrap().1);
     }
 
     #[test]

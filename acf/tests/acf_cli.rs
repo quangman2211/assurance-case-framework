@@ -838,3 +838,55 @@ fn sr68_loai_o_acf_toml() {
         "{out}"
     );
 }
+
+/// SR-69: `acf guard approval <repo> <PR> [<head>]` gọi `gh api`; `gh` giả trên PATH
+/// trả lỗi, nên lệnh báo lỗi của `gh` (mã 2). Sai số tham số thì in cách dùng.
+#[cfg(unix)]
+#[test]
+fn sr69_guard_approval_goi_gh() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = tmp("sr69");
+    let bin = d.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let gh = bin.join("gh");
+    std::fs::write(&gh, "#!/bin/sh\necho \"boom (HTTP 500)\" >&2\nexit 1\n").unwrap();
+    std::fs::set_permissions(&gh, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let path = format!(
+        "{}:{}",
+        bin.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let run = |args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_acf"))
+            .args(args)
+            .current_dir(&d)
+            .env("PATH", &path)
+            .output()
+            .unwrap();
+        (
+            o.status.code().unwrap(),
+            String::from_utf8_lossy(&o.stderr).to_string(),
+        )
+    };
+    for args in [
+        &["guard", "approval", "u/r", "5"][..],
+        &["guard", "approval", "u/r", "5", "h"][..],
+    ] {
+        let (code, err) = run(args);
+        assert_eq!(code, 2);
+        assert!(
+            err.starts_with("approval: gh api repos/u/r/pulls/5: boom (HTTP 500)"),
+            "{err}"
+        );
+    }
+    for args in [
+        &["guard", "approval", "u/r"][..],
+        &["guard", "approval", "u/r", "5", "h", "x"][..],
+        &["guard", "approvals", "u/r", "5"][..],
+        &["guard", "other", "u/r", "5"][..],
+    ] {
+        let (code, err) = run(args);
+        assert_eq!(code, 2);
+        assert!(err.starts_with("usage: acf"), "{args:?}: {err}");
+    }
+}
