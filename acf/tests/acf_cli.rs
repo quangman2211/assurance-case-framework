@@ -890,3 +890,111 @@ fn sr69_guard_approval_goi_gh() {
         assert!(err.starts_with("usage: acf"), "{args:?}: {err}");
     }
 }
+
+/// SR-70: `acf guard audit <repo> --since <YYYY-MM-DD>` gọi `gh api`; `gh` giả trên PATH
+/// trả lỗi, nên lệnh báo lỗi (mã 2). Ngày sai báo trước khi gọi API; sai tham số in cách dùng.
+#[cfg(unix)]
+#[test]
+fn sr70_guard_audit_goi_gh() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = tmp("sr70");
+    let bin = d.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let gh = bin.join("gh");
+    std::fs::write(&gh, "#!/bin/sh\necho \"boom (HTTP 500)\" >&2\nexit 1\n").unwrap();
+    std::fs::set_permissions(&gh, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let path = format!(
+        "{}:{}",
+        bin.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let run = |args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_acf"))
+            .args(args)
+            .current_dir(&d)
+            .env("PATH", &path)
+            .output()
+            .unwrap();
+        (
+            o.status.code().unwrap(),
+            String::from_utf8_lossy(&o.stderr).to_string(),
+        )
+    };
+    let (code, err) = run(&["guard", "audit", "u/r", "--since", "2026-12-15"]);
+    assert_eq!(code, 2);
+    assert!(
+        err.starts_with("audit: gh api repos/u/r: boom (HTTP 500)"),
+        "{err}"
+    );
+    let (code, err) = run(&["guard", "audit", "u/r", "--since", "15/12/2026"]);
+    assert_eq!(code, 2);
+    assert!(
+        err.starts_with("audit: --since 15/12/2026: must be a date"),
+        "{err}"
+    );
+    for args in [
+        &["guard", "audit", "u/r", "--from", "2026-12-15"][..],
+        &["guard", "audit", "u/r", "--since"][..],
+        &["guard", "audits", "u/r", "--since", "2026-12-15"][..],
+        &["guard", "audit", "u/r", "--since", "2026-12-15", "x"][..],
+    ] {
+        let (code, err) = run(args);
+        assert_eq!(code, 2);
+        assert!(err.starts_with("usage: acf"), "{args:?}: {err}");
+    }
+}
+
+/// SR-70: lệnh chạy tới cuối với `gh` giả trả lời theo đường dẫn: không có gì thì mã 0;
+/// một commit đẩy thẳng đổi `acf.toml` thì mã 1.
+#[cfg(unix)]
+#[test]
+fn sr70_guard_audit_ma_thoat() {
+    use std::os::unix::fs::PermissionsExt;
+    let push = r#"{"activity_type":"push","timestamp":"2026-12-15T03:00:00Z","before":"a1","after":"a2","actor":{"login":"bot"}}"#;
+    for (name, activity, code) in [("sr70a", String::new(), 0), ("sr70b", push.to_string(), 1)] {
+        let d = tmp(name);
+        let bin = d.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let gh = bin.join("gh");
+        // Đường dẫn là tham số cuối; `--paginate --slurp` trả mảng các trang.
+        let script = format!(
+            r#"#!/bin/sh
+for p; do :; done
+case "$p" in
+  repos/u/r) echo '{{"default_branch":"main"}}' ;;
+  repos/u/r/contents/acf.toml*) echo '{{"encoding":"base64","content":""}}' ;;
+  repos/u/r/actions/*) echo '{{"workflow_runs":[]}}' ;;
+  repos/u/r/pulls*) echo '[]' ;;
+  repos/u/r/activity*) echo '[[{activity}]]' ;;
+  repos/u/r/compare/a1...a2*) echo '{{"total_commits":1,"commits":[{{"sha":"c2"}}]}}' ;;
+  repos/u/r/commits/c2*) echo '{{"files":[{{"filename":"acf.toml"}}]}}' ;;
+  *) echo "unknown $p (HTTP 404)" >&2; exit 1 ;;
+esac
+"#
+        );
+        std::fs::write(&gh, script).unwrap();
+        std::fs::set_permissions(&gh, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = format!(
+            "{}:{}",
+            bin.display(),
+            std::env::var("PATH").unwrap_or_default()
+        );
+        let o = Command::new(env!("CARGO_BIN_EXE_acf"))
+            .args(["guard", "audit", "u/r", "--since", "2026-12-15"])
+            .current_dir(&d)
+            .env("PATH", &path)
+            .output()
+            .unwrap();
+        let out = String::from_utf8_lossy(&o.stdout).to_string();
+        let err = String::from_utf8_lossy(&o.stderr).to_string();
+        assert_eq!(o.status.code(), Some(code), "{out}{err}");
+        assert!(
+            out.starts_with(if code == 0 {
+                "audit: green"
+            } else {
+                "commit c2:"
+            }),
+            "{out}"
+        );
+    }
+}

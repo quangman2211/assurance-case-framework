@@ -38,6 +38,14 @@ pub struct Pin {
 /// Đọc qua API GitHub.
 pub trait Api {
     fn get(&self, path: &str) -> Result<Value, String>;
+
+    /// Mọi phần tử của một danh sách phân trang bằng con trỏ (header `Link`).
+    fn get_all(&self, path: &str) -> Result<Vec<Value>, String> {
+        match self.get(path)? {
+            Value::Arr(a) => Ok(a),
+            _ => Err(format!("{path}: not a list")),
+        }
+    }
 }
 
 /// `gh api`, với `GH_TOKEN` của workflow.
@@ -56,6 +64,36 @@ impl Api for Gh {
             ));
         }
         json::parse(&String::from_utf8_lossy(&out.stdout))
+    }
+
+    fn get_all(&self, path: &str) -> Result<Vec<Value>, String> {
+        let out = Command::new("gh")
+            .args([
+                "api",
+                "--paginate",
+                "--slurp",
+                "-H",
+                "Accept: application/vnd.github+json",
+                path,
+            ])
+            .output()
+            .map_err(|e| format!("gh api {path}: {e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "gh api {path}: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        match json::parse(&String::from_utf8_lossy(&out.stdout))? {
+            Value::Arr(pages) => Ok(pages
+                .into_iter()
+                .flat_map(|p| match p {
+                    Value::Arr(a) => a,
+                    _ => Vec::new(),
+                })
+                .collect()),
+            _ => Err(format!("{path}: not a list")),
+        }
     }
 }
 
@@ -320,7 +358,7 @@ pub fn base64(s: &str) -> Option<String> {
 }
 
 /// Mọi phần tử của một danh sách API có trang (100 mỗi trang).
-fn list(api: &dyn Api, path: &str) -> Result<Vec<Value>, String> {
+pub(crate) fn list(api: &dyn Api, path: &str) -> Result<Vec<Value>, String> {
     let mut out = Vec::new();
     for page in 1.. {
         let sep = if path.contains('?') { '&' } else { '?' };
@@ -337,7 +375,12 @@ fn list(api: &dyn Api, path: &str) -> Result<Vec<Value>, String> {
 }
 
 /// Nội dung một tệp ở một ref; `None` khi tệp không có (HTTP 404).
-fn content(api: &dyn Api, repo: &str, path: &str, r: &str) -> Result<Option<String>, String> {
+pub(crate) fn content(
+    api: &dyn Api,
+    repo: &str,
+    path: &str,
+    r: &str,
+) -> Result<Option<String>, String> {
     match api.get(&format!("repos/{repo}/contents/{}?ref={r}", url_path(path))) {
         Ok(v) => {
             if v.get("encoding").and_then(Value::as_str) != Some("base64") {

@@ -37,7 +37,7 @@ use vertical_slice::slices;
 const PROBLEM: &str = include_str!(concat!(env!("OUT_DIR"), "/problem-space.md"));
 const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md"));
 const USAGE: &str =
-    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] [--mutants <file>] [--cold-read <log.jsonl>] | acf guard install <owner account> | acf guard approval <owner>/<repo> <pull request> [<head sha>] | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote> | acf rights show <SR-n|path> | acf trace show <R-n> | acf project search <words> | acf project read <code> | acf project verify <file#code> <quote> | acf docs prompt | acf docs report <file> | acf mutants files | acf status | acf gate | acf slice show <SL-n> | acf new <kind> | acf debt record | acf debt plan | acf import report <dir> | acf survey";
+    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] [--mutants <file>] [--cold-read <log.jsonl>] | acf guard install <owner account> | acf guard approval <owner>/<repo> <pull request> [<head sha>] | acf guard audit <owner>/<repo> --since <YYYY-MM-DD> | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote> | acf rights show <SR-n|path> | acf trace show <R-n> | acf project search <words> | acf project read <code> | acf project verify <file#code> <quote> | acf docs prompt | acf docs report <file> | acf mutants files | acf status | acf gate | acf slice show <SL-n> | acf new <kind> | acf debt record | acf debt plan | acf import report <dir> | acf survey";
 
 /// Dòng phiên bản.
 fn version_line() -> String {
@@ -392,6 +392,26 @@ fn main() -> ExitCode {
                 }
                 Err(e) => {
                     eprintln!("approval: {e}");
+                    ExitCode::from(2)
+                }
+            }
+        }
+        Some("guard")
+            if args.get(1).map(String::as_str) == Some("audit")
+                && args.len() == 5
+                && args[3] == "--since" =>
+        {
+            match choice::audit::audit(&choice::approval::Gh, &args[2], &args[4]) {
+                Ok((text, 0)) => {
+                    print!("{text}");
+                    ExitCode::SUCCESS
+                }
+                Ok((text, _)) => {
+                    print!("{text}");
+                    ExitCode::from(1)
+                }
+                Err(e) => {
+                    eprintln!("audit: {e}");
                     ExitCode::from(2)
                 }
             }
