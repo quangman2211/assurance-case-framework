@@ -128,13 +128,42 @@ pub fn range(hunk: &str, sign: char) -> (usize, usize) {
 }
 
 /// SR-63: trong sổ chỉ ghi thêm, mỗi lần sửa chỉ được thêm dòng ở cuối tệp. `diff` là
-/// `git diff -U0`; `old_len(tệp)` là số dòng của tệp ở điểm rẽ (`None`: tệp mới, không xét).
-pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>) -> Vec<Finding> {
+/// `git diff -U0`; `old_len(tệp)` là số dòng của tệp ở điểm rẽ (`None`: tệp mới). Tệp mới chỉ
+/// được khi bảng loại khai chính đường dẫn của nó (`logs`); tệp mới dưới một thư mục khai là sổ
+/// thì đỏ, vì nó được miễn SR-7 mà SR-63 chưa có gì để so.
+pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>, logs: &[String]) -> Vec<Finding> {
     let mut out = Vec::new();
     let mut file = String::new();
+    let mut gone = String::new();
     for l in diff.lines() {
+        if let Some(f) = l.strip_prefix("--- ") {
+            gone = f
+                .trim_matches('"')
+                .strip_prefix("a/")
+                .unwrap_or(f)
+                .to_string();
+            continue;
+        }
         if let Some(f) = l.strip_prefix("+++ ") {
-            file = diff_path(f);
+            // Tệp bị xoá: `+++ /dev/null`, tên ở dòng `---`.
+            file = if f == "/dev/null" {
+                gone.clone()
+            } else {
+                diff_path(f)
+            };
+            if f != "/dev/null" && old_len(&file).is_none() && !logs.contains(&file) {
+                out.push(Finding {
+                    sr: "SR-63",
+                    file: PathBuf::from(&file),
+                    line: 1,
+                    level: Level::Red,
+                    msg: "new file in a folder declared append-only".into(),
+                    fix: Some(
+                        "declare the new log by its own path in the File kinds table, or keep the file outside the log folder and trace it to an R"
+                            .into(),
+                    ),
+                });
+            }
             continue;
         }
         let Some(h) = l.strip_prefix("@@ ") else {
@@ -235,16 +264,24 @@ pub fn sr62_63(
     }
     let mb = String::from_utf8_lossy(&mb.stdout).trim().to_string();
     let diff_of = |paths: &[String]| -> Result<String, String> {
+        // `--text --no-textconv`: tệp mà `.gitattributes` đánh `-diff` hay `binary` vẫn ra từng
+        // dòng, để SR-62, SR-63 không im lặng trước "Binary files differ".
         let mut args = vec![
             "diff",
             "-U0",
+            "--text",
+            "--no-textconv",
             "--no-color",
             "--no-ext-diff",
             mb.as_str(),
             "--",
         ];
         args.extend(paths.iter().map(String::as_str));
-        Ok(String::from_utf8_lossy(&git(&args)?.stdout).to_string())
+        let o = git(&args)?;
+        if !o.status.success() {
+            return Err(String::from_utf8_lossy(&o.stderr).trim().to_string());
+        }
+        Ok(String::from_utf8_lossy(&o.stdout).to_string())
     };
     let mut out = Vec::new();
     if !dirs.is_empty() {
@@ -261,7 +298,7 @@ pub fn sr62_63(
                 .success()
                 .then(|| String::from_utf8_lossy(&o.stdout).lines().count())
         };
-        out.extend(sr63(&diff_of(logs)?, old_len));
+        out.extend(sr63(&diff_of(logs)?, old_len, logs));
     }
     Ok(out)
 }
@@ -321,15 +358,28 @@ mod tests {
         assert_eq!(range("-4 +4,2 @@", '+'), (4, 2));
         let len = |f: &str| (f != "docs/so/new.md").then_some(5);
         // Thêm ở cuối: được. Tệp mới: được.
-        assert!(sr63("+++ b/docs/so/a.md\n@@ -5,0 +6,2 @@\n+x\n+y\n", len).is_empty());
-        assert!(sr63("+++ b/docs/so/new.md\n@@ -0,0 +1 @@\n+x\n", len).is_empty());
+        assert!(sr63("+++ b/docs/so/a.md\n@@ -5,0 +6,2 @@\n+x\n+y\n", len, &[]).is_empty());
+        // Tệp mới: chỉ được khi khai chính đường dẫn của nó.
+        let new = "+++ b/docs/so/new.md\n@@ -0,0 +1 @@\n+x\n";
+        assert!(sr63(new, len, &["docs/so/new.md".to_string()]).is_empty());
+        let f = sr63(new, len, &["docs/so".to_string()]);
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].msg, "new file in a folder declared append-only");
+        // Xoá cả sổ: đỏ ở chính tệp ấy.
+        let f = sr63(
+            "--- a/docs/so/a.md\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n",
+            len,
+            &[],
+        );
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].file, PathBuf::from("docs/so/a.md"));
         // Chèn giữa, sửa, xoá: đỏ.
-        let f = sr63("+++ b/docs/so/a.md\n@@ -2,0 +3 @@\n+x\n", len);
+        let f = sr63("+++ b/docs/so/a.md\n@@ -2,0 +3 @@\n+x\n", len, &[]);
         assert_eq!((f.len(), f[0].line), (1, 3));
         assert!(f[0].msg.contains("inserted"));
-        let f = sr63("+++ b/docs/so/a.md\n@@ -4 +4 @@\n-a\n+b\n", len);
+        let f = sr63("+++ b/docs/so/a.md\n@@ -4 +4 @@\n-a\n+b\n", len, &[]);
         assert!(f[0].msg.contains("changed or deleted"), "{f:?}");
-        let f = sr63("+++ b/docs/so/a.md\n@@ -1,2 +0,0 @@\n-a\n-b\n", len);
+        let f = sr63("+++ b/docs/so/a.md\n@@ -1,2 +0,0 @@\n-a\n-b\n", len, &[]);
         assert_eq!(f.len(), 1);
     }
 
@@ -367,6 +417,43 @@ mod tests {
             .unwrap()
             .is_empty());
         assert!(sr62_63(&d, &[], &logs, &BTreeSet::new(), "nowhere").is_err());
+        // Đường dẫn làm git lỗi: báo lỗi, không im lặng.
+        assert!(sr62_63(&d, &["/abs".to_string()], &[], &BTreeSet::new(), "base").is_err());
+    }
+
+    #[test]
+    fn sr62_63_tep_nhi_phan() {
+        // `.gitattributes` đánh `-diff` thì git chỉ in "Binary files differ"; SR-62, SR-63 vẫn xét.
+        let d = crate::testutil::repo(&[
+            (".gitattributes", "*.jsonl -diff\ndocs/old/** binary\n"),
+            ("docs/so/log.jsonl", "{\"a\":1}\n{\"b\":2}\n"),
+            ("docs/old/r.md", "| BR-1 | a |\n"),
+        ]);
+        let dirs = vec!["docs/old".to_string()];
+        let logs = vec!["docs/so".to_string()];
+        crate::testutil::write(
+            &d,
+            &[
+                ("docs/so/log.jsonl", "{\"a\":9}\n{\"b\":2}\n"),
+                ("docs/old/r.md", "| BR-1 | a |\n| BR-2 | b |\n"),
+                ("docs/old/blob.bin", "x\u{0}y\n"),
+            ],
+        );
+        crate::testutil::git(&d, &["add", "-A"]);
+        let f = sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base").unwrap();
+        let got: Vec<_> = f
+            .iter()
+            .map(|x| (x.sr, x.file.display().to_string()))
+            .collect();
+        assert!(
+            got.contains(&("SR-63", "docs/so/log.jsonl".into())),
+            "{got:?}"
+        );
+        assert!(got.contains(&("SR-62", "docs/old/r.md".into())), "{got:?}");
+        assert!(
+            got.contains(&("SR-62", "docs/old/blob.bin".into())),
+            "{got:?}"
+        );
     }
 
     #[test]
