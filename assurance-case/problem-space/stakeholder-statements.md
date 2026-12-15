@@ -76,3 +76,4 @@ Lời chủ dự án và các bên liên quan, ghi nguyên văn (C-100 tới C-1
 | ST-70 | 15/12/2026 | owner | approval | Đồng ý | C-150 |
 | ST-71 | 15/12/2026 | owner | approval | Đồng ý, review đạt rồi mới merge. Lý do tự merge lúc trước là anh chưa xây bộ diều phối. Hiện tại đã có thì đi theo quy trình bình thường | C-151 |
 | ST-72 | 15/12/2026 | owner | approval | Cả người dùng ACF | C-151 |
+| ST-73 | 15/12/2026 | owner | approval | Không chặn | C-151 |
