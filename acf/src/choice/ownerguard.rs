@@ -119,6 +119,39 @@ fn dossier_changes(
     changes
 }
 
+/// Lát đổi (SR-28) mà không dòng C nào được trích (`Choice: C-n`) nhắc mã lát ấy: một lựa
+/// chọn cũ không liên quan không thay được lời chốt cho chính lát này. (tệp, mã lát).
+fn unchosen_slices(
+    changes: &[(&'static str, String, String)],
+    cited: &BTreeSet<String>,
+    choices: &str,
+) -> BTreeSet<(String, String)> {
+    let said: BTreeSet<String> = choices
+        .lines()
+        .filter(|l| {
+            let id = l
+                .trim_start_matches('|')
+                .split('|')
+                .next()
+                .unwrap_or("")
+                .trim();
+            cited.contains(id)
+        })
+        .flat_map(codes)
+        .collect();
+    changes
+        .iter()
+        .filter(|(sr, _, _)| *sr == "SR-28")
+        .flat_map(|(_, file, what)| {
+            codes(what)
+                .into_iter()
+                .filter(|c| c.starts_with("SL-"))
+                .map(move |c| (file.clone(), c))
+        })
+        .filter(|(_, c)| !said.contains(c))
+        .collect()
+}
+
 /// Chạy cho các commit từ điểm rẽ với `base` tới HEAD.
 pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String> {
     let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
@@ -202,6 +235,15 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
     for c in &cited {
         for p in choice_problems(&choices, c) {
             out.push(f("SR-4", &choices_path, p));
+        }
+    }
+    if !cited.is_empty() {
+        for (file, slice) in unchosen_slices(&changes, &cited, &choices) {
+            out.push(f(
+                "SR-28",
+                &file,
+                format!("{slice} changed but no cited choice mentions {slice}"),
+            ));
         }
     }
     if cited.is_empty() {
@@ -455,8 +497,9 @@ mod tests {
             format!("| ID | Slice | Requirements | Competency questions | Order | Status | Trace |\n|---|---|---|---|---|---|---|\n| SL-1 | a | R-1 | | 1 | {s} | C-1 |\n")
         };
         let run_pr = |msg: &str| {
+            let ch = format!("{CH}| C-2 | lùi SL-1 | a; b | t | a | owner | 13/12/2026 |\n");
             let d = repo(&[
-                ("docs/choices.md", CH),
+                ("docs/choices.md", &ch),
                 ("docs/solution-space/specification.md", &spec("open")),
             ]);
             g(&d, &["checkout", "-q", "-b", "pr"]);
@@ -474,7 +517,15 @@ mod tests {
                 && x.msg.contains("slice SL-1 moved back from open to planned")),
             "{f:?}"
         );
-        assert!(run_pr("đổi\n\nChoice: C-1")
+        // Trích một lựa chọn cũ không nhắc lát này: vẫn đỏ.
+        let f = run_pr("đổi\n\nChoice: C-1");
+        assert!(
+            f.iter().any(|x| x.sr == "SR-28"
+                && x.level == Level::Red
+                && x.msg == "SL-1 changed but no cited choice mentions SL-1"),
+            "{f:?}"
+        );
+        assert!(run_pr("đổi\n\nChoice: C-2")
             .iter()
             .all(|x| x.level != Level::Red));
     }
