@@ -122,6 +122,30 @@ pub fn decision_items(path: &str, text: &str) -> BTreeMap<String, String> {
     out
 }
 
+/// Lát đã bắt đầu (`open`, `closed`) mà bản sau đưa về `planned`: R của lát `planned` chưa
+/// đạt thì Proof 1 chỉ báo (SR-9), nên đưa lát về `planned` là việc ở cổng, cần lời chốt.
+pub fn slices_moved_back(path: &str, before: &str, after: &str) -> Vec<String> {
+    let status = |text: &str| -> BTreeMap<String, String> {
+        table::parse(Path::new(path), text)
+            .iter()
+            .filter(|t| t.has_header(&["ID", "Slice", "Requirements", "Status", "Trace"]))
+            .flat_map(|t| {
+                t.rows.iter().map(move |r| {
+                    (
+                        t.cell(r, "ID").trim().to_string(),
+                        t.cell(r, "Status").trim().to_string(),
+                    )
+                })
+            })
+            .collect()
+    };
+    let (a, b) = (status(before), status(after));
+    a.iter()
+        .filter(|(id, s)| *s != "planned" && b.get(*id).is_some_and(|n| n == "planned"))
+        .map(|(id, s)| format!("slice {id} moved back from {s} to planned"))
+        .collect()
+}
+
 /// Các mục quyết định đã đổi giữa hai bản của một tệp.
 pub fn decisions_changed(path: &str, before: &str, after: &str) -> Vec<String> {
     let (a, b) = (decision_items(path, before), decision_items(path, after));
@@ -160,6 +184,29 @@ mod tests {
         "| ID | Requirement | Confirmed by, date |\n|---|---|---|\n| R-1 | a | x |\n\n\
                        | ID | Influencer | Judgment |\n|---|---|---|\n| AS-1 | b | c |\n\n\
                        | prefLabel | altLabel | definition |\n|---|---|---|\n| owner | chủ | d |\n";
+
+    #[test]
+    fn lat_ve_planned_can_choice() {
+        const H: &str = "| ID | Slice | Requirements | Competency questions | Order | Status | Trace |\n|---|---|---|---|---|---|---|\n";
+        let t = |a: &str, b: &str| {
+            format!(
+                "{H}| SL-1 | a | R-1 | | 1 | {a} | C-1 |\n| SL-2 | b | R-2 | | 2 | {b} | C-1 |\n"
+            )
+        };
+        let f = |x: &str, y: &str| slices_moved_back("s.md", x, y);
+        assert_eq!(
+            f(&t("open", "closed"), &t("planned", "planned")),
+            [
+                "slice SL-1 moved back from open to planned",
+                "slice SL-2 moved back from closed to planned"
+            ]
+        );
+        // Mở lát, đóng lát, giữ nguyên, hay lát mới: không cần lời chốt ở đây.
+        assert!(f(&t("planned", "open"), &t("open", "closed")).is_empty());
+        assert!(f(&t("planned", "planned"), &t("planned", "planned")).is_empty());
+        assert!(f(H, &t("planned", "planned")).is_empty());
+        assert!(f(&t("open", "open"), "").is_empty());
+    }
 
     #[test]
     fn dong_c_du_truong() {

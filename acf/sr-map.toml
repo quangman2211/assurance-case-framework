@@ -77,7 +77,7 @@ checks = ["acf/src/reference_corpus/corpus.rs#citations", "acf/src/reference_cor
 checks = ["acf/src/vertical_slice/slices.rs#sr24"]
 
 [SR-28]
-checks = ["acf/src/choice/sr4.rs#decision_items", "acf/src/choice/sr4.rs#decisions_changed", "acf/src/choice/ownerguard.rs#run"]
+checks = ["acf/src/choice/sr4.rs#decision_items", "acf/src/choice/sr4.rs#decisions_changed", "acf/src/choice/ownerguard.rs#run", "acf/src/choice/sr4.rs#lat_ve_planned_can_choice", "acf/src/choice/ownerguard.rs#lat_ve_planned_can_choice"]
 
 # SL-2 (C-74, C-76): check viết ở bước 7 của lát; tới đó ghi Unknowns.
 [SR-29]
