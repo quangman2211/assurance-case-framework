@@ -349,6 +349,7 @@ pub fn sr62_63(
             "diff",
             "-U0",
             "--no-renames",
+            "--inter-hunk-context=0",
             "--src-prefix=a/",
             "--dst-prefix=b/",
             "--text",
@@ -602,6 +603,40 @@ mod tests {
             )),
             "{msgs:?}"
         );
+        // Chép sổ sang tệp mới cùng thư mục (với `diff.renames=copies`): tệp mới đỏ.
+        crate::testutil::git(&d, &["mv", "docs/nk/t.md", "docs/nk/s.md"]);
+        std::fs::copy(d.join("docs/nk/s.md"), d.join("docs/nk/u.md")).unwrap();
+        crate::testutil::git(&d, &["add", "-A"]);
+        let f = sr62_63(&d, &[], &logs, &BTreeSet::new(), "base").unwrap();
+        let msgs: Vec<_> = f
+            .iter()
+            .map(|x| (x.file.display().to_string(), x.msg.as_str()))
+            .collect();
+        assert_eq!(
+            msgs,
+            [(
+                "docs/nk/u.md".to_string(),
+                "new file in a folder declared append-only"
+            )]
+        );
+        // `diff.interHunkContext` không gộp khối và chèn dòng ngữ cảnh: tệp hồ sơ cũ thiếu
+        // xuống dòng cuối, xoá một dòng giữa và thêm dấu xuống dòng cuối thì không có dòng mới.
+        let e = crate::testutil::repo(&[(
+            "docs/old/a.md",
+            "| BR-1 | a |\n| BR-2 | b |\n| BR-3 | c |\n| BR-4 | d |",
+        )]);
+        crate::testutil::git(&e, &["config", "diff.interHunkContext", "5"]);
+        crate::testutil::write(
+            &e,
+            &[(
+                "docs/old/a.md",
+                "| BR-1 | a |\n| BR-3 | c |\n| BR-4 | d |\n",
+            )],
+        );
+        let dirs = vec!["docs/old".to_string()];
+        assert!(sr62_63(&e, &dirs, &[], &BTreeSet::new(), "base")
+            .unwrap()
+            .is_empty());
     }
 
     #[test]
