@@ -202,6 +202,23 @@ pub fn at(t: &Table, r: &Row) -> String {
 }
 
 /// Đỏ thành "chỉ báo" khi một trong các mã gây đỏ có trong Unknowns.
+/// R chỉ nằm trong lát `planned` của bảng Slices, không nằm trong lát `open` hay `closed` nào.
+pub fn planned_only(d: &Dossier) -> BTreeSet<String> {
+    let mut planned = BTreeSet::new();
+    let mut started = BTreeSet::new();
+    for t in d.tables_with(&["ID", "Slice", "Requirements", "Status"]) {
+        for r in &t.rows {
+            let rs = codes_with(t.cell(r, "Requirements"), "R");
+            if t.cell(r, "Status").trim_matches('`').trim() == "planned" {
+                planned.extend(rs);
+            } else {
+                started.extend(rs);
+            }
+        }
+    }
+    planned.difference(&started).cloned().collect()
+}
+
 fn red_unless(unknown: &BTreeSet<String>, causes: &[&str]) -> Level {
     if causes.iter().any(|c| unknown.contains(*c)) {
         Level::Exempt
@@ -304,6 +321,9 @@ type ArgumentRow<'a> = (&'a Table, &'a Row, BTreeSet<String>, BTreeSet<String>);
 )]
 pub fn sr9(d: &Dossier) -> Vec<Finding> {
     let unknown = d.unknown_codes();
+    // R chỉ thuộc lát chưa tới lượt (planned): thiếu dòng Argument hay ghi chưa đạt thì chỉ
+    // báo, vì mỗi lát một PR và lát sau chưa làm (C-147, C-149). R của lát open hay closed vẫn đỏ.
+    let waiting: BTreeSet<String> = unknown.union(&planned_only(d)).cloned().collect();
     let defined = d.defined();
     let mut out = Vec::new();
 
@@ -323,7 +343,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
         for r in &t.rows {
             let rid = t.cell(r, "ID");
             if !arg.contains_key(rid) {
-                let lv = red_unless(&unknown, &[rid]);
+                let lv = red_unless(&waiting, &[rid]);
                 let fix = match d.tables_with(ARG_COLS).next() {
                     Some(at_) => format!(
                         "add an {rid} row to the Argument table ({}) listing its system requirements and domain knowledge",
@@ -468,7 +488,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
         if status.starts_with("chưa đạt") || status.starts_with("not met") {
             let mut causes: Vec<&str> = vec![rid.as_str()];
             causes.extend(ks.iter().map(String::as_str));
-            let lv = red_unless(&unknown, &causes);
+            let lv = red_unless(&waiting, &causes);
             out.push(with_fix(
                 finding("SR-9", at_, ar, lv, format!("{rid} is marked not met")),
                 fix_for(
@@ -753,6 +773,48 @@ mod tests {
             "K-2, R-1",
         );
         assert!(levels(&sr9(&d)).contains(&(Level::Exempt, "R-1 is marked not met".into())));
+    }
+
+    #[test]
+    fn sr9_r_cua_lat_planned_chi_bao() {
+        const SL: &str = "| ID | Slice | Requirements | Status |\n|---|---|---|---|\n";
+        let with = |rows: &str, slices: &str| {
+            let mut d = dossier(rows, "K-2");
+            let s = Dossier::from_texts(&[("sl.md", &format!("{SL}{slices}"))]);
+            d.tables.extend(s.tables);
+            levels(&sr9(&d))
+        };
+        let not_met = "| R-1 | SR-1 | K-1 | đạt |\n| R-2 | | | not met: its slice comes later |\n";
+        // R-2 chỉ thuộc lát planned: chưa đạt hay thiếu dòng Argument chỉ báo.
+        let f = with(
+            not_met,
+            "| SL-1 | a | R-1 | open |\n| SL-2 | b | R-2 | `planned` |\n",
+        );
+        assert!(
+            f.contains(&(Level::Exempt, "R-2 is marked not met".into())),
+            "{f:?}"
+        );
+        let f = with(
+            "| R-1 | SR-1 | K-1 | đạt |\n",
+            "| SL-2 | b | R-2 | planned |\n",
+        );
+        assert!(
+            f.contains(&(Level::Exempt, "R-2 has no row in the Argument table".into())),
+            "{f:?}"
+        );
+        // Lát open hay closed, hay R vừa ở lát planned vừa ở lát đã bắt đầu: vẫn đỏ.
+        for s in [
+            "| SL-2 | b | R-2 | open |\n",
+            "| SL-2 | b | R-2 | closed |\n",
+            "| SL-1 | a | R-2 | open |\n| SL-2 | b | R-2 | planned |\n",
+            "",
+        ] {
+            let f = with(not_met, s);
+            assert!(
+                f.contains(&(Level::Red, "R-2 is marked not met".into())),
+                "{s}: {f:?}"
+            );
+        }
     }
 
     #[test]

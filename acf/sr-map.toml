@@ -29,7 +29,7 @@ checks = ["acf/src/trace/mod.rs#sr7", "acf/src/trace/mod.rs#mod_children", "acf/
 checks = ["acf/src/trace/mod.rs#impact"]
 
 [SR-9]
-checks = ["acf/src/assurance_case/proof1.rs#sr9"]
+checks = ["acf/src/assurance_case/proof1.rs#sr9", "acf/src/assurance_case/proof1.rs#sr9_r_cua_lat_planned_chi_bao"]
 
 [SR-10]
 checks = ["acf/src/assurance_case/proof1.rs#sr10"]
