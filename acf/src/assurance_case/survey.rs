@@ -396,7 +396,10 @@ mod tests {
         let ok =
             "@a1\n@@ -0,0 +1,2 @@\n+a\n+b\n@b2\n@@ -2,0 +3 @@\n+c\n@c3\n@@ -3,0 +4,2 @@\n+d\n+e\n";
         assert!(appended_only(ok));
-        assert!(!appended_only(""), "git lỗi hay không có lịch sử: không phải sổ");
+        assert!(
+            !appended_only(""),
+            "git lỗi hay không có lịch sử: không phải sổ"
+        );
         // Chèn giữa: numstat không thấy dòng xoá nào, nhưng không phải sổ.
         let mid = "@a1\n@@ -0,0 +1,2 @@\n+a\n+b\n@b2\n@@ -1,0 +2 @@\n+x\n";
         assert!(!appended_only(mid));
