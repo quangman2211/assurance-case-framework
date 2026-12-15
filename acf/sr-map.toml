@@ -198,7 +198,7 @@ checks = ["acf/src/assurance_case/debt.rs#sr60_xep_cum_theo_churn", "acf/src/ins
 checks = ["acf/src/assurance_case/import.rs#sr61_dem_dong_theo_loai", "acf/src/assurance_case/import.rs#sr61_doc_thu_muc", "acf/src/assurance_case/import.rs#sr61_cho_trong_ho_so_moi", "acf/src/installation/tools.rs#import_report_qua_lenh"]
 
 [SR-62]
-checks = ["acf/src/assurance_case/legacy.rs#sr62_loi_tro_va_dong_them", "acf/src/assurance_case/legacy.rs#sr62_so_voi_nhanh_goc", "acf/src/config.rs#doc_du_khoa", "acf/tests/acf_cli.rs#tep_co_loai_chi_chiu_luat_cua_loai", "acf/src/assurance_case/legacy.rs#sr62_63_tep_nhi_phan", "acf/src/assurance_case/legacy.rs#sr62_63_ten_cach_va_cuoi_tep"]
+checks = ["acf/src/assurance_case/legacy.rs#sr62_loi_tro_va_dong_them", "acf/src/assurance_case/legacy.rs#sr62_so_voi_nhanh_goc", "acf/src/config.rs#doc_du_khoa", "acf/tests/acf_cli.rs#tep_co_loai_chi_chiu_luat_cua_loai", "acf/src/assurance_case/legacy.rs#sr62_63_tep_nhi_phan", "acf/src/assurance_case/legacy.rs#sr62_63_ten_cach_va_cuoi_tep", "acf/src/assurance_case/legacy.rs#sr62_khai_so_moi_khong_ne_duoc"]
 
 [SR-63]
 checks = ["acf/src/assurance_case/legacy.rs#sr63_so_chi_ghi_them", "acf/src/assurance_case/legacy.rs#sr63_so_voi_nhanh_goc", "acf/tests/acf_cli.rs#tep_co_loai_chi_chiu_luat_cua_loai", "acf/src/assurance_case/legacy.rs#sr62_63_tep_nhi_phan", "acf/src/assurance_case/legacy.rs#sr62_63_ten_cach_va_cuoi_tep", "acf/src/assurance_case/legacy.rs#sr63_doi_ten_va_chep", "acf/src/assurance_case/legacy.rs#sr63_so_khai_o_diem_re"]
