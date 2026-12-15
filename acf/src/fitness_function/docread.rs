@@ -5,7 +5,8 @@
 //! đối chiếu, để mọi lần chạy giao cùng một việc.
 
 /// Tệp được đọc: tệp mà agent và người đọc trước tiên, nên câu cũ ở đó tốn nhất.
-pub const DOCS: &[&str] = &["README.md", "CLAUDE.md"];
+/// `AGENTS.md` là tệp dặn chung cho mọi agent; `CLAUDE.md` thường chỉ nạp nó (C-148).
+pub const DOCS: &[&str] = &["README.md", "AGENTS.md", "CLAUDE.md"];
 
 /// Lời giao cho phiên agent mới. `present` là các tệp trong `DOCS` có thật trong repo.
 pub fn prompt(present: &[&str]) -> String {

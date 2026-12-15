@@ -202,7 +202,7 @@ Then, in your project:
 | `acf rights show <SR-n\|path>` | Says who decides: whether the agent fixes it or asks the owner, and which protected item is touched (decision rights, SR-5) |
 | `acf trace show <R-n>` | Lists the assurance case rows, checks and files that trace to a requirement (SR-5, SR-8) |
 | `acf project search\|read\|verify` | Looks up the project corpus: search rows, read one row by code, check a quote word for word (SR-22) |
-| `acf docs prompt` / `acf docs report <file>` | Prints the fixed brief for a fresh agent session to cold-read README.md and CLAUDE.md; then reads its report and counts stale sentences (SR-33) |
+| `acf docs prompt` / `acf docs report <file>` | Prints the fixed brief for a fresh agent session to cold-read README.md, AGENTS.md and CLAUDE.md (those that exist); then reads its report and counts stale sentences (SR-33) |
 | `acf mutants files` | Lists the files that implement system requirements, one per line, for any mutation testing tool (SR-11) |
 | `acf status` | Prints where the work stands, one line per item with its place: the open slice, planned slices by order, SRs with no check yet, Unknowns waiting for the owner (quadrant ④), open parallel changes (SR-55) |
 | `acf gate` | Says which gate the open slice is at and what it still lacks (an R not confirmed, a Trace with no C row, an SR with no check); when gate 3 is ready, prints the question for the owner with three fixed options; exit code 1 while something is missing (SR-56) |
@@ -236,6 +236,8 @@ In CI, as a GitHub Action (SR-31):
 ```
 
 The merge gate keeps the owner's rights only if the agent works under its own account, not the owner's (KL-24).
+
+Instructions for your agent go in `AGENTS.md` at the project root, the open format most coding agents read (C-148). Claude Code reads `CLAUDE.md` instead, so make that file a single line, `@AGENTS.md`, which imports it. The checks above do not depend on which agent writes the code; only `acf check --cold-read` reads Claude Code session logs so far (KL-1).
 
 ## Project layout
 

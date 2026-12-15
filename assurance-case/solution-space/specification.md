@@ -63,7 +63,7 @@ Chỉ dùng hiện tượng loại environment-controlled, shared hoặc machine
 | SR-13 | Báo đỏ khi một thay đổi thêm vi phạm mới thuộc một trong bốn loại nợ: code debt, design debt (kể cả anti-pattern đã biết), test debt, documentation debt | PH-3, PH-8 | R-8; C-16 | bước 7 |
 | SR-14 | Báo đỏ khi tên công khai trong code (kiểu, module, hàm công khai; tên bên trong là việc agent, C-33) không có trong ubiquitous language (Glossary của `problem-space/requirements.md`, tệp khoá), hoặc khi comment nói code làm gì thay vì vì sao. Phần tên là tất định, chặn; phần comment qua adapter agent, chỉ báo (C-30) | PH-3, PH-8 | R-9; C-17, C-33 | bước 7 |
 | SR-15 | Cold read: cho một phiên agent mới (C-32) đọc mỗi module đã bỏ comment, đoán mục đích; báo đỏ khi lời đoán không khớp SR mà module truy về, hoặc khi phiên đó đọc ngoài danh sách được phép (C-27). Đỏ này chỉ báo, không chặn merge (C-30) | PH-8 | R-9; C-17, C-27, C-30, C-32 | bước 7 |
-| SR-33 | Cold read tài liệu: cho một phiên agent mới (C-32) đọc README.md và CLAUDE.md, đối chiếu mỗi câu khẳng định về repo (tệp, lệnh, check, mã, số đếm, cái đã có hay chưa có) với tệp thật, và báo đỏ mỗi câu đã sai. Lời giao và danh sách tệp cố định. Đỏ này chỉ báo, không chặn merge (C-30) | PH-8 | R-8; C-15, C-30, C-32, C-84 | bước 7 |
+| SR-33 | Cold read tài liệu: cho một phiên agent mới (C-32) đọc README.md, AGENTS.md và CLAUDE.md (tệp nào có; C-148), đối chiếu mỗi câu khẳng định về repo (tệp, lệnh, check, mã, số đếm, cái đã có hay chưa có) với tệp thật, và báo đỏ mỗi câu đã sai. Lời giao và danh sách tệp cố định. Đỏ này chỉ báo, không chặn merge (C-30) | PH-8 | R-8; C-15, C-30, C-32, C-84, C-148 | bước 7 |
 
 ### Nguồn
 
@@ -169,7 +169,7 @@ Cột Tình trạng xét S, K ⊢ R về lập luận: các SR cộng K có suy 
 
 | ID | Known limitation | Affects | Trace |
 |---|---|---|---|
-| KL-1 | Vòng đầu chỉ hứa cho chủ dự án và người lạ làm dự án mới, với Claude Code (C-73). Agent khác, dự án đã có code để sau. Người lạ chưa có reference corpus (K-11 chỉ đúng với chủ dự án), nên R-6 với người lạ chưa đạt tới lát SL-2c (C-77) | R-6, R-7 | chủ dự án chọn ở bước 3 (Scope), thu hẹp ở C-73; phần R-6: C-77 |
+| KL-1 | Vòng đầu chỉ hứa cho chủ dự án và người lạ làm dự án mới, với Claude Code (C-73). Agent khác: lời dặn qua `AGENTS.md` (C-148), còn cold read code (SR-15) chỉ đọc nhật ký Claude Code tới lát SL-5. Dự án đã có code: SL-4. Người lạ chưa có reference corpus (K-11 chỉ đúng với chủ dự án), nên R-6 với người lạ chưa đạt tới lát SL-2c (C-77) | R-6, R-7 | chủ dự án chọn ở bước 3 (Scope), thu hẹp ở C-73; phần R-6: C-77; agent khác: C-148 |
 | KL-2 | "Chủ dự án tin được" là hiện tượng framework không thấy. Chỉ đo gián tiếp khi dùng thật, qua O-1 và O-2 (C-78), hạn 31/01/2027 | R-1 | C-19; C-78 |
 | KL-3 | Chỉ ba đặc tính được chốt cho vòng đầu (`architecture-characteristics.md`). Simplicity, Extensibility, Reliability không được kiểm | R-5 | C-26 |
 | KL-4 | Lúc ghi chỉ cảnh báo (SR-3, C-29); cảnh báo lại bỏ qua được ở máy người làm. Chỉ cổng merge (SR-1, SR-2) là chặn | R-2 | K-7; C-29 |
@@ -235,4 +235,5 @@ Chủ dự án chốt ở cổng 2 ngày 12/12/2026 (C-74). Lát chỉ đóng kh
 | SL-2d | Ba luật của kiến trúc phần mềm: bản ghi trade-off cho quyết định kiến trúc (C-n, D-n), có check; cách chia cấp thư mục là tùy chọn của mỗi dự án; sổ parallel change, và mọi check của repo chạy qua `acf check` | R-3, R-5, R-10, R-11 | | 5 | closed | C-98; C-109; C-128; C-135 |
 | SL-2e | Một CLI: chuyển các luật chỉ có trong chương trình `checks` sang `acf`, CI của repo chạy `acf check`, bỏ chương trình `checks` (PC-1); gom tệp của `acf/src` thành thư mục module theo subdomain (C-121); tệp chạy `acf` vào `src/main.rs`, khai `partitioning_roots` (C-122); hồ sơ vào `assurance-case/` và check của repo đọc `acf.toml` (SR-50, SR-51), đổi tên thư mục theo C-111 tới C-116 (C-127) | R-2, R-3, R-4, R-7 | | 6 | closed | C-119; C-109; C-43; C-121; C-122; C-127; C-135; C-144 |
 | SL-3 | `acf status`, `acf gate`, `acf slice`, `acf new` | R-3 | CQ-1, CQ-5 | 7 | closed | C-74; C-68; C-97; C-119; C-144; C-145 |
-| SL-4 | Dự án đã có code theo lộ trình phủ hết (C-147): nhập hồ sơ đã có, danh sách nợ chỉ giảm, vùng chưa áp chỉ thu hẹp, chia cụm thành lát; agent khác | R-7, R-8 | | 8 | open | C-74; C-73 (sau vòng đầu); C-119; C-145; C-147 |
+| SL-4 | Dự án đã có code theo lộ trình phủ hết (C-147): nhập hồ sơ đã có, danh sách nợ chỉ giảm, vùng chưa áp chỉ thu hẹp, chia cụm thành lát; agent khác | R-7, R-8 | | 8 | open | C-74; C-73 (sau vòng đầu); C-119; C-145; C-147; C-148 |
+| SL-5 | Cold read với agent khác (phương án B của C-148): `acf check --cold-read` đọc được nhật ký phiên của Codex, rồi của agent khác | R-7 | | 9 | planned | C-148 |
