@@ -387,7 +387,7 @@ pub(crate) fn content(
     match api.get(&format!("repos/{repo}/contents/{}?ref={r}", url_path(path))) {
         Ok(v) => {
             if v.get("encoding").and_then(Value::as_str) != Some("base64") {
-                return Err(format!("{path}: {}, so its content cannot be read through the contents API; this check cannot sort the change (exit 2): make it a regular text file under 1 MB, or move it out of the trust root", unreadable(&v)));
+                return Err(format!("{path} at {r}: {}, so its content cannot be read through the contents API; this check cannot sort the change (exit 2)", unreadable(&v)));
             }
             let b = v.get("content").and_then(Value::as_str).unwrap_or("");
             base64(b).map(Some).ok_or(format!("{path}: not text"))
@@ -1112,21 +1112,34 @@ mod tests {
             .contains("not given as base64"));
         // Thư mục, symlink, submodule hay tệp lớn: lời báo nói lý do.
         for (body, why) in [
-            ("[]", "acf.toml: is a directory, so"),
+            ("[]", "acf.toml at h: is a directory, so"),
             (r#"{"type":"symlink","target":"x"}"#, "is a symlink, so"),
             (r#"{"type":"submodule"}"#, "is a submodule, so"),
             (
                 r#"{"type":"file","encoding":"utf-8","size":5}"#,
-                "acf.toml: content not given as base64, so",
+                "acf.toml at h: content not given as base64, so",
             ),
             (
                 r#"{"type":"file","encoding":"none","size":2000000}"#,
-                "is too large for the contents API (2000000 bytes), so its content cannot be read through the contents API; this check cannot sort the change (exit 2)",
+                "acf.toml at h: is too large for the contents API (2000000 bytes), so its content cannot be read through the contents API; this check cannot sort the change (exit 2)",
             ),
         ] {
             f.0.insert("repos/u/r/contents/acf.toml?ref=h".into(), body.into());
             let e = run(&f, "u/r", "5", None).unwrap_err();
             assert!(e.contains(why), "{e}");
+        }
+        // Lời báo nói bản nào không đọc được: merge base (m) hay nhánh mặc định (main).
+        for r in ["m", "main"] {
+            let mut f = user_repo(toml, "[]", true);
+            f.0.insert(
+                format!("repos/u/r/contents/acf.toml?ref={r}"),
+                r#"{"type":"symlink","target":"x"}"#.into(),
+            );
+            let e = run(&f, "u/r", "5", None).unwrap_err();
+            assert!(
+                e.starts_with(&format!("acf.toml at {r}: is a symlink")),
+                "{e}"
+            );
         }
         assert_eq!(url_path("a b/c#d.toml"), "a%20b/c%23d.toml");
         // Lỗi API khác 404 khi đọc nội dung: lỗi, không coi là tệp không có.
