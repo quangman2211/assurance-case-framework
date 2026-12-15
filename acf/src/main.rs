@@ -720,6 +720,7 @@ fn run_check(here: &Path, cfg: &config::Config, flags: &CheckFlags) -> ExitCode 
                         &cfg.legacy_records,
                         b,
                     )?);
+                    f.extend(assurance_case::frozen::sr65_base(here, &cfg.dossier, b)?);
                     Ok(f)
                 });
                 match more {

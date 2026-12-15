@@ -128,7 +128,7 @@ impl Dossier {
         Ok(Dossier { tables })
     }
 
-    #[cfg(test)]
+    /// Hồ sơ dựng từ (tên tệp, chữ): cho test, và cho bản hồ sơ ở một commit cũ (SR-65).
     pub fn from_texts(files: &[(&str, &str)]) -> Dossier {
         let tables = files
             .iter()

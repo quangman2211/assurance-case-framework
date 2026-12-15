@@ -102,13 +102,18 @@ pub fn sr62(added: &[(String, usize, String)], defined: &BTreeSet<String>) -> Ve
 /// Đường dẫn khai loại `append-only` (sổ chỉ ghi thêm) trong bảng loại tệp của Design
 /// (bảng có cột `Path` và `Kind`, C-150), bỏ dấu `` ` `` và `/` cuối.
 pub fn append_only(d: &Dossier) -> Vec<String> {
+    kind_paths(d, "append-only")
+}
+
+/// Đường dẫn khai loại `kind` trong bảng loại tệp (bảng có cột `Path` và `Kind`), chuẩn hoá.
+pub fn kind_paths(d: &Dossier, kind: &str) -> Vec<String> {
     d.tables
         .iter()
         .filter(|t| t.has_header(&["Path", "Kind"]))
         .flat_map(|t| {
             t.rows
                 .iter()
-                .filter(|r| t.cell(r, "Kind").trim_matches('`') == "append-only")
+                .filter(|r| t.cell(r, "Kind").trim_matches('`') == kind)
                 .map(|r| norm(t.cell(r, "Path").trim_matches('`')))
         })
         .filter(|p| !p.is_empty())
@@ -231,6 +236,8 @@ pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>, logs: &[String]
 pub struct Kinded {
     pub legacy: Vec<String>,
     pub logs: Vec<String>,
+    /// Lưu trữ đóng băng (SR-65): mọi thay đổi đều đỏ, nên tệp nào dưới đó cũng được miễn.
+    pub frozen: Vec<String>,
 }
 
 impl Kinded {
@@ -240,7 +247,9 @@ impl Kinded {
     /// nào cũng chỉ bớt được.
     pub fn covers(&self, file: &str) -> bool {
         let ext = file.rsplit_once('.').map_or("", |(_, e)| e);
-        under(file, &self.legacy) || (LOG_EXT.contains(&ext) && under(file, &self.logs))
+        under(file, &self.legacy)
+            || under(file, &self.frozen)
+            || (LOG_EXT.contains(&ext) && under(file, &self.logs))
     }
 }
 
@@ -253,6 +262,7 @@ pub fn kinded(d: Option<&Dossier>, dirs: &[String]) -> Kinded {
             .filter(|p| !p.is_empty())
             .collect(),
         logs: d.map(append_only).unwrap_or_default(),
+        frozen: d.map(|d| kind_paths(d, "frozen")).unwrap_or_default(),
     }
 }
 
