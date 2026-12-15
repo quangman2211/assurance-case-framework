@@ -951,7 +951,11 @@ fn sr70_guard_audit_goi_gh() {
 fn sr70_guard_audit_ma_thoat() {
     use std::os::unix::fs::PermissionsExt;
     let push = r#"{"activity_type":"push","timestamp":"2026-12-15T03:00:00Z","before":"a1","after":"a2","actor":{"login":"bot"}}"#;
-    for (name, activity, code) in [("sr70a", String::new(), 0), ("sr70b", push.to_string(), 1)] {
+    let created = r#"{"activity_type":"branch_creation","timestamp":"2026-12-01T00:00:00Z","before":"0","after":"a0","actor":{"login":"o"}}"#;
+    for (name, activity, code) in [
+        ("sr70a", created.to_string(), 0),
+        ("sr70b", format!("{push},{created}"), 1),
+    ] {
         let d = tmp(name);
         let bin = d.join("bin");
         std::fs::create_dir_all(&bin).unwrap();

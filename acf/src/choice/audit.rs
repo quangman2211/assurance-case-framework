@@ -157,10 +157,24 @@ fn pushes(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<Stri
     let toml =
         approval::content(api, repo, "acf.toml", main)?.ok_or(format!("no acf.toml on {main}"))?;
     let cfg = crate::config::parse(&toml).map_err(|(l, m)| format!("acf.toml:{l}: {m}"))?;
-    let mut out = Vec::new();
-    for a in api.get_all(&format!(
+    let history = api.get_all(&format!(
         "repos/{repo}/activity?ref=refs/heads/{main}&per_page=100"
-    ))? {
+    ))?;
+    // Lịch sử GitHub giữ có hạn: phải có một lần trước mốc, hay lần cũ nhất là tạo nhánh;
+    // không thì phần đầu từ mốc có thể đã bị cắt, mà lệnh lại báo xanh.
+    let day = |a: &Value| s(a, "timestamp").get(..10).unwrap_or("").to_string();
+    let reaches = history.iter().any(|a| day(a).as_str() < since)
+        || history
+            .iter()
+            .min_by_key(|a| s(a, "timestamp").to_string())
+            .is_some_and(|a| s(a, "activity_type") == "branch_creation");
+    if !reaches {
+        return Err(format!(
+            "activity history of {main} does not reach {since}: it may have been cut"
+        ));
+    }
+    let mut out = Vec::new();
+    for a in history {
         let (kind, when) = (s(&a, "activity_type"), s(&a, "timestamp"));
         if when.get(..10).unwrap_or(when) < since
             || matches!(kind, "pr_merge" | "merge_queue_merge")
@@ -177,7 +191,18 @@ fn pushes(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<Stri
                 continue;
             }
         }
-        for sha in pushed_commits(api, repo, before, after)? {
+        // Force push mà commit trước đã mất: so sánh không làm được; lần ấy đã được báo ở
+        // trên, nên báo thêm là không đọc được commit, thay vì lỗi mãi cho mọi lần quét.
+        let shas = match pushed_commits(api, repo, before, after) {
+            Err(e) if kind == "force_push" && e.contains("HTTP 404") => {
+                out.push(format!(
+                    "force_push on {main} at {when}: commits not readable ({before} is gone)"
+                ));
+                continue;
+            }
+            r => r?,
+        };
+        for sha in shas {
             let touched: Vec<String> = commit_files(api, repo, &sha)?
                 .into_iter()
                 .filter(|p| in_trust_root(&cfg, p))
@@ -490,9 +515,76 @@ mod tests {
         let mut f = repo();
         f.0.insert(
             "repos/u/r/activity?ref=refs/heads/main&per_page=100".into(),
-            r#"[{"activity_type":"branch_deletion","timestamp":"2026-12-15T05:00:00Z","before":"a3","after":"0","actor":{"login":"bot"}}]"#.into(),
+            r#"[{"activity_type":"branch_deletion","timestamp":"2026-12-15T05:00:00Z","before":"a3","after":"0","actor":{"login":"bot"}},
+                {"activity_type":"branch_creation","timestamp":"2026-12-15T01:00:00Z","before":"0","after":"a0","actor":{"login":"o"}}]"#.into(),
         );
         let (text, _) = audit(&f, "u/r", "2026-12-15").unwrap();
         assert!(text.contains("branch_deletion on main by @bot"), "{text}");
+    }
+
+    #[test]
+    fn sr70_lich_su_du_dai() {
+        let path = "repos/u/r/activity?ref=refs/heads/main&per_page=100";
+        let act = |kind: &str, ts: &str, before: &str, after: &str| {
+            format!(
+                r#"{{"activity_type":"{kind}","timestamp":"{ts}","before":"{before}","after":"{after}","actor":{{"login":"bot"}}}}"#
+            )
+        };
+        // Lịch sử chỉ từ sau mốc, lần cũ nhất không phải tạo nhánh: có thể đã bị cắt.
+        let mut f = repo();
+        f.0.insert(
+            path.into(),
+            format!("[{}]", act("pr_merge", "2026-12-16T00:00:00Z", "a", "b")),
+        );
+        assert!(audit(&f, "u/r", "2026-12-15")
+            .unwrap_err()
+            .contains("does not reach 2026-12-15"));
+        // Lần sớm nhất đúng ngày mốc chưa phải "trước mốc".
+        f.0.insert(
+            path.into(),
+            format!("[{}]", act("pr_merge", "2026-12-15T00:00:00Z", "a", "b")),
+        );
+        assert!(audit(&f, "u/r", "2026-12-15").is_err());
+        f.0.insert(path.into(), "[]".into());
+        assert!(audit(&f, "u/r", "2026-12-15").is_err());
+        // Lần cũ nhất là tạo nhánh (sau mốc): đủ, dù đứng giữa danh sách.
+        f.0.insert(
+            path.into(),
+            format!(
+                "[{},{}]",
+                act("branch_creation", "2026-12-15T01:00:00Z", "0", "a0"),
+                act("pr_merge", "2026-12-16T00:00:00Z", "a0", "a1")
+            ),
+        );
+        // Hai dòng của PR 4 và chính lần tạo nhánh.
+        let (text, n) = audit(&f, "u/r", "2026-12-15").unwrap();
+        assert_eq!(n, 3, "{text}");
+        assert!(text.contains("branch_creation on main"), "{text}");
+        // Force push mà commit trước đã mất: báo, không lỗi mãi.
+        f.0.insert(
+            path.into(),
+            format!(
+                "[{},{}]",
+                act("force_push", "2026-12-15T02:00:00Z", "gone", "a9"),
+                act("pr_merge", "2026-12-14T00:00:00Z", "x", "y")
+            ),
+        );
+        let (text, _) = audit(&f, "u/r", "2026-12-15").unwrap();
+        assert!(
+            text.contains(
+                "force_push on main at 2026-12-15T02:00:00Z: commits not readable (gone is gone)"
+            ),
+            "{text}"
+        );
+        // Lần đẩy thường mà so sánh 404: vẫn lỗi.
+        f.0.insert(
+            path.into(),
+            format!(
+                "[{},{}]",
+                act("push", "2026-12-15T02:00:00Z", "gone", "a9"),
+                act("pr_merge", "2026-12-14T00:00:00Z", "x", "y")
+            ),
+        );
+        assert!(audit(&f, "u/r", "2026-12-15").is_err());
     }
 }

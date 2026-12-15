@@ -222,7 +222,7 @@ checks = ["acf/src/assurance_case/frozen.rs#sr65_ham_thuan", "acf/src/assurance_
 checks = ["acf/src/choice/approval.rs#sr69_xep_tep", "acf/src/choice/approval.rs#sr69_xep_workflow", "acf/src/choice/approval.rs#sr69_doc_dong_ghim", "acf/src/choice/approval.rs#sr69_ghim_trung_tinh", "acf/src/choice/approval.rs#sr69_luot_duyet", "acf/src/choice/approval.rs#sr69_chu_du_an_va_base64", "acf/src/choice/approval.rs#sr69_chay_tren_pr", "acf/src/choice/approval.rs#sr69_ghim_tren_pr", "acf/src/choice/approval.rs#sr69_doc_het_cac_trang", "acf/src/choice/approval.rs#sr69_khong_doan", "acf/src/choice/approval.rs#sr69_luot_duyet_tren_pr", "acf/tests/acf_cli.rs#sr69_guard_approval_goi_gh"]
 
 [SR-70]
-checks = ["acf/src/choice/audit.rs#sr70_lan_chay_xanh", "acf/src/choice/audit.rs#sr70_quet_sau_merge", "acf/src/choice/audit.rs#sr70_khong_bo_sot", "acf/tests/acf_cli.rs#sr70_guard_audit_goi_gh", "acf/tests/acf_cli.rs#sr70_guard_audit_ma_thoat"]
+checks = ["acf/src/choice/audit.rs#sr70_lan_chay_xanh", "acf/src/choice/audit.rs#sr70_quet_sau_merge", "acf/src/choice/audit.rs#sr70_khong_bo_sot", "acf/src/choice/audit.rs#sr70_lich_su_du_dai", "acf/tests/acf_cli.rs#sr70_guard_audit_goi_gh", "acf/tests/acf_cli.rs#sr70_guard_audit_ma_thoat"]
 
 [SR-71]
 checks = ["acf/src/choice/ownerguard.rs#sr71_doi_dong_sr_can_choice", "acf/src/choice/ownerguard.rs#sr71_khong_ne_duoc", "acf/src/choice/ownerguard.rs#sr71_trung_ma_o_nhanh_goc"]
