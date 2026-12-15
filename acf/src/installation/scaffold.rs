@@ -38,7 +38,7 @@ The owner's choices (quadrant ④). Only the owner edits this file: the agent ad
 
 const STATEMENTS: &str = "# Stakeholder statements
 
-What the owner and other stakeholders said, word for word. Rows are only added, never changed (SR-48). The agent writes the owner's words here as the owner said them in chat; a pull request that records them merges when the checks pass, and the owner can revert it.
+What the owner and other stakeholders said, word for word. Rows are only added, never changed (SR-48). The agent writes the owner's words here as the owner said them in chat; a pull request that records them merges once a review passes and the checks pass, and the owner can revert it.
 
 - **Attributed to:** `owner` or the name of another stakeholder.
 - **Type:** `proposal` (an idea, not yet a decision) or `approval` (the owner settles a choice after the agent read it back, or answers a question that laid out the options and their consequences).
