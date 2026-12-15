@@ -126,12 +126,14 @@ fn check(
     let names: Vec<String> = tracked.iter().map(|(p, _)| p.clone()).collect();
     all.extend(partitioning::sr47(cfg, &d, &names, &public));
     // SR-7 bật bằng `require_trace = true` và cần có chỗ để truy về: hồ sơ chưa có R
-    // hay Goal thì chưa xét.
+    // hay Goal thì chưa xét, trừ khi dự án đã có danh sách nợ (SR-59): dự án có code mà
+    // chưa có R thì mọi tệp vào vùng chưa áp ngay từ đầu (C-147).
     let has_goal = d
         .defined()
         .iter()
         .any(|c| c.starts_with("R-") || c.starts_with("G-"));
-    if cfg.require_trace && has_goal {
+    let adopting = root.join(debt::FILE).is_file();
+    if cfg.require_trace && (has_goal || adopting) {
         let own = own_files(cfg);
         let rest: Vec<_> = tracked
             .iter()
@@ -976,6 +978,27 @@ mod tests {
         assert!(f
             .iter()
             .all(|x| !["SR-7", "SR-17", "SR-18"].contains(&x.sr)));
+    }
+
+    #[test]
+    fn sr7_chay_khi_co_danh_sach_no() {
+        // Chưa có R hay Goal: SR-7 không chạy, trừ khi đã có danh sách nợ (C-147).
+        let files = [
+            ("acf.toml", "require_trace = true\n"),
+            ("choices.md", "x\n"),
+            ("problem-space.md", "x\n"),
+            ("solution-space.md", "x\n"),
+        ];
+        let d = testutil::dir(&files);
+        let (f, _) = check(&d, &config::load(&d).unwrap(), None).unwrap();
+        assert!(!f.iter().any(|x| x.sr == "SR-7"), "{f:?}");
+        testutil::write(&d, &[(debt::FILE, "# no\n")]);
+        let (f, _) = check(&d, &config::load(&d).unwrap(), None).unwrap();
+        assert!(
+            f.iter()
+                .any(|x| x.sr == "SR-7" && x.file == Path::new("solution-space.md")),
+            "{f:?}"
+        );
     }
 
     #[test]
