@@ -31,12 +31,12 @@ fn check_green(runs: &[Value], number: f64, head: &str) -> bool {
 
 /// Mọi lần chạy `pull_request_target` của workflow SR-69 (mới trước). Workflow chưa có
 /// thì danh sách rỗng, nên mọi PR đều thiếu check.
-fn workflow_runs(api: &dyn Api, repo: &str) -> Result<Vec<Value>, String> {
+fn workflow_runs(api: &dyn Api, repo: &str, since: &str) -> Result<Vec<Value>, String> {
     let wf = APPROVAL_WORKFLOW.rsplit('/').next().unwrap_or("");
     let mut out = Vec::new();
     for page in 1.. {
         let path = format!(
-            "repos/{repo}/actions/workflows/{wf}/runs?event=pull_request_target&per_page=100&page={page}"
+            "repos/{repo}/actions/workflows/{wf}/runs?event=pull_request_target&created=%3E%3D{since}&per_page=100&page={page}"
         );
         let runs = match api.get(&path) {
             Ok(v) => match v.get("workflow_runs") {
@@ -57,7 +57,7 @@ fn workflow_runs(api: &dyn Api, repo: &str) -> Result<Vec<Value>, String> {
 
 /// Các dòng báo cho PR đã merge vào `main` từ `since`.
 fn merged_prs(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<String>, String> {
-    let runs = workflow_runs(api, repo)?;
+    let runs = workflow_runs(api, repo, since)?;
     let mut out = Vec::new();
     for p in approval::list(api, &format!("repos/{repo}/pulls?state=closed&base={main}"))? {
         let merged = s(&p, "merged_at");
@@ -87,39 +87,107 @@ fn merged_prs(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<
     Ok(out)
 }
 
-/// Các dòng báo cho commit vào `main` từ `since` không thuộc PR nào mà chạm gốc tin cậy.
-fn direct_commits(
+/// Tệp mà commit `sha` đổi (gồm tên cũ khi đổi tên), đọc hết các trang. API trả tối đa 3000
+/// tệp: đủ 3000 thì có thể đã thiếu, nên lỗi.
+fn commit_files(api: &dyn Api, repo: &str, sha: &str) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    for page in 1.. {
+        let c = api.get(&format!(
+            "repos/{repo}/commits/{sha}?per_page=100&page={page}"
+        ))?;
+        let Some(Value::Arr(files)) = c.get("files") else {
+            return Err(format!("commit {sha}: no file list"));
+        };
+        for f in files {
+            out.extend(
+                [s(f, "filename"), s(f, "previous_filename")]
+                    .into_iter()
+                    .filter(|p| !p.is_empty())
+                    .map(String::from),
+            );
+        }
+        if files.len() < 100 {
+            break;
+        }
+        if page * 100 >= 3000 {
+            return Err(format!("commit {sha}: 3000 files or more, list may be cut"));
+        }
+    }
+    Ok(out)
+}
+
+/// Commit có ở `after` mà không có ở `before`, đọc hết các trang; số đọc được phải bằng
+/// `total_commits`.
+fn pushed_commits(
     api: &dyn Api,
     repo: &str,
-    main: &str,
-    since: &str,
+    before: &str,
+    after: &str,
 ) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    let mut total = 0;
+    for page in 1.. {
+        let c = api.get(&format!(
+            "repos/{repo}/compare/{before}...{after}?per_page=100&page={page}"
+        ))?;
+        if let Some(Value::Num(n)) = c.get("total_commits") {
+            total = *n as usize;
+        }
+        let Some(Value::Arr(cs)) = c.get("commits") else {
+            return Err(format!("compare {before}...{after}: no commits"));
+        };
+        out.extend(cs.iter().map(|x| s(x, "sha").to_string()));
+        if cs.len() < 100 {
+            break;
+        }
+    }
+    if out.len() != total {
+        return Err(format!(
+            "compare {before}...{after}: {total} commits, read {}",
+            out.len()
+        ));
+    }
+    Ok(out)
+}
+
+/// Lần đẩy lên `main` từ `since` mà không phải merge PR (theo lịch sử hoạt động GitHub ghi,
+/// thời điểm do GitHub đặt, người đẩy không sửa được): force push thì báo; commit được đẩy
+/// mà chạm gốc tin cậy thì báo.
+fn pushes(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<String>, String> {
     let toml =
         approval::content(api, repo, "acf.toml", main)?.ok_or(format!("no acf.toml on {main}"))?;
     let cfg = crate::config::parse(&toml).map_err(|(l, m)| format!("acf.toml:{l}: {m}"))?;
     let mut out = Vec::new();
-    for c in approval::list(
-        api,
-        &format!("repos/{repo}/commits?sha={main}&since={since}T00:00:00Z"),
-    )? {
-        let sha = s(&c, "sha");
-        if !approval::list(api, &format!("repos/{repo}/commits/{sha}/pulls"))?.is_empty() {
+    for a in api.get_all(&format!(
+        "repos/{repo}/activity?ref=refs/heads/{main}&per_page=100"
+    ))? {
+        let (kind, when) = (s(&a, "activity_type"), s(&a, "timestamp"));
+        if when.get(..10).unwrap_or(when) < since
+            || matches!(kind, "pr_merge" | "merge_queue_merge")
+        {
             continue;
         }
-        let detail = api.get(&format!("repos/{repo}/commits/{sha}"))?;
-        let Some(Value::Arr(files)) = detail.get("files") else {
-            return Err(format!("commit {sha}: no file list"));
-        };
-        let touched: Vec<&str> = files
-            .iter()
-            .flat_map(|f| [s(f, "filename"), s(f, "previous_filename")])
-            .filter(|p| !p.is_empty() && in_trust_root(&cfg, p))
-            .collect();
-        if !touched.is_empty() {
+        let who = a.get("actor").map(|x| s(x, "login")).unwrap_or("");
+        let (before, after) = (s(&a, "before"), s(&a, "after"));
+        if kind != "push" {
             out.push(format!(
-                "commit {sha}: on {main} without a pull request, touches {}",
-                touched.join(", ")
+                "{kind} on {main} by @{who} at {when}: {before}..{after}"
             ));
+            if kind != "force_push" {
+                continue;
+            }
+        }
+        for sha in pushed_commits(api, repo, before, after)? {
+            let touched: Vec<String> = commit_files(api, repo, &sha)?
+                .into_iter()
+                .filter(|p| in_trust_root(&cfg, p))
+                .collect();
+            if !touched.is_empty() {
+                out.push(format!(
+                    "commit {sha}: pushed to {main} without a pull request by @{who} at {when}, touches {}",
+                    touched.join(", ")
+                ));
+            }
         }
     }
     Ok(out)
@@ -136,7 +204,7 @@ pub fn audit(api: &dyn Api, repo: &str, since: &str) -> Result<(String, usize), 
         .and_then(Value::as_str)
         .ok_or("no default branch")?;
     let mut lines = merged_prs(api, repo, main, since)?;
-    lines.extend(direct_commits(api, repo, main, since)?);
+    lines.extend(pushes(api, repo, main, since)?);
     let mut text: String = lines.iter().map(|l| format!("{l}\n")).collect();
     text += &format!(
         "audit: {} — {} finding(s) on {main} since {since}\n",
@@ -275,86 +343,156 @@ mod tests {
             file("locked_files = []\nrequire_trace = true\n"),
         );
         put(
-            "repos/u/r/actions/workflows/acf-approval.yml/runs?event=pull_request_target&per_page=100&page=1",
+            RUNS,
             format!(
                 r#"{{"workflow_runs":[{}]}}"#,
                 run_json(1, "h1", "pull_request_target", APPROVAL_WORKFLOW, "success")
             ),
         );
+        // Lịch sử đẩy lên `main`: merge PR (bỏ qua), đẩy thẳng c2 (đổi `acf.toml`) và c3
+        // (đổi `src/`), force push đưa c5 (đổi `.github/`), và một lần đẩy trước mốc.
         put(
-            "repos/u/r/commits?sha=main&since=2026-12-15T00:00:00Z&per_page=100&page=1",
-            r#"[{"sha":"c1"},{"sha":"c2"},{"sha":"c3"}]"#.into(),
+            "repos/u/r/activity?ref=refs/heads/main&per_page=100",
+            r#"[{"activity_type":"pr_merge","timestamp":"2026-12-16T02:00:00Z","before":"a0","after":"a1","actor":{"login":"bot"}},
+                {"activity_type":"push","timestamp":"2026-12-15T03:00:00Z","before":"a1","after":"a2","actor":{"login":"bot"}},
+                {"activity_type":"force_push","timestamp":"2026-12-15T04:00:00Z","before":"a2","after":"a3","actor":{"login":"bot"}},
+                {"activity_type":"push","timestamp":"2026-12-14T23:59:59Z","before":"z0","after":"z1","actor":{"login":"bot"}}]"#
+                .into(),
         );
         put(
-            "repos/u/r/commits/c1/pulls?per_page=100&page=1",
-            r#"[{"number":1}]"#.into(),
+            "repos/u/r/compare/a1...a2?per_page=100&page=1",
+            r#"{"total_commits":2,"commits":[{"sha":"c2"},{"sha":"c3"}]}"#.into(),
         );
-        for (c, f) in [("c2", "acf.toml"), ("c3", "src/b.rs")] {
+        put(
+            "repos/u/r/compare/a2...a3?per_page=100&page=1",
+            r#"{"total_commits":1,"commits":[{"sha":"c5"}]}"#.into(),
+        );
+        for (c, f) in [
+            ("c2", "acf.toml"),
+            ("c3", "src/b.rs"),
+            ("c5", ".github/w.yml"),
+        ] {
             put(
-                &format!("repos/u/r/commits/{c}/pulls?per_page=100&page=1"),
-                "[]".into(),
-            );
-            put(
-                &format!("repos/u/r/commits/{c}"),
+                &format!("repos/u/r/commits/{c}?per_page=100&page=1"),
                 format!(r#"{{"files":[{{"filename":"{f}"}}]}}"#),
             );
         }
         Fake(m)
     }
 
+    const RUNS: &str = "repos/u/r/actions/workflows/acf-approval.yml/runs?event=pull_request_target&created=%3E%3D2026-12-15&per_page=100&page=1";
+
     #[test]
     fn sr70_quet_sau_merge() {
         let (text, n) = audit(&repo(), "u/r", "2026-12-15").unwrap();
-        assert_eq!(n, 3, "{text}");
-        assert!(
-            text.contains("PR #4: red — 1 file(s) need the owner; no approval by @o on h4\n"),
-            "{text}"
-        );
-        assert!(
-            text.contains("PR #4: no green run of .github/workflows/acf-approval.yml on h4\n"),
-            "{text}"
-        );
-        assert!(
-            text.contains("commit c2: on main without a pull request, touches acf.toml\n"),
-            "{text}"
-        );
+        for line in [
+            "PR #4: red — 1 file(s) need the owner; no approval by @o on h4\n",
+            "PR #4: no green run of .github/workflows/acf-approval.yml on h4\n",
+            "commit c2: pushed to main without a pull request by @bot at 2026-12-15T03:00:00Z, touches acf.toml\n",
+            "force_push on main by @bot at 2026-12-15T04:00:00Z: a2..a3\n",
+            "commit c5: pushed to main without a pull request by @bot at 2026-12-15T04:00:00Z, touches .github/w.yml\n",
+        ] {
+            assert!(text.contains(line), "{line}\n{text}");
+        }
+        assert_eq!(n, 5, "{text}");
         assert!(!text.contains("PR #1") && !text.contains("PR #2") && !text.contains("PR #3"));
-        assert!(!text.contains("c3") && !text.contains("c1"));
-        assert!(text.ends_with("audit: red — 3 finding(s) on main since 2026-12-15\n"));
+        // Merge PR không xét ở đây; đổi `src/` không báo; lần đẩy trước mốc không xét.
+        assert!(!text.contains("a0..a1") && !text.contains("c3") && !text.contains("z1"));
+        assert!(text.ends_with("audit: red — 5 finding(s) on main since 2026-12-15\n"));
         assert!(audit(&repo(), "u/r", "15/12/2026").is_err());
+        // Mốc là ngày 16: PR 4 (merge ngày 15) không còn trong lần quét.
+        let late = merged_prs(&repo(), "u/r", "main", "2026-12-16").unwrap();
+        assert!(!late.iter().any(|l| l.contains("PR #4")), "{late:?}");
+        // Chưa có workflow SR-69 (404): mọi PR merge đều thiếu check.
         let mut f = repo();
-        f.0.insert(
-            "repos/u/r/actions/workflows/acf-approval.yml/runs?event=pull_request_target&per_page=100&page=1".into(),
-            "ERR:gh api: (HTTP 500)".into(),
-        );
-        assert!(audit(&f, "u/r", "2026-12-15").is_err());
-        // Lỗi API (khác 404) thì lỗi, không xanh.
-        let mut f = repo();
-        f.0.insert(
-            "repos/u/r/commits/c3".into(),
-            "ERR:gh api: (HTTP 500)".into(),
-        );
-        assert!(audit(&f, "u/r", "2026-12-15").is_err());
+        f.0.remove(RUNS);
+        let (text, _) = audit(&f, "u/r", "2026-12-15").unwrap();
+        assert!(text.contains("PR #1: no green run"), "{text}");
         // Lần chạy xanh của PR 1 nằm ở trang 2 của danh sách lần chạy.
         let mut f = repo();
-        let p1 = "repos/u/r/actions/workflows/acf-approval.yml/runs?event=pull_request_target&per_page=100&page=1";
-        let green = f.0[p1].clone();
+        let green = f.0[RUNS].clone();
         let filler: Vec<String> = (0..100)
             .map(|_| run_json(9, "x", "pull_request_target", APPROVAL_WORKFLOW, "failure"))
             .collect();
         f.0.insert(
-            p1.into(),
+            RUNS.into(),
             format!(r#"{{"workflow_runs":[{}]}}"#, filler.join(",")),
         );
-        f.0.insert(p1.replace("&page=1", "&page=2"), green);
-        let (text, n) = audit(&f, "u/r", "2026-12-15").unwrap();
-        assert_eq!(n, 3, "{text}");
-        // Mốc là ngày 16: PR 4 (merge ngày 15) không còn trong lần quét.
-        assert_eq!(merged_prs(&repo(), "u/r", "main", "2026-12-16"), Ok(vec![]));
-        // Chưa có workflow SR-69 (404): mọi PR merge đều thiếu check.
+        f.0.insert(RUNS.replace("&page=1", "&page=2"), green);
+        assert_eq!(audit(&f, "u/r", "2026-12-15").unwrap().1, 5);
+    }
+
+    #[test]
+    fn sr70_khong_bo_sot() {
+        // Lỗi API khác 404: lỗi, không xanh.
+        for path in [RUNS, "repos/u/r/commits/c3?per_page=100&page=1"] {
+            let mut f = repo();
+            f.0.insert(path.into(), "ERR:gh api: (HTTP 500)".into());
+            assert!(audit(&f, "u/r", "2026-12-15").is_err(), "{path}");
+        }
+        // Commit 101 tệp, `acf.toml` ở trang 2: vẫn thấy.
         let mut f = repo();
-        f.0.remove("repos/u/r/actions/workflows/acf-approval.yml/runs?event=pull_request_target&per_page=100&page=1");
+        let many: Vec<String> = (0..100)
+            .map(|i| format!(r#"{{"filename":"src/{i}.rs"}}"#))
+            .collect();
+        f.0.insert(
+            "repos/u/r/commits/c3?per_page=100&page=1".into(),
+            format!(r#"{{"files":[{}]}}"#, many.join(",")),
+        );
+        f.0.insert(
+            "repos/u/r/commits/c3?per_page=100&page=2".into(),
+            r#"{"files":[{"filename":"src/x.rs","previous_filename":"acf.toml"}]}"#.into(),
+        );
         let (text, _) = audit(&f, "u/r", "2026-12-15").unwrap();
-        assert!(text.contains("PR #1: no green run"), "{text}");
+        assert!(
+            text.contains("commit c3: pushed to main") && text.contains("touches acf.toml"),
+            "{text}"
+        );
+        // Commit 3000 tệp trở lên: có thể đã thiếu, lỗi.
+        let mut f = repo();
+        for page in 1..=30 {
+            f.0.insert(
+                format!("repos/u/r/commits/c3?per_page=100&page={page}"),
+                format!(r#"{{"files":[{}]}}"#, many.join(",")),
+            );
+        }
+        assert!(audit(&f, "u/r", "2026-12-15")
+            .unwrap_err()
+            .contains("3000 files"));
+        // Lần đẩy nhiều commit (kể cả merge commit), trang 2 của compare; số khác total: lỗi.
+        let mut f = repo();
+        let cs: Vec<String> = (0..100).map(|_| r#"{"sha":"c3"}"#.to_string()).collect();
+        f.0.insert(
+            "repos/u/r/compare/a1...a2?per_page=100&page=1".into(),
+            format!(r#"{{"total_commits":101,"commits":[{}]}}"#, cs.join(",")),
+        );
+        f.0.insert(
+            "repos/u/r/compare/a1...a2?per_page=100&page=2".into(),
+            r#"{"total_commits":101,"commits":[{"sha":"c2"}]}"#.into(),
+        );
+        assert!(audit(&f, "u/r", "2026-12-15")
+            .unwrap()
+            .0
+            .contains("commit c2: pushed"));
+        f.0.insert(
+            "repos/u/r/compare/a1...a2?per_page=100&page=2".into(),
+            r#"{"total_commits":102,"commits":[{"sha":"c2"}]}"#.into(),
+        );
+        assert!(audit(&f, "u/r", "2026-12-15")
+            .unwrap_err()
+            .contains("102 commits, read 101"));
+
+        f.0.insert(
+            "repos/u/r/compare/a1...a2?per_page=100&page=2".into(),
+            r#"{"total_commits":100,"commits":[{"sha":"c2"}]}"#.into(),
+        );
+        assert!(audit(&f, "u/r", "2026-12-15").is_err()); // Tạo hay xoá nhánh chính: báo, không đọc commit.
+        let mut f = repo();
+        f.0.insert(
+            "repos/u/r/activity?ref=refs/heads/main&per_page=100".into(),
+            r#"[{"activity_type":"branch_deletion","timestamp":"2026-12-15T05:00:00Z","before":"a3","after":"0","actor":{"login":"bot"}}]"#.into(),
+        );
+        let (text, _) = audit(&f, "u/r", "2026-12-15").unwrap();
+        assert!(text.contains("branch_deletion on main by @bot"), "{text}");
     }
 }

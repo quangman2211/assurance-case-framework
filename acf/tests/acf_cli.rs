@@ -950,22 +950,25 @@ fn sr70_guard_audit_goi_gh() {
 #[test]
 fn sr70_guard_audit_ma_thoat() {
     use std::os::unix::fs::PermissionsExt;
-    for (name, commits, code) in [("sr70a", "[]", 0), ("sr70b", r#"[{"sha":"c2"}]"#, 1)] {
+    let push = r#"{"activity_type":"push","timestamp":"2026-12-15T03:00:00Z","before":"a1","after":"a2","actor":{"login":"bot"}}"#;
+    for (name, activity, code) in [("sr70a", String::new(), 0), ("sr70b", push.to_string(), 1)] {
         let d = tmp(name);
         let bin = d.join("bin");
         std::fs::create_dir_all(&bin).unwrap();
         let gh = bin.join("gh");
+        // Đường dẫn là tham số cuối; `--paginate --slurp` trả mảng các trang.
         let script = format!(
             r#"#!/bin/sh
-case "$4" in
+for p; do :; done
+case "$p" in
   repos/u/r) echo '{{"default_branch":"main"}}' ;;
   repos/u/r/contents/acf.toml*) echo '{{"encoding":"base64","content":""}}' ;;
   repos/u/r/actions/*) echo '{{"workflow_runs":[]}}' ;;
   repos/u/r/pulls*) echo '[]' ;;
-  repos/u/r/commits\?*) echo '{commits}' ;;
-  repos/u/r/commits/c2/pulls*) echo '[]' ;;
-  repos/u/r/commits/c2) echo '{{"files":[{{"filename":"acf.toml"}}]}}' ;;
-  *) echo "unknown $4 (HTTP 404)" >&2; exit 1 ;;
+  repos/u/r/activity*) echo '[[{activity}]]' ;;
+  repos/u/r/compare/a1...a2*) echo '{{"total_commits":1,"commits":[{{"sha":"c2"}}]}}' ;;
+  repos/u/r/commits/c2*) echo '{{"files":[{{"filename":"acf.toml"}}]}}' ;;
+  *) echo "unknown $p (HTTP 404)" >&2; exit 1 ;;
 esac
 "#
         );
