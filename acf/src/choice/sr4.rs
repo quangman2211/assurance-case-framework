@@ -123,13 +123,45 @@ fn code_span_end(s: &str) -> Option<usize> {
     None
 }
 
-/// Bỏ comment, giữ số dòng. `<!--` trong code fence, hay trong cặp backtick trên cùng
-/// dòng, là chữ hiện trên trang nên không mở comment. Trả kèm dòng của `<!--` chưa đóng.
+/// Comment inline (giữa dòng) hợp lệ thì trang không hiện: đóng trên cùng dòng, chữ bên
+/// trong không bắt đầu bằng `>` hay `->`, không có `--` và không tận cùng bằng `-` (GFM),
+/// và không có `|` (ô bảng tách trước, comment không trùm qua hai ô). Trả độ dài cả comment.
+fn inline_comment(s: &str) -> Option<usize> {
+    let body = &s[4..];
+    let j = body.find("-->")?;
+    let inner = &body[..j];
+    let bad = inner.starts_with('>')
+        || inner.starts_with("->")
+        || inner.contains("--")
+        || inner.ends_with('-')
+        || inner.contains('|');
+    (!bad).then_some(4 + j + 3)
+}
+
+/// Bỏ comment, giữ số dòng, theo cách GFM hiển thị:
+/// - `<!--` ở cột đầu, ngoài code fence, mở khối comment tới dòng có `-->` (chữ sau `-->`
+///   trên dòng ấy vẫn hiện);
+/// - `<!--` ở chỗ khác chỉ là comment khi đóng trên cùng dòng (`inline_comment`), không thì
+///   là chữ; `\<!--` là chữ;
+/// - dòng thụt từ bốn dấu cách hay tab, và `<!--` trong cặp backtick trên cùng dòng, là chữ.
+///
+/// Chỗ nào không chắc thì giữ chữ: giữ thừa chỉ làm SR-71 so nhiều hơn, không che dòng SR.
+/// Trả kèm dòng của khối comment không đóng.
 fn strip_comments(text: &str) -> (String, Option<usize>) {
     let mut out = String::new();
     let mut open: Option<usize> = None;
     let mut fence: Option<(char, usize)> = None;
     for (n, line) in text.split_inclusive('\n').enumerate() {
+        if open.is_some() {
+            match line.find("-->") {
+                Some(j) => {
+                    open = None;
+                    out.push_str(&line[j + 3..]);
+                }
+                None => out.extend(line.chars().filter(|c| *c == '\n')),
+            }
+            continue;
+        }
         if let Some((c, k)) = fence {
             if fence_mark(line).is_some_and(|(d, m, r)| d == c && m >= k && r.trim().is_empty()) {
                 fence = None;
@@ -137,29 +169,30 @@ fn strip_comments(text: &str) -> (String, Option<usize>) {
             out.push_str(line);
             continue;
         }
-        if open.is_none() {
-            if let Some((c, k, r)) = fence_mark(line) {
-                if c == '~' || !r.contains('`') {
-                    fence = Some((c, k));
-                    out.push_str(line);
-                    continue;
+        if let Some((c, k, r)) = fence_mark(line) {
+            if c == '~' || !r.contains('`') {
+                fence = Some((c, k));
+                out.push_str(line);
+                continue;
+            }
+        }
+        if line.starts_with("<!--") {
+            // `<!-->` và `<!--->` đóng ngay trên dòng mở, như HTML.
+            match line.find("-->") {
+                Some(j) => out.push_str(&line[j + 3..]),
+                None => {
+                    open = Some(n + 1);
+                    out.extend(line.chars().filter(|c| *c == '\n'));
                 }
             }
+            continue;
+        }
+        if line.starts_with("    ") || line.starts_with('\t') {
+            out.push_str(line);
+            continue;
         }
         let mut rest = line;
         loop {
-            if open.is_some() {
-                match rest.find("-->") {
-                    Some(j) => {
-                        open = None;
-                        rest = &rest[j + 3..];
-                    }
-                    None => {
-                        out.extend(rest.chars().filter(|c| *c == '\n'));
-                        break;
-                    }
-                }
-            }
             // Backtick đứng trước `<!--` mở cặp code span; `<!--` trong span là chữ.
             let cm = rest.find("<!--");
             if let Some(t) = rest[..cm.unwrap_or(rest.len())].find('`') {
@@ -173,10 +206,17 @@ fn strip_comments(text: &str) -> (String, Option<usize>) {
                 out.push_str(rest);
                 break;
             };
-            out.push_str(&rest[..c]);
-            open = Some(n + 1);
-            // Tìm `-->` từ ngay chỗ mở, như HTML: `<!-->` và `<!--->` đóng luôn.
-            rest = &rest[c..];
+            let escaped = rest[..c].chars().rev().take_while(|x| *x == '\\').count() % 2 == 1;
+            match inline_comment(&rest[c..]).filter(|_| !escaped) {
+                Some(len) => {
+                    out.push_str(&rest[..c]);
+                    rest = &rest[c + len..];
+                }
+                None => {
+                    out.push_str(&rest[..c + 4]);
+                    rest = &rest[c + 4..];
+                }
+            }
         }
     }
     (out, open)
@@ -442,23 +482,55 @@ mod tests {
     #[test]
     fn bo_comment() {
         let s = |t: &str| super::strip_comments(t);
+        // Comment inline: đóng trên cùng dòng thì bỏ; backtick bọc thì giữ.
         let kept = "`a`` <!-- x` y -->z\n";
         assert_eq!(s(kept), (kept.into(), None));
         let kept = "`a`` <!-- `b` -->\n";
         assert_eq!(s(kept), (kept.into(), None));
-        assert_eq!(s("`a` <!--`b`-->c\n").0, "`a` c\n");
         let kept = "`a``` <!-- x -->` \n";
         assert_eq!(s(kept), (kept.into(), None));
+        assert_eq!(s("`a` <!--`b`-->c\n").0, "`a` c\n");
+        assert_eq!(s("a <!-- b --> c <!--d-->e <!--- f -->g\n").0, "a  c e g\n");
+        // Chữ bên trong sai dạng, có `|`, không đóng, hay `<!--` bị escape: là chữ.
+        for kept in [
+            "x<!-->y<!--->z\n",
+            "a <!-- b -- c --> d\n",
+            "a <!--> b --> d\n",
+            "a <!---> b --> d\n",
+            "a <!-- b---> d\n",
+            "| x <!-- | y --> |\n",
+            "p <!-- x\ny -->\n",
+            "a \\<!-- b --> d\n",
+            "    <!--\nb\n",
+            "\ta <!-- x --> b\n",
+            "    a <!-- x --> b\n",
+            " <!--\n",
+        ] {
+            assert_eq!(s(kept), (kept.into(), None), "{kept:?}");
+        }
+        assert_eq!(s("a \\\\<!-- b --> d\n").0, "a \\\\ d\n");
+        // Khối comment: `<!--` ở cột đầu, tới dòng có `-->`; chữ sau `-->` vẫn hiện.
         assert_eq!(s("<!-- a -->b\n").0, "b\n");
-        assert_eq!(s("x<!-->y<!--->z\n"), ("xyz\n".into(), None));
-        assert_eq!(s("<!-- a\nb\n--> c\n").0, "\n\n c\n");
-        assert_eq!(s("a <!-- b\nc\n"), ("a \n\n".into(), Some(1)));
+        assert_eq!(s("<!-->y\n<!--->z\n").0, "y\nz\n");
+        assert_eq!(s("<!-- a\n| b |\n--> c\nd\n"), ("\n\n c\nd\n".into(), None));
+        assert_eq!(s("a\n<!-- b\nc\n"), ("a\n\n\n".into(), Some(2)));
+        assert_eq!(s("<!-- b"), (String::new(), Some(1)));
+        // Code fence: giữ nguyên; chỉ đóng bằng cùng dấu, dài bằng hay hơn, không có chữ sau.
         let t = "```\n~~~\n<!--\n```\n<!-- x -->y\n";
         assert_eq!(s(t), ("```\n~~~\n<!--\n```\ny\n".into(), None));
-        let t = "```\n<!--\n```\na<!--b-->\n";
-        assert_eq!(s(t), ("```\n<!--\n```\na\n".into(), None));
-        let t = "<!--\n```\n-->a\n<!--b-->c\n";
-        assert_eq!(s(t), ("\n\na\nc\n".into(), None));
+        let t = "```\n<!--\n```\n<!--b-->\n";
+        assert_eq!(s(t), ("```\n<!--\n```\n\n".into(), None));
+        let t = "````\n```\n```` x\n<!--\n````\n<!--b-->\n";
+        assert_eq!(s(t).0, "````\n```\n```` x\n<!--\n````\n\n");
+        // Trong khối comment, dòng ``` không mở fence.
+        assert_eq!(
+            s("<!--\n```\n-->a\n<!--b-->c\n"),
+            ("\n\na\nc\n".into(), None)
+        );
+        // Thụt bốn dấu cách hay dòng ``` có backtick phía sau thì không phải fence.
+        assert_eq!(s("    ```\n<!--\n").1, Some(2));
+        assert_eq!(s("``` a`\n<!--\n").1, Some(2));
+        assert_eq!(s("   ~~~\n<!--\n").1, None);
     }
 
     #[test]

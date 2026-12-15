@@ -224,7 +224,7 @@ fn sr71(
         file: PathBuf::from(spec),
         line,
         level: Level::Red,
-        msg: format!("the comment opened (`<!--`) at line {line} is never closed, so every SR after it counts as removed"),
+        msg: format!("the comment opened (`<!--`) at line {line} is never closed, so SR-71 cannot read the lines after it"),
         fix: Some("close the comment with `-->`, or put `<!--` inside backticks if it is text".into()),
     });
     unclosed
@@ -685,50 +685,48 @@ mod tests {
         let rows = |a: &str, b: &str, c: &str| {
             format!("{H}| SR-1 | {a} |\n| SR-2 | {b} |\n| SR-3 | {c} |\n")
         };
-        // Cặp `<!--` … `-->` trong backtick là chữ trên trang: không che SR-2.
-        let base = rows("`<!--`", "hai", "`-->`");
-        assert_eq!(
-            sr_text_changes(&base, &rows("`<!--`", "HAI", "`-->`")),
-            vec![("SR-2".into(), 4)]
-        );
-        // Backtick đôi bọc một backtick đơn, và backtick không có cặp.
-        let base = rows("``a ` <!--``", "hai", "``-->``");
-        assert_eq!(
-            sr_text_changes(&base, &rows("``a ` <!--``", "HAI", "``-->``")),
-            vec![("SR-2".into(), 4)]
-        );
-        assert_eq!(unclosed_comment("a ` b <!-- c\n"), Some(1));
-        // Trong code fence (``` hay ~~~) cũng vậy.
-        for f in ["```", "~~~~", "   ```md"] {
-            let text = |b: &str| format!("{f}\n<!--\n{f}\n{H}| SR-2 | {b} |\n```\n-->\n```\n");
+        // Các cặp `<!--` … `-->` hiện thành chữ trên trang không che SR-2 (review #202, #207).
+        for (a, c) in [
+            ("`<!--`", "`-->`"),
+            ("``a ` <!--``", "``-->``"),
+            ("x <!--", "-->"),
+            ("x \\<!--", "--\\>"),
+        ] {
+            assert_eq!(
+                sr_text_changes(&rows(a, "hai", c), &rows(a, "HAI", c)),
+                vec![("SR-2".into(), 4)],
+                "{a}"
+            );
+        }
+        // Đoạn văn, code thụt lề và code fence quanh bảng cũng vậy.
+        for (open, close) in [
+            ("Ghi chú <!-- nháp\n\n", "\nhết nháp -->\n"),
+            ("    <!--\n\n", "\n    -->\n"),
+            ("```\n<!--\n```\n", "```\n-->\n```\n"),
+            ("~~~~\n<!--\n~~~~\n", ""),
+        ] {
+            let text = |b: &str| format!("{open}{H}| SR-2 | {b} |\n{close}");
+            let line = open.matches('\n').count() + 3;
             assert_eq!(
                 sr_text_changes(&text("hai"), &text("HAI")),
-                vec![("SR-2".into(), 6)],
-                "{f}"
+                vec![("SR-2".into(), line)],
+                "{open}"
             );
-            assert_eq!(unclosed_comment(&text("hai")), None, "{f}");
+            assert_eq!(unclosed_comment(&text("hai")), None, "{open}");
         }
-        // Fence chỉ đóng bằng cùng dấu, dài bằng hay hơn, không có chữ sau.
-        let text = |b: &str| format!("````\n```\n~~~~\n```` x\n<!--\n````\n{H}| SR-2 | {b} |\n");
+        // Khối comment ở cột đầu thì che: luật chỉ còn trong comment là đã bỏ.
+        let hidden = format!("{H}| SR-1 | một |\n| SR-3 | ba |\n<!--\n| SR-2 | hai |\n-->\n");
         assert_eq!(
-            sr_text_changes(&text("hai"), &text("HAI")),
-            vec![("SR-2".into(), 9)]
+            sr_text_changes(&rows("một", "hai", "ba"), &hidden),
+            vec![("SR-2".into(), 1)]
         );
-        // Thụt bốn dấu cách hay dòng ``` có backtick phía sau thì không phải fence.
-        assert_eq!(unclosed_comment("    ```\n<!--\n"), Some(2));
-        assert_eq!(unclosed_comment("``` a`\n<!--\n"), Some(2));
-        // Comment ngoài code vẫn che, và comment chưa đóng thì báo riêng một dòng.
-        assert_eq!(unclosed_comment("a\nb <!-- c -->\nd <!-- e\nf\n"), Some(3));
-        assert_eq!(unclosed_comment("<!-- a\nb --> c\n"), None);
+        // Khối comment không đóng: báo riêng ở dòng mở, rồi các SR sau nó là bỏ.
         let base = rows("một", "hai", "ba");
-        let after = rows("một `<!--` <!-- x", "hai", "ba");
+        let after = format!("{H}| SR-1 | một |\n<!-- x\n| SR-2 | hai |\n| SR-3 | ba |\n");
+        assert_eq!(unclosed_comment(&after), Some(4));
         let f = sr71("spec.md", &base, &after, &BTreeSet::new(), "");
-        assert_eq!(f[0].line, 3);
-        assert!(f[0].msg.contains("line 3 is never closed"), "{}", f[0].msg);
-        assert_eq!(
-            f.iter().map(|f| f.line).collect::<Vec<_>>(),
-            vec![3, 3, 1, 1]
-        );
+        assert!(f[0].msg.contains("line 4 is never closed"), "{}", f[0].msg);
+        assert_eq!(f.iter().map(|f| f.line).collect::<Vec<_>>(), vec![4, 1, 1]);
         assert!(sr71("spec.md", &base, &base, &BTreeSet::new(), "").is_empty());
     }
 
