@@ -25,6 +25,8 @@ pub struct Config {
     pub partitioning_lists: BTreeMap<String, Vec<String>>,
     /// SR-7 bật hay tắt; thiếu khoá là tắt.
     pub require_trace: bool,
+    /// SR-71 (C-154): xoá hay đổi chữ một dòng SR cần lời chốt của chủ dự án.
+    pub sr_change_needs_choice: bool,
     /// Tệp giải thích mutant tương đương.
     pub mutants_explained: Option<String>,
     /// Danh sách tệp phiên cold read được đọc.
@@ -50,6 +52,7 @@ impl Default for Config {
             partitioning_levels: BTreeMap::new(),
             partitioning_lists: BTreeMap::new(),
             require_trace: false,
+            sr_change_needs_choice: false,
             mutants_explained: None,
             cold_read_allow: None,
             legacy_records: Vec::new(),
@@ -179,6 +182,13 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
                     _ => return Err((n, format!("`{k}`: must be true or false"))),
                 }
             }
+            "sr_change_needs_choice" => {
+                c.sr_change_needs_choice = match v {
+                    "true" => true,
+                    "false" => false,
+                    _ => return Err((n, format!("`{k}`: must be true or false"))),
+                }
+            }
             "partitioning_roots" => {
                 c.partitioning_roots = array(v)
                     .filter(|a| a.iter().all(|p| relative(p)))
@@ -200,7 +210,7 @@ pub fn parse(text: &str) -> Result<Config, (usize, String)> {
                 return Err((
                     n,
                     format!(
-                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, locked_files, methods, references, reference_command, references_unlocked_until, partitioning_roots, partitioning_level_<n>, partitioning_technical, partitioning_element, partitioning_container, require_trace, mutants_explained, cold_read_allow, legacy_records)"
+                        "unknown key `{k}` (allowed: dossier, sr_map, public_names, owner_files, locked_files, methods, references, reference_command, references_unlocked_until, partitioning_roots, partitioning_level_<n>, partitioning_technical, partitioning_element, partitioning_container, require_trace, sr_change_needs_choice, mutants_explained, cold_read_allow, legacy_records)"
                     ),
                 ))
             }
@@ -289,6 +299,7 @@ mod tests {
                 partitioning_levels: BTreeMap::new(),
                 partitioning_lists: BTreeMap::new(),
                 require_trace: false,
+                sr_change_needs_choice: false,
                 mutants_explained: None,
                 cold_read_allow: None,
                 legacy_records: Vec::new(),
@@ -321,6 +332,18 @@ mod tests {
         assert!(parse("require_trace = true").unwrap().require_trace);
         assert!(!parse("require_trace = false").unwrap().require_trace);
         assert!(!parse("").unwrap().require_trace);
+        assert!(
+            parse("sr_change_needs_choice = true")
+                .unwrap()
+                .sr_change_needs_choice
+        );
+        assert!(!parse("").unwrap().sr_change_needs_choice);
+        assert!(
+            !parse("sr_change_needs_choice = false")
+                .unwrap()
+                .sr_change_needs_choice
+        );
+        assert!(parse("sr_change_needs_choice = 1").is_err());
         assert_eq!(
             parse("require_trace = \"true\"").unwrap_err(),
             (1, "`require_trace`: must be true or false".into())

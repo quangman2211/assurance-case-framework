@@ -42,6 +42,70 @@ pub fn spec_without_choice(before: &str, after: &str) -> Vec<String> {
         .collect()
 }
 
+/// SR-71 (C-154): các SR có ở bản cũ mà bản mới bỏ, hay đổi chữ ô thứ hai (nội dung
+/// luật), kèm dòng ở bản mới (1 nếu đã bỏ). Thêm SR hay đổi cột khác không tính; dời dòng
+/// mà giữ chữ cũng không, vì so theo mã.
+pub fn sr_text_changes(before: &str, after: &str) -> Vec<(String, usize)> {
+    // Mọi dòng mang mã SR, kể cả dòng trùng mã: một dòng chép lại chữ cũ không che được
+    // dòng đã đổi chữ.
+    let rows = |text: &str| {
+        let mut m: BTreeMap<String, Vec<(String, usize)>> = BTreeMap::new();
+        for t in table::parse(Path::new(SPEC), text) {
+            for r in &t.rows {
+                let id = r.cells.first().map(|c| c.trim()).unwrap_or("");
+                if id.starts_with("SR-") && codes(id) == [id] {
+                    let body = r.cells.get(1).map(|c| c.trim().to_string());
+                    m.entry(id.to_string())
+                        .or_default()
+                        .push((body.unwrap_or_default(), r.line));
+                }
+            }
+        }
+        m
+    };
+    let (a, b) = (rows(&no_comments(before)), rows(&no_comments(after)));
+    let mut out = Vec::new();
+    for (id, old) in a {
+        let new = b.get(&id).cloned().unwrap_or_default();
+        // Chữ mới nào không có ở bản cũ là dòng đổi chữ (đỏ ở dòng ấy). Không dòng nào đổi
+        // mà chữ cũ nào đó không còn thì là dòng bị bỏ (đỏ ở dòng 1).
+        let changed: Vec<usize> = new
+            .iter()
+            .filter(|(t, _)| !old.iter().any(|(o, _)| o == t))
+            .map(|(_, line)| *line)
+            .collect();
+        if changed.is_empty() && old.iter().any(|(o, _)| !new.iter().any(|(t, _)| t == o)) {
+            out.push((id.clone(), 1));
+        }
+        out.extend(changed.into_iter().map(|line| (id.clone(), line)));
+    }
+    out
+}
+
+/// Bỏ phần nằm trong `<!-- -->`, giữ số dòng: luật chỉ còn trong comment là đã bỏ.
+fn no_comments(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find("<!--") {
+        out.push_str(&rest[..i]);
+        let tail = &rest[i..];
+        let end = tail.find("-->").map_or(tail.len(), |j| j + 3);
+        out.extend(tail[..end].chars().filter(|c| *c == '\n'));
+        rest = &tail[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Cả dòng của mã C trong `choices.md`, nếu có.
+pub fn choice_row(choices: &str, c: &str) -> Option<String> {
+    table::parse(Path::new("choices.md"), choices)
+        .into_iter()
+        .flat_map(|t| t.rows)
+        .find(|r| r.cells.first().map(|x| x.trim()) == Some(c))
+        .map(|r| r.cells.join(" | "))
+}
+
 /// Lỗi của một dòng C dùng làm căn cứ: thiếu `actionOption`, Tradeoffs,
 /// `Recommendation`, `endTime`, hoặc `agent` không phải chủ dự án.
 pub fn choice_problems(choices: &str, c: &str) -> Vec<String> {
