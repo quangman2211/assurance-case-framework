@@ -58,6 +58,7 @@ fn workflow_runs(api: &dyn Api, repo: &str, since: &str) -> Result<Vec<Value>, S
 /// Các dòng báo cho PR đã merge vào `main` từ `since`.
 fn merged_prs(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<String>, String> {
     let runs = workflow_runs(api, repo, since)?;
+    let cfg = trust_config(api, repo, main)?;
     let mut out = Vec::new();
     for p in approval::list(api, &format!("repos/{repo}/pulls?state=closed&base={main}"))? {
         let merged = s(&p, "merged_at");
@@ -69,8 +70,14 @@ fn merged_prs(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<
             continue;
         };
         let head = p.get("head").map(|h| s(h, "sha")).unwrap_or("");
-        let (text, ok) = approval::run(api, repo, &format!("{n}"), Some(head))?;
-        if !ok {
+        // Chỉ PR chạm gốc tin cậy mới cần xếp và đọc lượt duyệt (đỡ gọi API cho mọi PR).
+        let ok = if touches_trust_root(api, repo, *n, &cfg)? {
+            let (text, ok) = approval::run(api, repo, &format!("{n}"), Some(head))?;
+            Some((text, ok))
+        } else {
+            None
+        };
+        if let Some((text, false)) = ok {
             let why = text
                 .lines()
                 .last()
@@ -85,6 +92,38 @@ fn merged_prs(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<
         }
     }
     Ok(out)
+}
+
+/// `acf.toml` của nhánh chính, cho danh sách gốc tin cậy.
+fn trust_config(api: &dyn Api, repo: &str, main: &str) -> Result<crate::config::Config, String> {
+    let toml =
+        approval::content(api, repo, "acf.toml", main)?.ok_or(format!("no acf.toml on {main}"))?;
+    crate::config::parse(&toml).map_err(|(l, m)| format!("acf.toml:{l}: {m}"))
+}
+
+/// PR `n` đổi (hay đổi tên) một tệp gốc tin cậy. Số tệp đọc được phải bằng `changed_files`.
+fn touches_trust_root(
+    api: &dyn Api,
+    repo: &str,
+    n: f64,
+    cfg: &crate::config::Config,
+) -> Result<bool, String> {
+    let p = api.get(&format!("repos/{repo}/pulls/{n}"))?;
+    let Some(Value::Num(count)) = p.get("changed_files") else {
+        return Err(format!("pull request {n} has no changed_files"));
+    };
+    let files = approval::list(api, &format!("repos/{repo}/pulls/{n}/files"))?;
+    if files.len() != *count as usize {
+        return Err(format!(
+            "pull request {n} changes {count} files, the API listed {}",
+            files.len()
+        ));
+    }
+    Ok(files.iter().any(|f| {
+        [s(f, "filename"), s(f, "previous_filename")]
+            .iter()
+            .any(|p| !p.is_empty() && in_trust_root(cfg, p))
+    }))
 }
 
 /// Tệp mà commit `sha` đổi (gồm tên cũ khi đổi tên), đọc hết các trang. API trả tối đa 3000
@@ -150,13 +189,30 @@ fn pushed_commits(
     Ok(out)
 }
 
+/// Mọi commit với tới được từ `sha` (lịch sử mới hoàn toàn sau force push), tối đa 3000;
+/// nhiều hơn thì lỗi, vì không đọc hết.
+fn history_of(api: &dyn Api, repo: &str, sha: &str) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    for page in 1..=30 {
+        let Value::Arr(cs) = api.get(&format!(
+            "repos/{repo}/commits?sha={sha}&per_page=100&page={page}"
+        ))?
+        else {
+            return Err(format!("commits of {sha}: not a list"));
+        };
+        out.extend(cs.iter().map(|c| s(c, "sha").to_string()));
+        if cs.len() < 100 {
+            return Ok(out);
+        }
+    }
+    Err(format!("history of {sha}: 3000 commits or more"))
+}
+
 /// Lần đẩy lên `main` từ `since` mà không phải merge PR (theo lịch sử hoạt động GitHub ghi,
 /// thời điểm do GitHub đặt, người đẩy không sửa được): force push thì báo; commit được đẩy
 /// mà chạm gốc tin cậy thì báo.
 fn pushes(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<String>, String> {
-    let toml =
-        approval::content(api, repo, "acf.toml", main)?.ok_or(format!("no acf.toml on {main}"))?;
-    let cfg = crate::config::parse(&toml).map_err(|(l, m)| format!("acf.toml:{l}: {m}"))?;
+    let cfg = trust_config(api, repo, main)?;
     let history = api.get_all(&format!(
         "repos/{repo}/activity?ref=refs/heads/{main}&per_page=100"
     ))?;
@@ -176,6 +232,9 @@ fn pushes(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<Stri
     let mut out = Vec::new();
     for a in history {
         let (kind, when) = (s(&a, "activity_type"), s(&a, "timestamp"));
+        if when.len() < 10 {
+            return Err(format!("activity {kind} without a timestamp"));
+        }
         if when.get(..10).unwrap_or(when) < since
             || matches!(kind, "pr_merge" | "merge_queue_merge")
         {
@@ -195,10 +254,18 @@ fn pushes(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<Stri
         // trên, nên báo thêm là không đọc được commit, thay vì lỗi mãi cho mọi lần quét.
         let shas = match pushed_commits(api, repo, before, after) {
             Err(e) if kind == "force_push" && e.contains("HTTP 404") => {
-                out.push(format!(
-                    "force_push on {main} at {when}: commits not readable ({before} is gone)"
-                ));
-                continue;
+                match api.get(&format!("repos/{repo}/commits/{before}")) {
+                    // Commit trước đã mất: không so được, chỉ báo lần ấy.
+                    Err(e) if e.contains("HTTP 404") => {
+                        out.push(format!(
+                            "force_push on {main} at {when}: commits not readable ({before} is gone)"
+                        ));
+                        continue;
+                    }
+                    Err(e) => return Err(e),
+                    // Commit trước còn mà không có tổ tiên chung: mọi commit của `after` là mới.
+                    Ok(_) => history_of(api, repo, after)?,
+                }
             }
             r => r?,
         };
@@ -421,6 +488,20 @@ mod tests {
         }
         assert_eq!(n, 5, "{text}");
         assert!(!text.contains("PR #1") && !text.contains("PR #2") && !text.contains("PR #3"));
+        // Số tệp API liệt kê nhiều hơn `changed_files`: lỗi.
+        let mut f = repo();
+        f.0.insert(
+            "repos/u/r/pulls/1".into(),
+            r#"{"head":{"sha":"h1"},"base":{"sha":"b"},"changed_files":0}"#.into(),
+        );
+        assert!(audit(&f, "u/r", "2026-12-15")
+            .unwrap_err()
+            .contains("changes 0 files"));
+        // PR 1 chỉ đổi `src/`: không cần đọc lượt duyệt.
+        let mut f = repo();
+        f.0.remove("repos/u/r/pulls/1/reviews?per_page=100&page=1");
+        f.0.remove("repos/u/r/compare/b...h1");
+        assert_eq!(audit(&f, "u/r", "2026-12-15").unwrap().1, 5);
         // Merge PR không xét ở đây; đổi `src/` không báo; lần đẩy trước mốc không xét.
         assert!(!text.contains("a0..a1") && !text.contains("c3") && !text.contains("z1"));
         assert!(text.ends_with("audit: red — 5 finding(s) on main since 2026-12-15\n"));
@@ -560,6 +641,17 @@ mod tests {
         let (text, n) = audit(&f, "u/r", "2026-12-15").unwrap();
         assert_eq!(n, 3, "{text}");
         assert!(text.contains("branch_creation on main"), "{text}");
+    }
+
+    #[test]
+    fn sr70_force_push() {
+        let path = "repos/u/r/activity?ref=refs/heads/main&per_page=100";
+        let act = |kind: &str, ts: &str, before: &str, after: &str| {
+            format!(
+                r#"{{"activity_type":"{kind}","timestamp":"{ts}","before":"{before}","after":"{after}","actor":{{"login":"bot"}}}}"#
+            )
+        };
+        let mut f = repo();
         // Force push mà commit trước đã mất: báo, không lỗi mãi.
         f.0.insert(
             path.into(),
@@ -576,6 +668,61 @@ mod tests {
             ),
             "{text}"
         );
+        // Force push không có tổ tiên chung mà commit trước vẫn còn: xét mọi commit của
+        // `after` (lịch sử mới), không báo "đã mất".
+        f.0.insert(
+            path.into(),
+            format!(
+                "[{},{}]",
+                act("force_push", "2026-12-15T02:00:00Z", "a2", "a9"),
+                act("pr_merge", "2026-12-14T00:00:00Z", "x", "y")
+            ),
+        );
+        f.0.insert("repos/u/r/commits/a2".into(), "{}".into());
+        f.0.insert(
+            "repos/u/r/commits?sha=a9&per_page=100&page=1".into(),
+            r#"[{"sha":"c2"},{"sha":"c3"}]"#.into(),
+        );
+        let (text, _) = audit(&f, "u/r", "2026-12-15").unwrap();
+        assert!(!text.contains("is gone"), "{text}");
+        assert!(
+            text.contains("commit c2: pushed to main") && !text.contains("commit c3"),
+            "{text}"
+        );
+        // Lịch sử mới hơn 100 commit: đọc cả trang 2.
+        let hundred: Vec<String> = (0..100).map(|_| r#"{"sha":"c3"}"#.to_string()).collect();
+        f.0.insert(
+            "repos/u/r/commits?sha=a9&per_page=100&page=1".into(),
+            format!("[{}]", hundred.join(",")),
+        );
+        f.0.insert(
+            "repos/u/r/commits?sha=a9&per_page=100&page=2".into(),
+            r#"[{"sha":"c2"}]"#.into(),
+        );
+        assert!(audit(&f, "u/r", "2026-12-15")
+            .unwrap()
+            .0
+            .contains("commit c2: pushed"));
+        // Đọc commit trước lỗi khác 404: lỗi.
+        f.0.insert(
+            "repos/u/r/commits/a2".into(),
+            "ERR:gh api: (HTTP 500)".into(),
+        );
+        assert!(audit(&f, "u/r", "2026-12-15").is_err());
+        // Lần hoạt động không có thời điểm: lỗi.
+        f.0.insert(
+            path.into(),
+            r#"[{"activity_type":"push","before":"a","after":"b","actor":{"login":"bot"}}]"#.into(),
+        );
+        assert!(audit(&f, "u/r", "2026-12-15")
+            .unwrap_err()
+            .contains("without a timestamp"));
+        // Thời điểm chỉ có ngày (10 ký tự): đọc được.
+        f.0.insert(
+            path.into(),
+            r#"[{"activity_type":"branch_creation","timestamp":"2026-12-14","before":"0","after":"a","actor":{"login":"o"}}]"#.into(),
+        );
+        assert!(audit(&f, "u/r", "2026-12-15").is_ok());
         // Lần đẩy thường mà so sánh 404: vẫn lỗi.
         f.0.insert(
             path.into(),

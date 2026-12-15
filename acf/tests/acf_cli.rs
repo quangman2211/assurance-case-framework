@@ -952,9 +952,11 @@ fn sr70_guard_audit_ma_thoat() {
     use std::os::unix::fs::PermissionsExt;
     let push = r#"{"activity_type":"push","timestamp":"2026-12-15T03:00:00Z","before":"a1","after":"a2","actor":{"login":"bot"}}"#;
     let created = r#"{"activity_type":"branch_creation","timestamp":"2026-12-01T00:00:00Z","before":"0","after":"a0","actor":{"login":"o"}}"#;
+    // `gh --paginate --slurp` trả mảng các trang; trang không phải mảng là lỗi (mã 2).
     for (name, activity, code) in [
-        ("sr70a", created.to_string(), 0),
-        ("sr70b", format!("{push},{created}"), 1),
+        ("sr70a", format!("[[{created}]]"), 0),
+        ("sr70b", format!("[[{push},{created}]]"), 1),
+        ("sr70c", format!("[{created}]"), 2),
     ] {
         let d = tmp(name);
         let bin = d.join("bin");
@@ -969,7 +971,7 @@ case "$p" in
   repos/u/r/contents/acf.toml*) echo '{{"encoding":"base64","content":""}}' ;;
   repos/u/r/actions/*) echo '{{"workflow_runs":[]}}' ;;
   repos/u/r/pulls*) echo '[]' ;;
-  repos/u/r/activity*) echo '[[{activity}]]' ;;
+  repos/u/r/activity*) echo '{activity}' ;;
   repos/u/r/compare/a1...a2*) echo '{{"total_commits":1,"commits":[{{"sha":"c2"}}]}}' ;;
   repos/u/r/commits/c2*) echo '{{"files":[{{"filename":"acf.toml"}}]}}' ;;
   *) echo "unknown $p (HTTP 404)" >&2; exit 1 ;;
@@ -992,6 +994,10 @@ esac
         let out = String::from_utf8_lossy(&o.stdout).to_string();
         let err = String::from_utf8_lossy(&o.stderr).to_string();
         assert_eq!(o.status.code(), Some(code), "{out}{err}");
+        if code == 2 {
+            assert!(err.contains("a page is not a list"), "{err}");
+            continue;
+        }
         assert!(
             out.starts_with(if code == 0 {
                 "audit: green"
