@@ -186,7 +186,7 @@ Prebuilt file, no Rust needed: download the archive for your platform from GitHu
 Other platforms, with Rust:
 
 ```
-cargo install --git https://github.com/quangman2211/assurance-case-framework --tag v0.6.0 acf --bin acf
+cargo install --git https://github.com/quangman2211/assurance-case-framework --tag v0.7.0 acf --bin acf
 ```
 
 Then, in your project:
@@ -239,7 +239,7 @@ In CI, as a GitHub Action (SR-31):
 - uses: actions/checkout@v4
   with:
     fetch-depth: 0
-- uses: quangman2211/assurance-case-framework@v0.6.0
+- uses: quangman2211/assurance-case-framework@v0.7.0
 ```
 
 The merge gate keeps the owner's rights only if the agent works under its own account, not the owner's (KL-24).
