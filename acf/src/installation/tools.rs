@@ -241,6 +241,14 @@ mod tests {
     }
 
     #[test]
+    fn survey_qua_lenh() {
+        let d = repo();
+        let (out, code) = call(&d, &cfg(), &["survey"]).unwrap();
+        assert_eq!(code, 0);
+        assert!(out.contains("(C-150)"), "{out}");
+    }
+
+    #[test]
     fn import_report_qua_lenh() {
         let d = repo();
         std::fs::create_dir_all(d.join("old")).unwrap();

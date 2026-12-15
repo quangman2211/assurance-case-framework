@@ -315,6 +315,8 @@ mod tests {
         assert!(out.contains("node_modules\t-\tgit-ignored\t"), "{out}");
         assert!(out.ends_with("(C-150)\n"), "{out}");
         assert!(out.contains("2 project"), "{out}");
+        assert!(out.contains(": 1 append-only, "), "{out}");
+        assert!(out.contains(", 1 git-ignored, "), "{out}");
         assert!(out.contains("docs/log.md\t1 files\tappend-only\t"), "{out}");
         assert!(
             out.contains("assurance-case\t1 files\tassurance-case\t"),

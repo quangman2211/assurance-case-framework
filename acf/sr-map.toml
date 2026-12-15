@@ -204,4 +204,4 @@ checks = ["acf/src/assurance_case/legacy.rs#sr62_loi_tro_va_dong_them", "acf/src
 checks = ["acf/src/assurance_case/legacy.rs#sr63_so_chi_ghi_them", "acf/src/assurance_case/legacy.rs#sr63_so_voi_nhanh_goc"]
 
 [SR-64]
-checks = ["acf/src/assurance_case/survey.rs#sr64_de_xuat_loai", "acf/src/assurance_case/survey.rs#sr64_lich_su", "acf/src/assurance_case/survey.rs#sr64_lenh"]
+checks = ["acf/src/assurance_case/survey.rs#sr64_de_xuat_loai", "acf/src/assurance_case/survey.rs#sr64_lich_su", "acf/src/assurance_case/survey.rs#sr64_lenh", "acf/src/installation/tools.rs#survey_qua_lenh"]
