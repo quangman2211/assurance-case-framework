@@ -247,7 +247,10 @@ mod tests {
         let (out, code) = call(&d, &cfg(), &["import", "report", "old"]).unwrap();
         assert_eq!(code, 0);
         assert!(
-            out.starts_with("BR\t1 rows\t1 files\tno place yet\n"),
+            out.starts_with(
+                "BR	1 rows	1 files	owner decides (quadrant ④, Unknowns)
+"
+            ),
             "{out}"
         );
         assert_eq!(call(&d, &cfg(), &["import", "report"]), None);

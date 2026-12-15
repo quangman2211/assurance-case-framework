@@ -1,16 +1,63 @@
 //! `acf import report` (SR-61): bước nhập của lộ trình phủ hết (C-147) bắt đầu bằng việc
-//! biết hồ sơ cũ đã có gì. Lệnh đọc các tệp Markdown của một thư mục hồ sơ cũ, đếm các dòng
-//! bảng mà ô đầu là một mã (`BR-12`, `UC-3`…) theo loại mã, và nói loại nào trùng tiền tố
-//! với hồ sơ mới, loại nào chưa có chỗ. Chỉ đọc.
+//! biết hồ sơ cũ đã có gì và chuyển được sang đâu. Lệnh đọc các tệp Markdown của một thư mục
+//! hồ sơ cũ, đếm các dòng bảng mà ô đầu là một mã (`BR-12`, `UC-3`…) theo loại mã, và nói
+//! mỗi loại sang chỗ nào trong hồ sơ mới theo `PLACES`. Chỉ đọc.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-/// Tiền tố mã mà hồ sơ mới dùng.
-const NEW_KINDS: &[&str] = &[
-    "AC", "AS", "BP", "C", "CQ", "D", "G", "IF", "K", "KL", "MS", "O", "PC", "PH", "R", "SL", "SR",
-    "ST", "TC",
+/// Loại mã của hồ sơ theo framework cũ (`cong-thuc-phan-mem`) → chỗ trong hồ sơ mới. Tiền
+/// tố trùng chưa chắc cùng nghĩa: `AS` cũ là giả định, `AS` mới là Assessment; `CO` cũ là
+/// ràng buộc khách đặt, `CO` mới là Design constraint. Loại thành luật hay lựa chọn của chủ
+/// dự án (ô ④) thì chưa có chỗ cho tới khi chủ dự án chọn (Unknowns, KL-53).
+const PLACES: &[(&str, &str)] = &[
+    ("G", "Goals (G)"),
+    ("OQ", "Unknowns"),
+    ("AS", "Unknowns (an assumption, with when to reopen it)"),
+    (
+        "HY",
+        "Unknowns, quadrant ①: measure it, then Domain knowledge (K)",
+    ),
+    ("KS", "Domain knowledge (K), Evidence column"),
+    ("EV", "Phenomena (PH)"),
+    ("PP", "Assessments (AS)"),
+    ("UC", "Motivating scenarios (MS)"),
+    ("ES", "Competency questions (CQ)"),
+    ("SD", "Subdomains (SD)"),
+    ("TD", "Known limitations (KL)"),
+    ("ACH", "Architecture characteristics (AC)"),
+    (
+        "QS",
+        "Architecture characteristics (AC): Threshold and Fitness function",
+    ),
+    (
+        "KB",
+        "Architecture characteristics (AC): Threshold and Fitness function",
+    ),
+    ("BC", "Bounded contexts (BC)"),
+    ("ADR", "Decisions (D)"),
+    ("CN", "Decisions (D)"),
+    ("QD", "Decisions (D)"),
+    ("TS", "Decisions (D)"),
+    ("TK", "not carried over: a working list of ideas"),
+    ("BR", OWNER),
+    ("GR", OWNER),
+    ("DE", OWNER),
+    ("AT", OWNER),
+    ("CO", OWNER),
+    ("KC", OWNER),
 ];
+
+/// Chỗ của loại cũ mà chủ dự án chưa chọn (ô ④).
+const OWNER: &str = "owner decides (quadrant ④, Unknowns)";
+
+/// Chỗ trong hồ sơ mới của một loại cũ; loại không có trong `PLACES` thì `no place yet`.
+pub fn place(kind: &str) -> &'static str {
+    PLACES
+        .iter()
+        .find(|(k, _)| *k == kind)
+        .map_or("no place yet", |(_, p)| p)
+}
 
 /// Loại mã của ô đầu một dòng bảng Markdown: `| BR-12 | …` → `BR`. Dòng không phải dòng
 /// bảng, hay ô đầu không đúng dạng `<1–5 chữ hoa>-<số>`, thì `None`.
@@ -28,8 +75,8 @@ pub fn row_kind(line: &str) -> Option<&str> {
 }
 
 /// Báo cáo từ các tệp (đường dẫn, nội dung): mỗi loại một dòng
-/// `<loại><tab><n> rows<tab><k> files<tab><chỗ>`, xếp số dòng giảm dần rồi theo tên; dòng
-/// cuối là tổng. `<chỗ>` là `same prefix in the new dossier` hay `no place yet`.
+/// `<loại><tab><n> rows<tab><k> files<tab><chỗ>` (`place`), xếp số dòng giảm dần rồi theo
+/// tên; dòng cuối là tổng.
 pub fn report(files: &[(String, String)]) -> Vec<String> {
     let mut rows: BTreeMap<&str, (usize, BTreeSet<&str>)> = BTreeMap::new();
     for (path, text) in files {
@@ -43,19 +90,13 @@ pub fn report(files: &[(String, String)]) -> Vec<String> {
     list.sort_by(|a, b| b.1 .0.cmp(&a.1 .0).then(a.0.cmp(b.0)));
     let mut out: Vec<String> = list
         .iter()
-        .map(|(k, (n, f))| {
-            let place = if NEW_KINDS.contains(k) {
-                "same prefix in the new dossier"
-            } else {
-                "no place yet"
-            };
-            format!("{k}\t{n} rows\t{} files\t{place}", f.len())
-        })
+        .map(|(k, (n, f))| format!("{k}	{n} rows	{} files	{}", f.len(), place(k)))
         .collect();
     let total: usize = rows.values().map(|(n, _)| n).sum();
-    let unplaced = rows.keys().filter(|k| !NEW_KINDS.contains(k)).count();
+    let owner = rows.keys().filter(|k| place(k) == OWNER).count();
+    let unplaced = rows.keys().filter(|k| place(k) == "no place yet").count();
     out.push(format!(
-        "{total} rows of {} kinds; {unplaced} kinds have no place yet in the new dossier (C-147)",
+        "{total} rows of {} kinds; {owner} kinds wait for the owner, {unplaced} have no place yet (C-147)",
         rows.len()
     ));
     out
@@ -127,12 +168,29 @@ mod tests {
         assert_eq!(
             report(&files),
             [
-                "BR\t3 rows\t2 files\tno place yet",
-                "R\t1 rows\t1 files\tsame prefix in the new dossier",
-                "UC\t1 rows\t1 files\tno place yet",
-                "5 rows of 3 kinds; 2 kinds have no place yet in the new dossier (C-147)",
+                "BR\t3 rows\t2 files\towner decides (quadrant ④, Unknowns)",
+                "R\t1 rows\t1 files\tno place yet",
+                "UC\t1 rows\t1 files\tMotivating scenarios (MS)",
+                "5 rows of 3 kinds; 1 kinds wait for the owner, 1 have no place yet (C-147)",
             ]
         );
+    }
+
+    #[test]
+    fn sr61_cho_trong_ho_so_moi() {
+        // Tiền tố trùng mà khác nghĩa: AS cũ là giả định, CO cũ là ràng buộc của khách.
+        assert_eq!(
+            place("AS"),
+            "Unknowns (an assumption, with when to reopen it)"
+        );
+        assert_eq!(place("CO"), OWNER);
+        assert_eq!(place("ACH"), "Architecture characteristics (AC)");
+        assert_eq!(place("XYZ"), "no place yet");
+        // Mỗi loại một dòng.
+        let mut kinds: Vec<_> = PLACES.iter().map(|(k, _)| k).collect();
+        kinds.sort();
+        kinds.dedup();
+        assert_eq!(kinds.len(), PLACES.len());
     }
 
     #[test]
@@ -145,7 +203,12 @@ mod tests {
         ]);
         let (out, code) = report_at(&d);
         assert_eq!(code, 0);
-        assert_eq!(out, "BR\t1 rows\t1 files\tno place yet\n1 rows of 1 kinds; 1 kinds have no place yet in the new dossier (C-147)\n");
+        assert_eq!(
+            out,
+            "BR	1 rows	1 files	owner decides (quadrant ④, Unknowns)
+1 rows of 1 kinds; 1 kinds wait for the owner, 0 have no place yet (C-147)
+"
+        );
         assert_eq!(report_at(&d.join("nowhere")).1, 2);
     }
 }
