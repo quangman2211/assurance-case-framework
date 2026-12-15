@@ -387,7 +387,7 @@ pub(crate) fn content(
     match api.get(&format!("repos/{repo}/contents/{}?ref={r}", url_path(path))) {
         Ok(v) => {
             if v.get("encoding").and_then(Value::as_str) != Some("base64") {
-                return Err(format!("{path}: {}, so its content cannot be read; a change to it needs the owner's review", unreadable(&v)));
+                return Err(format!("{path}: {}, so its content cannot be read through the contents API; this check cannot sort the change (exit 2): make it a regular text file under 1 MB, or move it out of the trust root", unreadable(&v)));
             }
             let b = v.get("content").and_then(Value::as_str).unwrap_or("");
             base64(b).map(Some).ok_or(format!("{path}: not text"))
@@ -411,8 +411,10 @@ fn unreadable(v: &Value) -> String {
     }
     match v.get("type").and_then(Value::as_str) {
         Some(t @ ("symlink" | "submodule")) => format!("is a {t}"),
-        _ => match v.get("size") {
-            Some(Value::Num(n)) => format!("is too large for the contents API ({n} bytes)"),
+        _ => match (v.get("encoding").and_then(Value::as_str), v.get("size")) {
+            (Some("none"), Some(Value::Num(n))) => {
+                format!("is too large for the contents API ({n} bytes)")
+            }
             _ => "content not given as base64".into(),
         },
     }
@@ -1114,8 +1116,12 @@ mod tests {
             (r#"{"type":"symlink","target":"x"}"#, "is a symlink, so"),
             (r#"{"type":"submodule"}"#, "is a submodule, so"),
             (
+                r#"{"type":"file","encoding":"utf-8","size":5}"#,
+                "acf.toml: content not given as base64, so",
+            ),
+            (
                 r#"{"type":"file","encoding":"none","size":2000000}"#,
-                "is too large for the contents API (2000000 bytes), so its content cannot be read; a change to it needs the owner's review",
+                "is too large for the contents API (2000000 bytes), so its content cannot be read through the contents API; this check cannot sort the change (exit 2)",
             ),
         ] {
             f.0.insert("repos/u/r/contents/acf.toml?ref=h".into(), body.into());
