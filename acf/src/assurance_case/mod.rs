@@ -3,6 +3,7 @@
 pub mod debt;
 pub mod decision;
 pub mod import;
+pub mod legacy;
 #[allow(dead_code)]
 pub mod method;
 pub mod next;

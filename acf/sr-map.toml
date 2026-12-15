@@ -196,3 +196,6 @@ checks = ["acf/src/assurance_case/debt.rs#sr60_xep_cum_theo_churn", "acf/src/ins
 
 [SR-61]
 checks = ["acf/src/assurance_case/import.rs#sr61_dem_dong_theo_loai", "acf/src/assurance_case/import.rs#sr61_doc_thu_muc", "acf/src/assurance_case/import.rs#sr61_cho_trong_ho_so_moi", "acf/src/installation/tools.rs#import_report_qua_lenh"]
+
+[SR-62]
+checks = ["acf/src/assurance_case/legacy.rs#sr62_loi_tro_va_dong_them", "acf/src/assurance_case/legacy.rs#sr62_so_voi_nhanh_goc", "acf/src/config.rs#doc_du_khoa"]

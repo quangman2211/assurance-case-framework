@@ -223,9 +223,12 @@ locked_files = ["checks/mutants.toml"]
 require_trace = true
 mutants_explained = "checks/mutants.toml"
 cold_read_allow = "checks/cold-read-allow.txt"
+legacy_records = ["docs"]
 ```
 
 `require_trace = true` turns on SR-7: every file must trace back to an R or a Goal. Without the key, SR-7 does not run.
+
+`legacy_records` names the folders of records kept from before the project used this framework. With `acf check --base`, a line added there is red: new rows go into the assurance case, and an old row may only be deleted or turned into a pointer such as `moved to BP-3` (SR-62, C-149).
 
 In CI, as a GitHub Action (SR-31):
 
