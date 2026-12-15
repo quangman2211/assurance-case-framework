@@ -270,6 +270,7 @@ mod tests {
             legacy: vec![],
             logs: vec![],
             frozen: vec!["src".into()],
+            ..Default::default()
         };
         assert!(k.covers("src/notes.md"));
         assert!(!k.covers("src/main.rs"));

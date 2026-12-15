@@ -117,7 +117,7 @@ For a project that already had files before it used this framework (C-150). Each
 |---|---|---|
 | … | append-only | … |
 
-Kinds checked here so far: `append-only`, a log that only gains lines at its end; any other change to it is red with `acf check --base` (SR-63). `frozen`, an archive that never changes; any change under it, and taking the kind away, is red with `acf check --base` (SR-65). An `append-only` log may become `frozen`, not the other way round.
+Kinds checked here so far: `append-only`, a log that only gains lines at its end; any other change to it is red with `acf check --base` (SR-63). `frozen`, an archive that never changes; any change under it, and taking the kind away, is red with `acf check --base` (SR-65). An `append-only` log may become `frozen`, not the other way round. `generated`, content made by a tool: every file under it says so at its start (`@generated` or `do not edit`), or it is red; such files need not trace to an R, and with `acf check --base` a file that existed without the mark at the branch point is red (SR-66). `git-ignored`: a `.gitignore` file of the repo ignores the path and git tracks no file under it, or it is red (SR-66). Any other kind is red. `acf check` prints how many files each kind holds.
 
 ## Machine checks
 
