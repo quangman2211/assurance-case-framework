@@ -62,7 +62,9 @@ pub fn propose(
     }) {
         return ("generated", format!("`{f}` says it is generated"));
     }
-    let stems: Vec<&str> = files.iter().filter_map(|f| stem(f)).collect();
+    let mut stems: Vec<&str> = files.iter().filter_map(|f| stem(f)).collect();
+    // Tên thư mục cuối như một từ: link tới thư mục (`huong-dan/`) không có tên tệp.
+    stems.extend(stem(name.rsplit('/').next().unwrap_or(name)));
     // Tên tệp kèm đuôi (`index.md`) cũng tính, kể cả tên chung mà `stem` bỏ: link tương đối
     // như `guide/index.md` trỏ tới bằng tên ấy. Thà ra `frozen` còn hơn đề xuất xoá nhầm.
     let bases: Vec<&str> = files
@@ -74,10 +76,17 @@ pub fn propose(
             && t.as_deref().is_some_and(|t| {
                 mentions(t, name)
                     || stems.iter().any(|s| mentions(t, s))
-                    || bases.iter().any(|b| t.contains(b))
+                    || bases.iter().any(|b| mentions(t, b))
             })
     });
-    if !named && quiet >= QUIET_DAYS {
+    // README hay index là cửa vào của thư mục: thường không ai link tới, nhưng không phải dấu
+    // hiệu đã bỏ. Cụm có chúng cùng lắm ra `frozen`.
+    let entry = files.iter().any(|f| {
+        let base = f.rsplit('/').next().unwrap_or(f);
+        let s = base.split('.').next().unwrap_or(base).to_lowercase();
+        s == "readme" || s == "index"
+    });
+    if !named && !entry && quiet >= QUIET_DAYS {
         return (
             "abandoned",
             format!("no other file names it; unchanged for {quiet} days; propose deleting it"),
@@ -116,11 +125,13 @@ pub fn is_log(f: &str, h: Option<&History>) -> bool {
     LOG_EXT.contains(&ext) && h.is_some_and(|h| h.commits >= 2 && h.deleted == 0)
 }
 
-/// Trên `git log --reverse -p -U0 --format=@%h` của một tệp: mỗi commit chỉ thêm dòng ở cuối
+/// Trên `git log --first-parent --reverse -p -U0 --format=@%h` của một tệp (commit merge so với
+/// cha đầu, nên sổ ghi thêm ở hai nhánh song song rồi merge vẫn là ghi thêm ở cuối): mỗi commit chỉ thêm dòng ở cuối
 /// tệp (một khối, bắt đầu đúng ở số dòng cũ), không xoá hay sửa dòng nào.
 pub fn appended_only(patch: &str) -> bool {
     let mut len = 0;
     let mut seen = false;
+    let mut any = false;
     for l in patch.lines() {
         if let Some(h) = l.strip_prefix("@@ ") {
             let ((a, removed), (_, added)) = (range(h, '-'), range(h, '+'));
@@ -128,12 +139,13 @@ pub fn appended_only(patch: &str) -> bool {
                 return false;
             }
             seen = true;
+            any = true;
             len += added;
         } else if l.starts_with('@') {
             seen = false;
         }
     }
-    true
+    any
 }
 
 /// Lịch sử từ `git log --format=@%ct --numstat`: số commit, dòng xoá, ngày im theo tệp.
@@ -184,6 +196,7 @@ pub fn survey_at(root: &Path, dossier: &str) -> (String, u8) {
         crate::assurance_case::legacy::git(root)
             .args([
                 "log",
+                "--first-parent",
                 "--reverse",
                 "-p",
                 "-U0",
@@ -331,9 +344,26 @@ mod tests {
             propose("docs/guide", &["docs/guide/index.md"], &all3, &hist3, "ac").0,
             "frozen"
         );
+        // Link tới thư mục (không có tên tệp) cũng tính; tên tệp so theo ranh giới từ, nên
+        // `data.md` không làm `a.md` thành được nhắc.
+        let hist4: BTreeMap<String, History> = [
+            ("docs/huong-dan/index.md".to_string(), h(1, 0, 75)),
+            ("docs/x/a.md".to_string(), h(1, 0, 75)),
+            ("docs/README.md".to_string(), h(1, 0, 75)),
+        ]
+        .into();
+        let all4 = vec![(
+            "src/m.md".to_string(),
+            Some("[huong dan](huong-dan/) and data.md".to_string()),
+        )];
+        let p4 = |n: &str, f: &[&str]| propose(n, f, &all4, &hist4, "ac").0;
+        assert_eq!(p4("docs/huong-dan", &["docs/huong-dan/index.md"]), "frozen");
+        assert_eq!(p4("docs/x", &["docs/x/a.md"]), "abandoned");
+        // README hay index không ai link tới: cửa vào của thư mục, không đề xuất xoá.
+        assert_eq!(p4("docs", &["docs/README.md"]), "frozen");
         assert_eq!(
             propose("docs/guide", &["docs/guide/index.md"], &[], &hist3, "ac").0,
-            "abandoned"
+            "frozen"
         );
         // Hồ sơ ở gốc (chưa có `acf.toml`).
         let none = BTreeMap::new();
@@ -366,7 +396,10 @@ mod tests {
         let ok =
             "@a1\n@@ -0,0 +1,2 @@\n+a\n+b\n@b2\n@@ -2,0 +3 @@\n+c\n@c3\n@@ -3,0 +4,2 @@\n+d\n+e\n";
         assert!(appended_only(ok));
-        assert!(appended_only(""));
+        assert!(
+            !appended_only(""),
+            "git lỗi hay không có lịch sử: không phải sổ"
+        );
         // Chèn giữa: numstat không thấy dòng xoá nào, nhưng không phải sổ.
         let mid = "@a1\n@@ -0,0 +1,2 @@\n+a\n+b\n@b2\n@@ -1,0 +2 @@\n+x\n";
         assert!(!appended_only(mid));
@@ -401,6 +434,33 @@ mod tests {
             }
         );
         assert!(history("junk\n").is_empty());
+    }
+
+    #[test]
+    fn sr64_so_ghi_o_hai_nhanh() {
+        // Sổ ghi thêm ở hai nhánh song song rồi merge: vẫn là sổ chỉ ghi thêm.
+        use crate::testutil::{git, write};
+        let d = crate::testutil::repo(&[("so.md", "l1\n")]);
+        git(&d, &["checkout", "-q", "-b", "a"]);
+        write(&d, &[("so.md", "l1\nA\n")]);
+        git(&d, &["commit", "-qam", "A"]);
+        git(&d, &["checkout", "-q", "base"]);
+        git(&d, &["checkout", "-q", "-b", "b"]);
+        write(&d, &[("so.md", "l1\nB\n")]);
+        git(&d, &["commit", "-qam", "B"]);
+        git(&d, &["checkout", "-q", "base"]);
+        git(&d, &["merge", "-q", "a"]);
+        // Hai nhánh cùng thêm ở cuối thì git báo xung đột; gỡ bằng cách giữ cả hai dòng.
+        let _ = std::process::Command::new("git")
+            .args(["merge", "-q", "b"])
+            .current_dir(&d)
+            .output();
+        write(&d, &[("so.md", "l1\nA\nB\n")]);
+        git(&d, &["commit", "-qam", "merge b"]);
+        write(&d, &[("so.md", "l1\nA\nB\nC\n")]);
+        git(&d, &["commit", "-qam", "C"]);
+        let (out, _) = survey_at(&d, "ac");
+        assert!(out.contains("so.md\t1 files\tappend-only\t"), "{out}");
     }
 
     #[test]
