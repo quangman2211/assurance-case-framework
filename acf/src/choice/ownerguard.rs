@@ -319,7 +319,8 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
     }
     let spec = in_dossier(cfg, crate::choice::sr4::SPEC);
     let (sb, sa) = (old(crate::choice::sr4::SPEC), after(&spec));
-    if cfg.sr_change_needs_choice {
+    // Khoá bật ở nhánh gốc vẫn giữ: PR tắt khoá không tắt luật trong chính PR ấy.
+    if cfg.sr_change_needs_choice || toml_before.sr_change_needs_choice {
         out.extend(sr71(&spec, &sb, &sa, &cited, &choices));
     }
     if !cited.is_empty() {
@@ -606,6 +607,57 @@ mod tests {
         assert!(run_pr(&them, "thêm", true).is_empty());
         let doi_cho = format!("# S\n\n## A\n\n{H}| SR-2 | luật hai | PH-1 | R-1 | x |\n\n## B\n\n{H}| SR-1 | luật một | PH-1 | R-1 | x |\n");
         assert!(run_pr(&doi_cho, "dời", true).is_empty());
+    }
+
+    #[test]
+    fn sr71_khong_ne_duoc() {
+        const SPEC: &str = "docs/solution-space/specification.md";
+        const H: &str =
+            "| ID | Framework phải | Phenomena | Trace | Check |\n|---|---|---|---|---|\n";
+        let spec = format!("# S\n\n{H}| SR-1 | luật một | PH-1 | R-1 | x |\n");
+        let run_pr = |after: &str, msg: &str, toml_after: &str| {
+            let d = repo(&[
+                ("docs/choices.md", CH),
+                (SPEC, &spec),
+                ("acf.toml", "sr_change_needs_choice = true\n"),
+            ]);
+            g(&d, &["checkout", "-q", "-b", "pr"]);
+            write(&d, &[(SPEC, after), ("acf.toml", toml_after)]);
+            g(&d, &["commit", "-qam", msg]);
+            let c = crate::config::parse(toml_after).unwrap();
+            let c = Config {
+                dossier: "docs".into(),
+                ..c
+            };
+            run(&d, &c, "base")
+                .unwrap()
+                .into_iter()
+                .filter(|f| f.sr == "SR-71")
+                .map(|f| f.line)
+                .collect::<Vec<_>>()
+        };
+        let on = "sr_change_needs_choice = true\n";
+        let doi = spec.replace("luật một", "luật một, nới");
+        // Chép dòng cũ vào một bảng phụ (kể cả trong comment) không che dòng đã đổi.
+        let che = format!("{doi}\n<!--\n{H}| SR-1 | luật một | PH-1 | R-1 | x |\n-->\n");
+        assert_eq!(run_pr(&che, "đổi", on), vec![5]);
+        // Hai dòng trùng mã, một dòng đổi chữ: đỏ ở dòng đổi.
+        let trung = format!("{spec}| SR-1 | luật một, nới | PH-1 | R-1 | x |\n");
+        assert_eq!(run_pr(&trung, "đổi", on), vec![6]);
+        // Đổi hoa thường hay khoảng trắng giữa chữ cũng là đổi chữ.
+        assert_eq!(
+            run_pr(&spec.replace("luật một", "Luật  một"), "đổi", on),
+            vec![5]
+        );
+        // Đổi mã SR: mã cũ mất nên đỏ.
+        assert_eq!(
+            run_pr(&spec.replace("SR-1 ", "SR-9 "), "đổi mã", on),
+            vec![1]
+        );
+        // Choice trỏ tới dòng C không có: vẫn đỏ.
+        assert_eq!(run_pr(&doi, "đổi\n\nChoice: C-7", on), vec![5]);
+        // PR tắt khoá: luật vẫn chạy theo khoá ở nhánh gốc.
+        assert_eq!(run_pr(&doi, "đổi", ""), vec![5]);
     }
 
     #[test]

@@ -46,27 +46,36 @@ pub fn spec_without_choice(before: &str, after: &str) -> Vec<String> {
 /// luật), kèm dòng ở bản mới (1 nếu đã bỏ). Thêm SR hay đổi cột khác không tính; dời dòng
 /// mà giữ chữ cũng không, vì so theo mã.
 pub fn sr_text_changes(before: &str, after: &str) -> Vec<(String, usize)> {
+    // Mọi dòng mang mã SR, kể cả dòng trùng mã: một dòng chép lại chữ cũ không che được
+    // dòng đã đổi chữ.
     let rows = |text: &str| {
-        let mut m = BTreeMap::new();
+        let mut m: BTreeMap<String, Vec<(String, usize)>> = BTreeMap::new();
         for t in table::parse(Path::new(SPEC), text) {
             for r in &t.rows {
                 let id = r.cells.first().map(|c| c.trim()).unwrap_or("");
                 if id.starts_with("SR-") && codes(id) == [id] {
                     let body = r.cells.get(1).map(|c| c.trim().to_string());
-                    m.insert(id.to_string(), (body.unwrap_or_default(), r.line));
+                    m.entry(id.to_string())
+                        .or_default()
+                        .push((body.unwrap_or_default(), r.line));
                 }
             }
         }
         m
     };
     let (a, b) = (rows(before), rows(after));
-    a.into_iter()
-        .filter_map(|(id, (text, _))| match b.get(&id) {
-            None => Some((id, 1)),
-            Some((t, line)) if *t != text => Some((id, *line)),
-            _ => None,
-        })
-        .collect()
+    let mut out = Vec::new();
+    for (id, old) in a {
+        match b.get(&id) {
+            None => out.push((id, 1)),
+            Some(new) => out.extend(
+                new.iter()
+                    .filter(|(t, _)| !old.iter().any(|(o, _)| o == t))
+                    .map(|(_, line)| (id.clone(), *line)),
+            ),
+        }
+    }
+    out
 }
 
 /// Cả dòng của mã C trong `choices.md`, nếu có.

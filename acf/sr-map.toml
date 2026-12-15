@@ -225,4 +225,4 @@ checks = []
 checks = []
 
 [SR-71]
-checks = ["acf/src/choice/ownerguard.rs#sr71_doi_dong_sr_can_choice"]
+checks = ["acf/src/choice/ownerguard.rs#sr71_doi_dong_sr_can_choice", "acf/src/choice/ownerguard.rs#sr71_khong_ne_duoc"]
