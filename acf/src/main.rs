@@ -664,8 +664,8 @@ fn run_method_add(here: &Path, pack: &str) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Mã 0 khi ghi được ít nhất một tệp, 1 khi mọi tệp đã có, 2 khi không phải repo git hay không
-/// ghi được tệp nào.
+/// Mã 0 khi ghi được mọi tệp còn thiếu, 1 khi mọi tệp đã có, 2 khi không phải repo git hay có
+/// tệp không ghi được (khi ấy không in lệnh bảo vệ nhánh).
 fn run_install(here: &Path, account: &str, cfg: &config::Config) -> ExitCode {
     match install::install(here, account, cfg, env!("CARGO_PKG_VERSION")) {
         install::Outcome::Written { written, kept } => {
@@ -687,8 +687,11 @@ fn run_install(here: &Path, account: &str, cfg: &config::Config) -> ExitCode {
             );
             ExitCode::SUCCESS
         }
-        install::Outcome::Failed(names) => {
-            eprintln!("acf guard install: cannot write: {}", names.join(", "));
+        install::Outcome::Failed { written, failed } => {
+            written.iter().for_each(|p| println!("created {p}"));
+            failed
+                .iter()
+                .for_each(|p| eprintln!("acf guard install: cannot write {p}"));
             ExitCode::from(2)
         }
         install::Outcome::Exists(names) => {

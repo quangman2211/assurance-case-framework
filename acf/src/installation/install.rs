@@ -64,7 +64,15 @@ pub fn default_branch(root: &Path) -> Option<String> {
             .arg("-C")
             .arg(root)
             .env("GIT_TERMINAL_PROMPT", "0")
-            .args(["-c", "core.sshCommand=ssh -o BatchMode=yes"])
+            // `origin` không trả lời thì thôi sau khoảng 10 giây, không treo.
+            .args([
+                "-c",
+                "core.sshCommand=ssh -o BatchMode=yes -o ConnectTimeout=10",
+                "-c",
+                "http.lowSpeedLimit=1",
+                "-c",
+                "http.lowSpeedTime=10",
+            ])
             .args(args)
             .output()
             .ok()
@@ -138,8 +146,12 @@ pub enum Outcome {
         kept: Vec<&'static str>,
     },
     Exists(Vec<&'static str>),
-    /// Không ghi được tệp nào (như `.github` là một tệp).
-    Failed(Vec<&'static str>),
+    /// Có tệp không ghi được (như `.github` là một tệp): tệp đã ghi, tệp hỏng. Thiếu workflow mà
+    /// bật bảo vệ nhánh với check `acf` thì mọi PR kẹt, nên không in lời dặn.
+    Failed {
+        written: Vec<&'static str>,
+        failed: Vec<&'static str>,
+    },
     NotGit,
 }
 
@@ -179,8 +191,8 @@ pub fn install(root: &Path, account: &str, cfg: &Config, version: &str) -> Outco
             failed.push(p);
         }
     }
-    if written.is_empty() {
-        return Outcome::Failed(failed);
+    if !failed.is_empty() {
+        return Outcome::Failed { written, failed };
     }
     Outcome::Written { written, kept }
 }
@@ -344,7 +356,19 @@ mod tests {
         let e = crate::testutil::dir(&[(".git/HEAD", "x"), (".github", "tep\n")]);
         assert_eq!(
             install(&e, "an", &cfg, "0.1.0"),
-            Outcome::Failed(vec![".github/CODEOWNERS", WORKFLOW])
+            Outcome::Failed {
+                written: vec![],
+                failed: vec![".github/CODEOWNERS", WORKFLOW]
+            }
+        );
+        // Ghi được CODEOWNERS mà workflow hỏng (`.github/workflows` là một tệp): vẫn là lỗi.
+        let e = crate::testutil::dir(&[(".git/HEAD", "x"), (".github/workflows", "tep\n")]);
+        assert_eq!(
+            install(&e, "an", &cfg, "0.1.0"),
+            Outcome::Failed {
+                written: vec![".github/CODEOWNERS"],
+                failed: vec![WORKFLOW]
+            }
         );
         // Repo đã có workflow từ trước (đã dùng ACF): vẫn nhận CODEOWNERS khoá.
         let e = crate::testutil::dir(&[(".git/HEAD", "x"), (WORKFLOW, "name: cu\n")]);

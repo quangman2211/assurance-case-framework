@@ -136,7 +136,20 @@ fn guard_install() {
     std::fs::write(k.join(".github"), "tep\n").unwrap();
     let (code, _, err) = acf(&["guard", "install", "an"], &k);
     assert_eq!(code, 2, "{err}");
-    assert!(err.contains("cannot write"), "{err}");
+    assert!(err.contains("cannot write .github/CODEOWNERS"), "{err}");
+    // Một tệp ghi được, tệp kia hỏng: mã 2, báo tệp hỏng, không in lệnh bảo vệ nhánh.
+    let m = tmp("g5");
+    git_ok(&m, &["init", "-q", "-b", "main"]);
+    std::fs::create_dir_all(m.join(".github")).unwrap();
+    std::fs::write(m.join(".github/workflows"), "tep\n").unwrap();
+    let (code, out, err) = acf(&["guard", "install", "an"], &m);
+    assert_eq!(code, 2, "{out}{err}");
+    assert!(out.contains("created .github/CODEOWNERS"), "{out}");
+    assert!(
+        err.contains("cannot write .github/workflows/acf.yml"),
+        "{err}"
+    );
+    assert!(!out.contains("protection"), "{out}");
 }
 
 #[test]
