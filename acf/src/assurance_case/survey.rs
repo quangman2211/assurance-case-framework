@@ -12,8 +12,7 @@ const CODE: &[&str] = &[
     "cpp", "hpp", "cs", "rb", "php", "sh", "sql",
 ];
 
-/// Đuôi tệp có thể là sổ.
-const LOG: &[&str] = &["md", "txt", "log", "csv", "jsonl"];
+use crate::assurance_case::legacy::{range, LOG_EXT};
 
 /// Số ngày không đổi để coi là đóng băng hay đã bỏ.
 pub const QUIET_DAYS: u64 = 30;
@@ -40,7 +39,7 @@ pub fn propose(
 ) -> (&'static str, String) {
     let h = |f: &str| hist.get(f).cloned().unwrap_or_default();
     let quiet = files.iter().map(|f| h(f).quiet_days).min().unwrap_or(0);
-    if name == dossier || name.starts_with(&format!("{dossier}/")) {
+    if in_dossier(name, dossier) {
         return ("assurance-case", "the dossier folder in acf.toml".into());
     }
     let ext = |f: &str| f.rsplit_once('.').map_or("", |(_, e)| e).to_string();
@@ -64,10 +63,19 @@ pub fn propose(
         return ("generated", format!("`{f}` says it is generated"));
     }
     let stems: Vec<&str> = files.iter().filter_map(|f| stem(f)).collect();
+    // Tên tệp kèm đuôi (`index.md`) cũng tính, kể cả tên chung mà `stem` bỏ: link tương đối
+    // như `guide/index.md` trỏ tới bằng tên ấy. Thà ra `frozen` còn hơn đề xuất xoá nhầm.
+    let bases: Vec<&str> = files
+        .iter()
+        .map(|f| f.rsplit('/').next().unwrap_or(f))
+        .collect();
     let named = all.iter().any(|(p, t)| {
         cluster(p) != name
-            && t.as_deref()
-                .is_some_and(|t| mentions(t, name) || stems.iter().any(|s| mentions(t, s)))
+            && t.as_deref().is_some_and(|t| {
+                mentions(t, name)
+                    || stems.iter().any(|s| mentions(t, s))
+                    || bases.iter().any(|b| t.contains(b))
+            })
     });
     if !named && quiet >= QUIET_DAYS {
         return (
@@ -90,10 +98,42 @@ pub fn propose(
     )
 }
 
-/// Tệp là sổ chỉ ghi thêm: không phải code, đổi ít nhất hai lần, chưa từng mất dòng nào.
+/// Cụm nằm trong hồ sơ mới. Hồ sơ ở gốc (`.`, khi chưa có `acf.toml`) thì chỉ các thư mục
+/// `problem-space`, `solution-space` là hồ sơ; tệp ở gốc vẫn là của dự án.
+pub fn in_dossier(name: &str, dossier: &str) -> bool {
+    let under = |d: &str| name == d || name.starts_with(&format!("{d}/"));
+    if dossier.is_empty() || dossier == "." {
+        under("problem-space") || under("solution-space")
+    } else {
+        under(dossier)
+    }
+}
+
+/// Tệp có thể là sổ chỉ ghi thêm: tệp văn bản, đổi ít nhất hai lần, chưa từng mất dòng nào.
+/// Chèn giữa thì numstat không thấy; `appended_only` xét tiếp trên từng commit.
 pub fn is_log(f: &str, h: Option<&History>) -> bool {
     let ext = f.rsplit_once('.').map_or("", |(_, e)| e);
-    LOG.contains(&ext) && h.is_some_and(|h| h.commits >= 2 && h.deleted == 0)
+    LOG_EXT.contains(&ext) && h.is_some_and(|h| h.commits >= 2 && h.deleted == 0)
+}
+
+/// Trên `git log --reverse -p -U0 --format=@%h` của một tệp: mỗi commit chỉ thêm dòng ở cuối
+/// tệp (một khối, bắt đầu đúng ở số dòng cũ), không xoá hay sửa dòng nào.
+pub fn appended_only(patch: &str) -> bool {
+    let mut len = 0;
+    let mut seen = false;
+    for l in patch.lines() {
+        if let Some(h) = l.strip_prefix("@@ ") {
+            let ((a, removed), (_, added)) = (range(h, '-'), range(h, '+'));
+            if removed > 0 || seen || a != len {
+                return false;
+            }
+            seen = true;
+            len += added;
+        } else if l.starts_with('@') {
+            seen = false;
+        }
+    }
+    true
 }
 
 /// Lịch sử từ `git log --format=@%ct --numstat`: số commit, dòng xoá, ngày im theo tệp.
@@ -122,7 +162,8 @@ pub fn history(log: &str) -> BTreeMap<String, History> {
 }
 
 /// `acf survey`: mỗi cụm một dòng `<cụm><tab><n> files<tab><loại><tab><dấu hiệu>`, thư mục ở
-/// gốc mà git bỏ qua thì loại `git-ignored`; dòng cuối là tổng theo loại. Mã 0.
+/// gốc mà git bỏ qua (và không rỗng) thì loại `git-ignored`; dòng cuối là tổng theo loại. Mã 0;
+/// không phải repo git thì mã 2.
 pub fn survey_at(root: &Path, dossier: &str) -> (String, u8) {
     let Some(paths) = crate::trace::project_paths(root) else {
         return ("acf survey: not a git repository\n".into(), 2);
@@ -137,7 +178,24 @@ pub fn survey_at(root: &Path, dossier: &str) -> (String, u8) {
         .iter()
         .map(|p| (p.clone(), std::fs::read_to_string(root.join(p)).ok()))
         .collect();
-    let dossier = dossier.trim_end_matches('/');
+    let dossier = crate::assurance_case::legacy::norm(dossier);
+    let dossier = dossier.as_str();
+    let patch = |f: &str| {
+        crate::assurance_case::legacy::git(root)
+            .args([
+                "log",
+                "--reverse",
+                "-p",
+                "-U0",
+                "--format=@%h",
+                "--no-renames",
+                "--",
+                f,
+            ])
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+            .unwrap_or_default()
+    };
     let mut groups: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     for p in &paths {
         groups.entry(cluster(p)).or_default().push(p);
@@ -145,10 +203,10 @@ pub fn survey_at(root: &Path, dossier: &str) -> (String, u8) {
     let mut lines = Vec::new();
     let mut count: BTreeMap<&str, usize> = BTreeMap::new();
     for (name, files) in &groups {
-        let in_dossier = name == dossier || name.starts_with(&format!("{dossier}/"));
+        let ours = in_dossier(name, dossier);
         let (logs, rest): (Vec<&str>, Vec<&str>) = files
             .iter()
-            .partition(|f| !in_dossier && is_log(f, hist.get(**f)));
+            .partition(|f| !ours && is_log(f, hist.get(**f)) && appended_only(&patch(f)));
         for f in logs {
             *count.entry("append-only").or_default() += 1;
             lines.push(format!(
@@ -166,7 +224,7 @@ pub fn survey_at(root: &Path, dossier: &str) -> (String, u8) {
     if let Ok(rd) = std::fs::read_dir(root) {
         let mut ignored: Vec<String> = rd
             .flatten()
-            .filter(|e| e.path().is_dir())
+            .filter(|e| std::fs::read_dir(e.path()).is_ok_and(|mut d| d.next().is_some()))
             .map(|e| e.file_name().to_string_lossy().to_string())
             .filter(|n| !n.starts_with('.') && !kept.contains(n))
             .collect();
@@ -178,7 +236,7 @@ pub fn survey_at(root: &Path, dossier: &str) -> (String, u8) {
     }
     let total: Vec<String> = count.iter().map(|(k, n)| format!("{n} {k}")).collect();
     lines.push(format!(
-        "{} clusters: {}; write the machine-checked kinds in the File kinds table, ask the owner the rest (C-150)",
+        "{} lines: {}; write the machine-checked kinds in the File kinds table, ask the owner the rest (C-150)",
         lines.len(),
         total.join(", ")
     ));
@@ -258,8 +316,68 @@ mod tests {
         );
         // Một tệp vừa đổi thì cả cụm chưa im.
         assert_eq!(p("mix", &["sach/x/book.md", "notes/n.md"]), "ask the owner");
-        // Sổ cần mọi tệp đổi ít nhất hai lần.
-        assert_eq!(p("one", &["notes/n.md"]), "ask the owner");
+    }
+
+    #[test]
+    fn sr64_ten_chung_va_ho_so_o_goc() {
+        // Tên chung (`index.md`) mà tệp khác trỏ tới bằng link tương đối: không đề xuất xoá.
+        let all3 = vec![(
+            "docs/README.md".to_string(),
+            Some("see [guide](guide/index.md)".to_string()),
+        )];
+        let hist3: BTreeMap<String, History> =
+            [("docs/guide/index.md".to_string(), h(1, 0, 75))].into();
+        assert_eq!(
+            propose("docs/guide", &["docs/guide/index.md"], &all3, &hist3, "ac").0,
+            "frozen"
+        );
+        assert_eq!(
+            propose("docs/guide", &["docs/guide/index.md"], &[], &hist3, "ac").0,
+            "abandoned"
+        );
+        // Hồ sơ ở gốc (chưa có `acf.toml`).
+        let none = BTreeMap::new();
+        let q = |n: &str, f: &[&str]| propose(n, f, &[], &none, ".").0;
+        assert_eq!(q(".", &["notes/n.md"]), "project");
+        assert_eq!(q("problem-space", &["notes/n.md"]), "assurance-case");
+    }
+
+    #[test]
+    fn sr64_ho_so_o_dau() {
+        for (n, d, want) in [
+            ("ac", "ac", true),
+            ("ac/x", "ac", true),
+            ("acx", "ac", false),
+            (".", ".", false),
+            (".", "", false),
+            ("problem-space", ".", true),
+            ("solution-space/x", "", true),
+            ("problem-spacex", ".", false),
+            ("docs", ".", false),
+            ("problem-space", "ac", false),
+        ] {
+            assert_eq!(in_dossier(n, d), want, "{n} {d}");
+        }
+    }
+
+    #[test]
+    fn sr64_chi_them_cuoi() {
+        // Tạo tệp, rồi thêm cuối hai lần.
+        let ok =
+            "@a1\n@@ -0,0 +1,2 @@\n+a\n+b\n@b2\n@@ -2,0 +3 @@\n+c\n@c3\n@@ -3,0 +4,2 @@\n+d\n+e\n";
+        assert!(appended_only(ok));
+        assert!(appended_only(""));
+        // Chèn giữa: numstat không thấy dòng xoá nào, nhưng không phải sổ.
+        let mid = "@a1\n@@ -0,0 +1,2 @@\n+a\n+b\n@b2\n@@ -1,0 +2 @@\n+x\n";
+        assert!(!appended_only(mid));
+        // Sửa dòng.
+        assert!(!appended_only("@a1\n@@ -0,0 +1,2 @@\n@b2\n@@ -2 +2 @@\n"));
+        // Hai khối trong một commit: có khối không ở cuối.
+        let two = "@a1\n@@ -0,0 +1,3 @@\n@b2\n@@ -1,0 +2 @@\n@@ -3,0 +5 @@\n";
+        assert!(!appended_only(two));
+        // Commit sau được một khối mới.
+        let next = "@a1\n@@ -0,0 +1 @@\n@b2\n@@ -1,0 +2 @@\n@c3\n@@ -2,0 +3 @@\n";
+        assert!(appended_only(next));
     }
 
     #[test]
@@ -302,7 +420,17 @@ mod tests {
             &[("docs/log.md", "a\nb\n"), ("assurance-case/p.md", "a\nb\n")],
         );
         crate::testutil::git(&d, &["commit", "-qam", "2"]);
+        // Sổ tên có dấu; tệp bị chèn giữa thì không phải sổ.
+        crate::testutil::write(&d, &[("docs/nhật-ký.md", "a\n"), ("docs/mid.md", "a\nb\n")]);
+        crate::testutil::git(&d, &["add", "-A"]);
+        crate::testutil::git(&d, &["commit", "-q", "-m", "3"]);
+        crate::testutil::write(
+            &d,
+            &[("docs/nhật-ký.md", "a\nb\n"), ("docs/mid.md", "a\nx\nb\n")],
+        );
+        crate::testutil::git(&d, &["commit", "-qam", "4"]);
         crate::testutil::write(&d, &[("node_modules/x.js", "x\n")]);
+        std::fs::create_dir_all(d.join("empty")).unwrap();
         let (out, code) = survey_at(&d, "assurance-case");
         assert_eq!(code, 0);
         assert!(
@@ -312,14 +440,20 @@ mod tests {
         assert!(out.contains("node_modules\t-\tgit-ignored\t"), "{out}");
         assert!(out.ends_with("(C-150)\n"), "{out}");
         assert!(out.contains("2 project"), "{out}");
-        assert!(out.contains(": 1 append-only, "), "{out}");
+        assert!(out.contains(": 2 append-only, "), "{out}");
+        assert!(
+            out.contains("docs/nhật-ký.md\t1 files\tappend-only\t"),
+            "{out}"
+        );
+        assert!(out.contains("\ndocs\t1 files\t"), "{out}");
+        assert!(!out.contains("empty"), "{out}");
+        assert!(out.contains(" lines: "), "{out}");
         assert!(out.contains(", 1 git-ignored, "), "{out}");
         assert!(out.contains("docs/log.md\t1 files\tappend-only\t"), "{out}");
         assert!(
             out.contains("assurance-case\t1 files\tassurance-case\t"),
             "{out}"
         );
-        assert!(!out.contains("\ndocs\t"), "{out}");
         let plain = crate::testutil::dir(&[("a.md", "x")]);
         assert_eq!(survey_at(&plain, "x").1, 2);
     }

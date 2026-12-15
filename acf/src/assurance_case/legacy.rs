@@ -117,7 +117,7 @@ pub fn under(file: &str, paths: &[String]) -> bool {
 }
 
 /// Khoảng của một đầu hunk `@@ -a,b +c,d @@` theo dấu `sign`: (bắt đầu, số dòng; thiếu là 1).
-fn range(hunk: &str, sign: char) -> (usize, usize) {
+pub fn range(hunk: &str, sign: char) -> (usize, usize) {
     hunk.split_whitespace()
         .find_map(|p| p.strip_prefix(sign))
         .map(|p| {

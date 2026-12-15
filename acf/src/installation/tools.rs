@@ -245,7 +245,14 @@ mod tests {
         let d = repo();
         let (out, code) = call(&d, &cfg(), &["survey"]).unwrap();
         assert_eq!(code, 0);
-        assert!(out.contains("(C-150)"), "{out}");
+        // Không có `acf.toml` (hồ sơ ở gốc): tệp ở gốc là của dự án, không phải hồ sơ.
+        assert!(
+            out.contains("\nsolution-space\t1 files\tassurance-case\t"),
+            "{out}"
+        );
+        assert!(out.starts_with(".\t"), "{out}");
+        assert!(!out.starts_with(".\t5 files\tassurance-case"), "{out}");
+        assert!(out.lines().next().unwrap().contains("\tproject\t"), "{out}");
     }
 
     #[test]
