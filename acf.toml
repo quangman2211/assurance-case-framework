@@ -9,6 +9,8 @@ owner_files = ["assurance-case/choices.md", "assurance-case/problem-space/requir
 # cấu hình và bản build của các check, và hook cảnh báo của agent (C-146).
 locked_files = ["acf/mutants.toml", "acf/Cargo.toml", ".claude/settings.json"]
 require_trace = true
+# SR-71 (C-154): xoá hay đổi chữ một dòng SR cần lời chốt của chủ dự án nhắc SR ấy.
+sr_change_needs_choice = true
 mutants_explained = "acf/mutants.toml"
 cold_read_allow = "acf/cold-read-allow.txt"
 # SR-47 (C-117, C-121, C-140): cấp một dưới acf/src là thư mục module theo subdomain, tên lấy
