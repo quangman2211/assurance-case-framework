@@ -82,3 +82,4 @@ Lời chủ dự án và các bên liên quan, ghi nguyên văn (C-100 tới C-1
 | ST-76 | 15/12/2026 | owner | approval | C | C-153 |
 | ST-77 | 15/12/2026 | owner | proposal | Tra trước chốt | C-153 |
 | ST-78 | 15/12/2026 | owner | approval | B | C-154 |
+| ST-79 | 16/12/2026 | owner | approval | Theo đề xuất | C-155 |
