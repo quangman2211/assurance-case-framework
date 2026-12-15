@@ -693,6 +693,12 @@ mod tests {
             "| A | x |\n|---|---|\n<!-- c -->| SR-1 | một |\n"
         )
         .is_empty());
+        // Chỉ dòng mang mã SR mới tính: bỏ dòng K-1 không phải bỏ luật.
+        assert!(crate::choice::sr4::sr_text_changes(
+            "| A | x |\n|---|---|\n| K-1 | một |\n| SR-1 x | hai |\n",
+            "| A | x |\n|---|---|\n"
+        )
+        .is_empty());
         // Đổi thứ tự hai dòng: giữ chữ, không đổi.
         assert!(ch("| A | x |\n|---|---|\n| SR-1 | hai |\n| SR-1 | một |\n").is_empty());
     }
