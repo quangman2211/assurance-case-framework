@@ -170,6 +170,8 @@ fn unchosen_slices(
 /// cũ) và bây giờ, không chỉ bốn tệp tên cố định.
 fn dossier_files(root: &Path, cfg: &Config, toml_before: &Config, mb: &str) -> BTreeSet<String> {
     let mut rels: BTreeSet<String> = [
+        "choices.md",
+        "architecture-characteristics.md",
         "problem-space/domain-knowledge.md",
         "problem-space.md",
         "solution-space/specification.md",
@@ -609,6 +611,25 @@ mod tests {
                 .any(|m| m.starts_with("slice SL-1 (R-1) moved back from open to planned")),
             "{f:?}"
         );
+        // Bảng Slices ở `choices.md` hay `architecture-characteristics.md` (Proof 1 cũng đọc hai
+        // tệp này): lùi lát vẫn cần lời chốt nhắc lát và R.
+        for f in ["docs/architecture-characteristics.md", "docs/choices.md"] {
+            let extra = if f == "docs/choices.md" {
+                ch.clone()
+            } else {
+                String::new()
+            };
+            let d = repo(&[("docs/choices.md", &ch), (f, &format!("{extra}\n{open}"))]);
+            g(&d, &["checkout", "-q", "-b", "pr"]);
+            write(&d, &[(f, &format!("{extra}\n{back}"))]);
+            g(&d, &["commit", "-qam", "lùi\n\nChoice: C-1"]);
+            let r = red(&run(&d, &cfg(), "base").unwrap());
+            assert!(
+                r.iter()
+                    .any(|m| m.starts_with("slice SL-1 (R-1) moved back")),
+                "{f}: {r:?}"
+            );
+        }
         // Thêm lát hay đổi thứ tự lát: lời chốt không cần nhắc mã lát.
         let added = format!("{open}{}", row("SL-9", "R-1", "9", "planned"));
         assert!(red(&run_pr(spec, &open, &added, "thêm\n\nChoice: C-1")).is_empty());
