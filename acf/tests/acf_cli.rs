@@ -521,19 +521,17 @@ fn co_mutants_va_cold_read() {
     assert_eq!(acf(&["check", "--base"], &d).0, 2);
 }
 
+fn git_ok(d: &PathBuf, a: &[&str]) {
+    let o = Command::new("git").args(a).current_dir(d).output().unwrap();
+    assert!(o.status.success(), "{a:?}");
+}
+
 #[test]
 fn tep_co_loai_chi_chiu_luat_cua_loai() {
     // C-149, C-150: sổ chỉ ghi thêm và hồ sơ cũ không bị SR-7 bắt truy về R, không bị SR-59
     // coi là chưa áp; chúng chỉ chịu SR-63 và SR-62.
     let d = tmp("kinds");
-    let g = |a: &[&str]| {
-        let o = Command::new("git")
-            .args(a)
-            .current_dir(&d)
-            .output()
-            .unwrap();
-        assert!(o.status.success(), "{a:?}");
-    };
+    let g = |a: &[&str]| git_ok(&d, a);
     g(&["init", "-q", "-b", "base"]);
     g(&["config", "user.name", "t"]);
     g(&["config", "user.email", "t@t"]);
@@ -617,6 +615,16 @@ fn tep_co_loai_chi_chiu_luat_cua_loai() {
     check(1, "SR-63 docs/nhật-ký.md:1", "sửa sổ tên có dấu");
     w("docs/old/r.md", "| R-1 | x |\n| R-2 | y |\n| R-3 | z |\n");
     check(1, "SR-62", "thêm cuối hồ sơ cũ");
+    // Tệp văn bản mới dưới thư mục khai là sổ: phải khai riêng (SR-63), không lọt SR-7.
+    w("docs/so/plan.md", "p\n");
+    g(&["add", "docs/so/plan.md"]);
+    check(
+        1,
+        "new file in a folder declared append-only",
+        "tệp mới dưới thư mục sổ",
+    );
+    g(&["rm", "-q", "--cached", "docs/so/plan.md"]);
+    std::fs::remove_file(d.join("docs/so/plan.md")).unwrap();
     // Khai thư mục sổ không miễn được tệp code mới trong đó: vẫn phải truy về R.
     w("docs/so/new.rs", "fn a() {}\n");
     g(&["add", "docs/so/new.rs"]);
