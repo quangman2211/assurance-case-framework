@@ -481,6 +481,7 @@ mod tests {
             &Kinded {
                 legacy: vec!["x.md".into()],
                 logs: vec![],
+                frozen: vec![],
             },
         )
         .unwrap()

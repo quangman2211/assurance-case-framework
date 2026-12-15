@@ -631,3 +631,38 @@ fn tep_co_loai_chi_chiu_luat_cua_loai() {
     check(1, "SR-7 docs/so/new.rs", "tệp code dưới thư mục sổ");
     g(&["rm", "-q", "--cached", "docs/so/new.rs"]);
 }
+
+#[test]
+fn sr65_luu_tru_dong_bang() {
+    // C-150: tệp khai `frozen` không đổi được, nhờ `acf check --base`, không nhờ CODEOWNERS.
+    let d = tmp("frozen");
+    let g = |a: &[&str]| git_ok(&d, a);
+    g(&["init", "-q", "-b", "base"]);
+    g(&["config", "user.name", "t"]);
+    g(&["config", "user.email", "t@t"]);
+    assert_eq!(acf(&["init"], &d).0, 0);
+    let design = d.join("assurance-case/solution-space/design.md");
+    let text = std::fs::read_to_string(&design).unwrap();
+    std::fs::write(
+        &design,
+        text.replace(
+            "|---|---|---|\n\nKinds",
+            "|---|---|---|\n| `docs/so/log.md` | frozen | x |\n\nKinds",
+        ),
+    )
+    .unwrap();
+    std::fs::create_dir_all(d.join("docs/so")).unwrap();
+    std::fs::write(d.join("docs/so/log.md"), "a\n").unwrap();
+    g(&["add", "-A"]);
+    g(&["commit", "-q", "-m", "base"]);
+    g(&["checkout", "-q", "-b", "pr"]);
+    let (code, out, err) = acf(&["check", "--base", "base"], &d);
+    assert_eq!(code, 0, "{out}{err}");
+    std::fs::write(d.join("docs/so/log.md"), "a\nb\n").unwrap();
+    let (code, out, _) = acf(&["check", "--base", "base"], &d);
+    assert_eq!(code, 1, "{out}");
+    assert!(
+        out.contains("SR-65 docs/so/log.md:1  file changed in a frozen archive"),
+        "{out}"
+    );
+}

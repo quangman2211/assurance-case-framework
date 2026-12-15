@@ -117,7 +117,7 @@ For a project that already had files before it used this framework (C-150). Each
 |---|---|---|
 | … | append-only | … |
 
-Kinds checked here so far: `append-only`, a log that only gains lines at its end; any other change to it is red with `acf check --base` (SR-63).
+Kinds checked here so far: `append-only`, a log that only gains lines at its end; any other change to it is red with `acf check --base` (SR-63). `frozen`, an archive that never changes; any change under it, and taking the kind away, is red with `acf check --base` (SR-65). An `append-only` log may become `frozen`, not the other way round.
 
 ## Machine checks
 

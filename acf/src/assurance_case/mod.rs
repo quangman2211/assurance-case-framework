@@ -2,6 +2,8 @@
 
 pub mod debt;
 pub mod decision;
+#[allow(dead_code)]
+pub mod frozen;
 pub mod import;
 pub mod legacy;
 #[allow(dead_code)]
@@ -10,6 +12,5 @@ pub mod next;
 pub mod partitioning;
 #[allow(dead_code)]
 pub mod proof1;
-#[allow(dead_code)]
 pub mod subdomain;
 pub mod survey;
