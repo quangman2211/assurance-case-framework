@@ -57,27 +57,46 @@ pub fn protection_command(branch: &str) -> String {
 /// Hạn chờ một lệnh git của `default_branch`, kể cả khi hỏi `origin` (mọi giao thức).
 const ASK_LIMIT: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// Chạy `git -C root args`, chờ tối đa `limit`: quá hạn thì dừng tiến trình và trả `None`
-/// (`origin` không trả lời, kể cả qua https khi TCP chưa mở được); lỗi cũng `None`.
+/// Chạy `git -C root args`, chờ tối đa `limit`: quá hạn thì dừng cả cây tiến trình (git và các
+/// tiến trình con như `git-remote-https`, `ssh`) và trả `None`; lỗi cũng `None`. Trên Unix git
+/// chạy trong nhóm tiến trình riêng để dừng cả nhóm; trên Windows dùng `taskkill /T`. Hạn chờ của
+/// ssh và http vẫn đặt, làm lớp chặn thêm. Stdout đọc ở luồng riêng, nên output lớn không kẹt.
 fn git_within(root: &Path, args: &[&str], limit: std::time::Duration) -> Option<String> {
     use std::io::Read;
     use std::process::{Command, Stdio};
-    let mut child = Command::new("git")
-        .arg("-C")
+    let mut cmd = Command::new("git");
+    cmd.arg("-C")
         .arg(root)
         .env("GIT_TERMINAL_PROMPT", "0")
-        .args(["-c", "core.sshCommand=ssh -o BatchMode=yes"])
+        .args([
+            "-c",
+            "core.sshCommand=ssh -o BatchMode=yes -o ConnectTimeout=10",
+            "-c",
+            "http.lowSpeedLimit=1",
+            "-c",
+            "http.lowSpeedTime=10",
+        ])
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
+        .stderr(Stdio::null());
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+    }
+    let mut child = cmd.spawn().ok()?;
+    let mut so = child.stdout.take()?;
+    let reader = std::thread::spawn(move || {
+        let mut out = String::new();
+        so.read_to_string(&mut out).ok().map(|_| out)
+    });
     let start = std::time::Instant::now();
     let status = loop {
         match child.try_wait().ok()? {
             Some(s) => break s,
             None if start.elapsed() >= limit => {
+                kill_tree(child.id());
                 let _ = child.kill();
                 let _ = child.wait();
                 return None;
@@ -85,9 +104,20 @@ fn git_within(root: &Path, args: &[&str], limit: std::time::Duration) -> Option<
             None => std::thread::sleep(std::time::Duration::from_millis(20)),
         }
     };
-    let mut out = String::new();
-    child.stdout.take()?.read_to_string(&mut out).ok()?;
+    let out = reader.join().ok()??;
     status.success().then(|| out.trim().to_string())
+}
+
+/// Dừng tiến trình `pid` cùng mọi tiến trình con của nó.
+fn kill_tree(pid: u32) {
+    #[cfg(unix)]
+    let _ = std::process::Command::new("kill")
+        .args(["-KILL", "--", &format!("-{pid}")])
+        .status();
+    #[cfg(windows)]
+    let _ = std::process::Command::new("taskkill")
+        .args(["/T", "/F", "/PID", &pid.to_string()])
+        .status();
 }
 
 /// Nhánh chính, để bảo vệ: nhánh `origin/HEAD` trỏ tới; không có (repo tạo ở máy rồi push) thì
@@ -336,8 +366,14 @@ mod tests {
         );
         assert_eq!(default_branch(&d).as_deref(), Some("dev"));
         // `origin` không trả lời: dừng sau hạn chờ, không treo (mọi giao thức).
+        // Tiến trình con của git (ở đây `sleep`) cũng phải dừng, không bị bỏ lại chạy tiếp.
         g(&d, &["config", "protocol.ext.allow", "always"]);
-        g(&d, &["remote", "add", "cham", "ext::sleep 30"]);
+        let pid_file = std::path::PathBuf::from(format!("{}-pid", d.display()));
+        let url = format!(
+            "ext::sh -c echo% $$% >{}% ;% exec% sleep% 30",
+            pid_file.display()
+        );
+        g(&d, &["remote", "add", "cham", &url]);
         let t = std::time::Instant::now();
         assert_eq!(
             git_within(
@@ -352,6 +388,21 @@ mod tests {
             "{:?}",
             t.elapsed()
         );
+        #[cfg(unix)]
+        {
+            let pid = std::fs::read_to_string(&pid_file)
+                .unwrap()
+                .trim()
+                .to_string();
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            let alive = std::process::Command::new("kill")
+                .args(["-0", &pid])
+                .status()
+                .unwrap()
+                .success();
+            assert!(!alive, "sleep {pid} still runs");
+        }
+        let _ = std::fs::remove_file(&pid_file);
         assert_eq!(
             git_within(&d, &["rev-parse", "--abbrev-ref", "HEAD"], ASK_LIMIT).as_deref(),
             Some("lam-viec")
