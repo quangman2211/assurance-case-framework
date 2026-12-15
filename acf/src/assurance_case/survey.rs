@@ -79,8 +79,15 @@ pub fn propose(
         .filter(|(p, _)| cluster(p) != name)
         .filter_map(|(_, t)| t.as_deref().map(percent_decode))
         .collect();
+    // Cụm một cấp: tên cụm chính là tên thư mục cuối, nên chỉ tính khi đủ dài và không phải tên
+    // chung (như `stem`), để chữ "so", "old" trong câu văn không xếp cụm vào `project`.
+    let whole = if name.contains('/') {
+        Some(name)
+    } else {
+        stem(name)
+    };
     let named = texts.iter().any(|t| {
-        mentions(t, name)
+        whole.is_some_and(|w| mentions(t, w))
             || stems.iter().any(|s| mentions(t, s))
             || bases.iter().any(|b| mentions(t, b))
     });
@@ -465,6 +472,30 @@ mod tests {
         assert_eq!(
             propose("docs/old", &["docs/old/y.md"], &all7, &hist7, "ac").0,
             "ask the owner"
+        );
+        // Cụm một cấp ở gốc: cùng như vậy.
+        let hist8: BTreeMap<String, History> = [
+            ("so/x.md".to_string(), h(3, 0, 1)),
+            ("old/y.md".to_string(), h(3, 0, 1)),
+        ]
+        .into();
+        assert_eq!(
+            propose("so", &["so/x.md"], &all7, &hist8, "ac").0,
+            "ask the owner"
+        );
+        assert_eq!(
+            propose("old", &["old/y.md"], &all7, &hist8, "ac").0,
+            "ask the owner"
+        );
+        // Tên một cấp đủ dài vẫn tính là được nhắc.
+        let all9 = vec![(
+            "README.md".to_string(),
+            Some("see the ledger folder".to_string()),
+        )];
+        let hist9: BTreeMap<String, History> = [("ledger/x.md".to_string(), h(3, 0, 1))].into();
+        assert_eq!(
+            propose("ledger", &["ledger/x.md"], &all9, &hist9, "ac").0,
+            "project"
         );
         // README hay index không ai link tới: cửa vào của thư mục, không đề xuất xoá.
         assert_eq!(p4("docs", &["docs/README.md"]), "frozen");
