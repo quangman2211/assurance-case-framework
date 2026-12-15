@@ -1,0 +1,32 @@
+# SR-69 (C-153): xếp thay đổi gốc tin cậy của PR và đọc lượt duyệt của chủ dự án qua API.
+# Sự kiện `pull_request_target`: workflow này và bản `acf` lấy từ nhánh mặc định, không
+# checkout hay chạy code của PR; chữ do PR đặt (tiêu đề, tên nhánh) không vào lệnh `run:`.
+# Sau khi chủ dự án duyệt, chạy lại job này (sự kiện không chạy lại khi có lượt duyệt, KL-59).
+# Lần chạy được `acf guard audit` (SR-70) tìm theo đường dẫn tệp này.
+name: acf-approval
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  approval:
+    runs-on: ubuntu-latest
+    steps:
+      # Không có `ref`: checkout nhánh mặc định, không phải code của PR.
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: acf guard approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: cargo run --locked --quiet --manifest-path acf/Cargo.toml --bin acf -- guard approval "$REPO" "$PR" "$HEAD"
