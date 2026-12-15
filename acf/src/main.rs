@@ -37,7 +37,7 @@ use vertical_slice::slices;
 const PROBLEM: &str = include_str!(concat!(env!("OUT_DIR"), "/problem-space.md"));
 const SOLUTION: &str = include_str!(concat!(env!("OUT_DIR"), "/solution-space.md"));
 const USAGE: &str =
-    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] [--mutants <file>] [--cold-read <log.jsonl>] | acf guard install <owner account> | acf guard approval <owner>/<repo> <pull request> | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote> | acf rights show <SR-n|path> | acf trace show <R-n> | acf project search <words> | acf project read <code> | acf project verify <file#code> <quote> | acf docs prompt | acf docs report <file> | acf mutants files | acf status | acf gate | acf slice show <SL-n> | acf new <kind> | acf debt record | acf debt plan | acf import report <dir> | acf survey";
+    "usage: acf --version | acf init [--method <pack>] | acf check [--base <branch>] [--mutants <file>] [--cold-read <log.jsonl>] | acf guard install <owner account> | acf guard approval <owner>/<repo> <pull request> [<head sha>] | acf method [add <pack>] | acf ref search <word>... | acf ref read <id> <section> <paragraph> | acf ref verify <id> <section> <paragraph> <quote> | acf rights show <SR-n|path> | acf trace show <R-n> | acf project search <words> | acf project read <code> | acf project verify <file#code> <quote> | acf docs prompt | acf docs report <file> | acf mutants files | acf status | acf gate | acf slice show <SL-n> | acf new <kind> | acf debt record | acf debt plan | acf import report <dir> | acf survey";
 
 /// Dòng phiên bản.
 fn version_line() -> String {
@@ -376,8 +376,12 @@ fn main() -> ExitCode {
                 Ok(cfg) => run_install(here, &args[2], &cfg),
             }
         }
-        Some("guard") if args.get(1).map(String::as_str) == Some("approval") && args.len() == 4 => {
-            match choice::approval::run(&choice::approval::Gh, &args[2], &args[3]) {
+        Some("guard")
+            if args.get(1).map(String::as_str) == Some("approval")
+                && (args.len() == 4 || args.len() == 5) =>
+        {
+            let expect = args.get(4).map(String::as_str);
+            match choice::approval::run(&choice::approval::Gh, &args[2], &args[3], expect) {
                 Ok((text, green)) => {
                     print!("{text}");
                     if green {

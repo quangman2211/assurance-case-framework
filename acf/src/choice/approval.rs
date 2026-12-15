@@ -10,6 +10,12 @@ use crate::config::Config;
 use crate::json::{self, Value};
 use std::process::Command;
 
+// Cách đọc CODEOWNERS dùng chung với `guard` (tệp khoá), để hai bên hiểu mẫu như nhau.
+use crate::choice::who::codeowners;
+
+/// Gốc tin cậy chung với `guard` (SR-2): sửa bộ check giữ R-2 cũng cần chủ dự án.
+const TRUST_ROOTS: &[&str] = &["acf.toml", ".github/", "acf/guard/"];
+
 /// Repo ACF: Action gọi trong `uses:` và nơi kiểm tag, nhánh chính.
 pub const ACF_REPO: &str = "quangman2211/assurance-case-framework";
 
@@ -53,10 +59,12 @@ impl Api for Gh {
     }
 }
 
-/// Tệp thuộc gốc tin cậy (SR-2): `acf.toml`, `.github/`, tệp CODEOWNERS, `locked_files`.
+/// Tệp thuộc gốc tin cậy (SR-2): `acf.toml`, `.github/`, `acf/guard/`, tệp CODEOWNERS,
+/// `locked_files`.
 pub fn in_trust_root(cfg: &Config, path: &str) -> bool {
-    path == "acf.toml"
-        || path.starts_with(".github/")
+    TRUST_ROOTS
+        .iter()
+        .any(|r| path == *r || (r.ends_with('/') && path.starts_with(r)))
         || path == "CODEOWNERS"
         || path == "docs/CODEOWNERS"
         || cfg.locked_files.iter().any(|l| {
@@ -175,8 +183,9 @@ fn pin_changes(before: &str, after: &str) -> Option<Vec<(Pin, Pin)>> {
     let mut out = Vec::new();
     for (x, y) in b.iter().zip(&a) {
         if x != y {
-            let indent = |l: &str| l.len() - l.trim_start().len();
-            if indent(x) != indent(y) {
+            // Phần trước `uses:` (thụt lề, `- `) giữ nguyên: chỉ đổi chỗ ghim.
+            let head = |l: &str| l.split("uses:").next().map(String::from);
+            if head(x) != head(y) {
                 return None;
             }
             out.push((pin(x)?, pin(y)?));
@@ -255,7 +264,7 @@ pub fn approved(reviews: &Value, owner: &str, head: &str) -> bool {
             .and_then(|u| u.get("login"))
             .and_then(Value::as_str);
         let state = field(r, "state").unwrap_or_default();
-        if login == Some(owner)
+        if login.is_some_and(|l| l.eq_ignore_ascii_case(owner))
             && field(r, "commit_id").as_deref() == Some(head)
             && state != "COMMENTED"
         {
@@ -265,21 +274,28 @@ pub fn approved(reviews: &Value, owner: &str, head: &str) -> bool {
     last.as_deref() == Some("APPROVED")
 }
 
-/// Tài khoản giữ `acf.toml` trong CODEOWNERS (dòng khớp cuối thắng).
-pub fn owner_of(codeowners: &str) -> Option<String> {
-    codeowners
-        .lines()
-        .map(|l| l.split('#').next().unwrap_or("").trim())
-        .rfind(|l| {
-            matches!(
-                l.split_whitespace().next(),
-                Some("/acf.toml" | "acf.toml" | "*" | "/*")
-            )
-        })
-        .and_then(|l| l.split_whitespace().nth(1))
-        .and_then(|o| o.strip_prefix('@'))
-        .filter(|o| !o.contains('/'))
-        .map(String::from)
+/// Tài khoản giữ `acf.toml` trong CODEOWNERS theo luật "dòng khớp cuối thắng" của GitHub
+/// (đọc mẫu như `guard`). Lỗi khi một mẫu đứng sau mà máy không hiểu chắc (có thể khớp
+/// `acf.toml`), khi không dòng nào khớp, hay khi dòng khớp không có đúng một tài khoản.
+pub fn owner_of(codeowners: &str) -> Result<String, String> {
+    for r in codeowners::parse(codeowners).iter().rev() {
+        if !codeowners::supported(&r.pattern) {
+            return Err(format!(
+                "CODEOWNERS line {}: pattern `{}` not understood",
+                r.line, r.pattern
+            ));
+        }
+        if codeowners::matches(&r.pattern, "acf.toml") {
+            return match r.owners.as_slice() {
+                [o] if o.starts_with('@') && !o.contains('/') => Ok(o[1..].to_string()),
+                _ => Err(format!(
+                    "CODEOWNERS line {}: acf.toml needs exactly one owner account",
+                    r.line
+                )),
+            };
+        }
+    }
+    Err("no owner for acf.toml in CODEOWNERS".into())
 }
 
 /// Giải mã base64 của API nội dung tệp.
@@ -322,14 +338,29 @@ fn list(api: &dyn Api, path: &str) -> Result<Vec<Value>, String> {
 
 /// Nội dung một tệp ở một ref; `None` khi tệp không có (HTTP 404).
 fn content(api: &dyn Api, repo: &str, path: &str, r: &str) -> Result<Option<String>, String> {
-    match api.get(&format!("repos/{repo}/contents/{path}?ref={r}")) {
+    match api.get(&format!("repos/{repo}/contents/{}?ref={r}", url_path(path))) {
         Ok(v) => {
+            if v.get("encoding").and_then(Value::as_str) != Some("base64") {
+                return Err(format!("{path}: content not given as base64"));
+            }
             let b = v.get("content").and_then(Value::as_str).unwrap_or("");
             base64(b).map(Some).ok_or(format!("{path}: not text"))
         }
         Err(e) if e.contains("HTTP 404") => Ok(None),
         Err(e) => Err(e),
     }
+}
+
+/// Mã hoá đường dẫn cho URL, giữ `/`.
+fn url_path(path: &str) -> String {
+    path.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
 }
 
 /// Xếp một tệp của PR, hỏi API khi là đổi ghim Action ACF.
@@ -356,8 +387,17 @@ fn verdict(api: &dyn Api, repo: &str, f: &Value, refs: (&str, &str)) -> Result<V
     Ok(Verdict::Neutral("only the ACF Action pin upgraded".into()))
 }
 
-/// Chạy cho PR `pr` của `repo`: (lời in, xanh).
-pub fn run(api: &dyn Api, repo: &str, pr: &str) -> Result<(String, bool), String> {
+/// Những gì đọc ở PR và nhánh mặc định trước khi xếp tệp.
+struct Pr {
+    head: String,
+    merge_base: String,
+    cfg: Config,
+    owner: Result<String, String>,
+    changed_files: usize,
+}
+
+/// Đọc PR; `expect` là head SHA mà workflow thấy, khác thì lỗi (PR đã đổi giữa chừng).
+fn load(api: &dyn Api, repo: &str, pr: &str, expect: Option<&str>) -> Result<Pr, String> {
     let p = api.get(&format!("repos/{repo}/pulls/{pr}"))?;
     let sha = |k: &str| {
         let v = p.get(k).and_then(|x| x.get("sha")).and_then(Value::as_str);
@@ -365,60 +405,94 @@ pub fn run(api: &dyn Api, repo: &str, pr: &str) -> Result<(String, bool), String
             .ok_or(format!("pull request has no {k} sha"))
     };
     let (head, base) = (sha("head")?, sha("base")?);
+    if expect.is_some_and(|e| e != head) {
+        return Err(format!("head is {head}, not {}", expect.unwrap_or("")));
+    }
+    let changed_files = match p.get("changed_files") {
+        Some(Value::Num(n)) => *n as usize,
+        _ => return Err("pull request has no changed_files".into()),
+    };
     let cmp = api.get(&format!("repos/{repo}/compare/{base}...{head}"))?;
     let mb = cmp.get("merge_base_commit").and_then(|c| c.get("sha"));
-    let mb = mb
+    let merge_base = mb
         .and_then(Value::as_str)
         .ok_or("no merge base")?
         .to_string();
-    let main = api.get(&format!("repos/{repo}"))?;
-    let main = main
+    let r = api.get(&format!("repos/{repo}"))?;
+    let main = r
         .get("default_branch")
         .and_then(Value::as_str)
         .ok_or("no default branch")?;
-    let cfg = match content(api, repo, "acf.toml", main)? {
-        Some(t) => crate::config::parse(&t).map_err(|(l, m)| format!("acf.toml:{l}: {m}"))?,
-        None => Config::default(),
-    };
-    let mut owner = None;
+    let main = main.to_string();
+    let toml = content(api, repo, "acf.toml", &main)?.ok_or(format!("no acf.toml on {main}"))?;
+    let cfg = crate::config::parse(&toml).map_err(|(l, m)| format!("acf.toml:{l}: {m}"))?;
+    let mut owner = Err(format!("no CODEOWNERS on {main}"));
     for c in [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"] {
-        if let Some(t) = content(api, repo, c, main)? {
+        if let Some(t) = content(api, repo, c, &main)? {
             owner = owner_of(&t);
             break;
         }
     }
+    Ok(Pr {
+        head,
+        merge_base,
+        cfg,
+        owner,
+        changed_files,
+    })
+}
+
+/// Chạy cho PR `pr` của `repo`: (lời in, xanh).
+pub fn run(
+    api: &dyn Api,
+    repo: &str,
+    pr: &str,
+    expect: Option<&str>,
+) -> Result<(String, bool), String> {
+    let p = load(api, repo, pr, expect)?;
+    let files = list(api, &format!("repos/{repo}/pulls/{pr}/files"))?;
+    // API trả tối đa 3000 tệp: đọc thiếu thì không biết tệp gốc tin cậy nào bị bỏ sót.
+    if files.len() != p.changed_files {
+        return Err(format!(
+            "pull request changes {} files, the API listed {}",
+            p.changed_files,
+            files.len()
+        ));
+    }
     let mut text = String::new();
     let mut needs = 0;
-    for f in list(api, &format!("repos/{repo}/pulls/{pr}/files"))? {
+    for f in files {
         let name = |k: &str| f.get(k).and_then(Value::as_str).unwrap_or("").to_string();
         let (path, prev) = (name("filename"), name("previous_filename"));
         // Đổi tên ra khỏi gốc tin cậy cũng là chạm gốc tin cậy.
-        if !in_trust_root(&cfg, &path) && (prev.is_empty() || !in_trust_root(&cfg, &prev)) {
+        if !in_trust_root(&p.cfg, &path) && (prev.is_empty() || !in_trust_root(&p.cfg, &prev)) {
             continue;
         }
-        match verdict(api, repo, &f, (&mb, &head))? {
+        match verdict(api, repo, &f, (&p.merge_base, &p.head))? {
             Verdict::Neutral(why) => text += &format!("neutral      {path}: {why}\n"),
-            v => {
+            Verdict::Owner(why) => {
                 needs += 1;
-                let why = match v {
-                    Verdict::Owner(w) => w,
-                    _ => String::new(),
-                };
                 text += &format!("needs owner  {path}: {why}\n");
             }
+            Verdict::Pins(_) => unreachable!("verdict resolves pins"),
         }
     }
     let ok = needs == 0 || {
         let reviews = Value::Arr(list(api, &format!("repos/{repo}/pulls/{pr}/reviews"))?);
-        owner
+        p.owner
             .as_deref()
-            .is_some_and(|o| approved(&reviews, o, &head))
+            .is_ok_and(|o| approved(&reviews, o, &p.head))
     };
-    text += &match (needs, ok, &owner) {
+    let head = &p.head;
+    text += &match (needs, ok, &p.owner) {
         (0, _, _) => "approval: green — no change to the trust root needs the owner\n".into(),
-        (n, true, Some(o)) => format!("approval: green — {n} file(s) need the owner; @{o} approved {head}\n"),
-        (n, _, Some(o)) => format!("approval: red — {n} file(s) need the owner; no approval by @{o} on {head}\n"),
-        (n, _, None) => format!("approval: red — {n} file(s) need the owner; no owner account for acf.toml in CODEOWNERS on {main}\n"),
+        (n, true, Ok(o)) => {
+            format!("approval: green — {n} file(s) need the owner; @{o} approved {head}\n")
+        }
+        (n, _, Ok(o)) => {
+            format!("approval: red — {n} file(s) need the owner; no approval by @{o} on {head}\n")
+        }
+        (n, _, Err(e)) => format!("approval: red — {n} file(s) need the owner; {e}\n"),
     };
     Ok((text, ok))
 }
@@ -726,11 +800,18 @@ mod tests {
     fn sr69_chu_du_an_va_base64() {
         assert_eq!(
             owner_of("* @a\n/acf.toml  @o # x\n/.github/ @z\n"),
-            Some("o".into())
+            Ok("o".into())
         );
-        assert_eq!(owner_of("/acf.toml @o\n* @bot\n"), Some("bot".into()));
-        assert_eq!(owner_of("/acf.toml @org/team\n"), None);
-        assert_eq!(owner_of("# /acf.toml @o\n"), None);
+        assert_eq!(owner_of("/acf.toml @o\n* @bot\n"), Ok("bot".into()));
+        // `*.toml` đứng sau `*` thắng: theo luật khớp cuối của GitHub.
+        assert_eq!(owner_of("* @bot\n*.toml @o\n"), Ok("o".into()));
+        assert_eq!(owner_of("/acf.toml @o\n/docs/ @bot\n"), Ok("o".into()));
+        assert!(owner_of("/acf.toml @org/team\n").is_err());
+        assert!(owner_of("/acf.toml @o @bot\n").is_err());
+        assert!(owner_of("# /acf.toml @o\n").is_err());
+        // Mẫu không hiểu chắc đứng sau: không đoán.
+        let e = owner_of("/acf.toml @o\n**/x @bot\n").unwrap_err();
+        assert!(e.contains("line 2") && e.contains("not understood"), "{e}");
         assert_eq!(base64("aGVs\nbG8K"), Some("hello\n".into()));
         assert_eq!(base64(&b64("ab")), Some("ab".into()));
         assert_eq!(base64("a!"), None);
@@ -739,6 +820,7 @@ mod tests {
             ..Config::default()
         };
         for path in [
+            "acf/guard/main.rs",
             "acf.toml",
             ".github/w.yml",
             "CODEOWNERS",
@@ -760,9 +842,13 @@ mod tests {
         let mut put = |k: &str, v: String| {
             m.insert(k.to_string(), v);
         };
+        let n = match json::parse(files) {
+            Ok(Value::Arr(a)) => a.len(),
+            _ => 0,
+        };
         put(
             "repos/u/r/pulls/5",
-            r#"{"head":{"sha":"h"},"base":{"sha":"b"}}"#.into(),
+            format!(r#"{{"head":{{"sha":"h"}},"base":{{"sha":"b"}},"changed_files":{n}}}"#),
         );
         put(
             "repos/u/r/compare/b...h",
@@ -772,17 +858,23 @@ mod tests {
         for r in ["main", "m"] {
             put(
                 &format!("repos/u/r/contents/acf.toml?ref={r}"),
-                format!(r#"{{"content":"{}"}}"#, b64(t)),
+                format!(r#"{{"encoding":"base64","content":"{}"}}"#, b64(t)),
             );
         }
         put(
             "repos/u/r/contents/acf.toml?ref=h",
-            format!(r#"{{"content":"{}"}}"#, b64("locked_files = []\n")),
+            format!(
+                r#"{{"encoding":"base64","content":"{}"}}"#,
+                b64("locked_files = []\n")
+            ),
         );
         if codeowners {
             put(
                 "repos/u/r/contents/.github/CODEOWNERS?ref=main",
-                format!(r#"{{"content":"{}"}}"#, b64("/acf.toml @o\n")),
+                format!(
+                    r#"{{"encoding":"base64","content":"{}"}}"#,
+                    b64("/acf.toml @o\n")
+                ),
             );
         }
         put("repos/u/r/pulls/5/files?per_page=100&page=1", files.into());
@@ -797,7 +889,7 @@ mod tests {
     fn sr69_chay_tren_pr() {
         let toml = r#"[{"filename":"acf.toml","status":"modified"}]"#;
         let approve = r#"[{"user":{"login":"o"},"state":"APPROVED","commit_id":"h"}]"#;
-        let (text, green) = run(&user_repo(toml, "[]", true), "u/r", "5").unwrap();
+        let (text, green) = run(&user_repo(toml, "[]", true), "u/r", "5", None).unwrap();
         assert!(!green);
         assert!(
             text.contains("needs owner  acf.toml: acf.toml changed beyond adding to locked_files"),
@@ -807,22 +899,22 @@ mod tests {
             text.contains("approval: red — 1 file(s) need the owner; no approval by @o on h"),
             "{text}"
         );
-        let (text, green) = run(&user_repo(toml, approve, true), "u/r", "5").unwrap();
+        let (text, green) = run(&user_repo(toml, approve, true), "u/r", "5", None).unwrap();
         assert!(green, "{text}");
         assert!(text.contains("@o approved h"));
         // Không có CODEOWNERS: không biết ai là chủ dự án, nên đỏ.
-        let (text, green) = run(&user_repo(toml, approve, false), "u/r", "5").unwrap();
-        assert!(!green && text.contains("no owner account"), "{text}");
+        let (text, green) = run(&user_repo(toml, approve, false), "u/r", "5", None).unwrap();
+        assert!(!green && text.contains("no CODEOWNERS on main"), "{text}");
         // Tệp ngoài gốc tin cậy: xanh, không cần duyệt.
         let src = r#"[{"filename":"src/a.rs","status":"modified"}]"#;
-        let (text, green) = run(&user_repo(src, "[]", true), "u/r", "5").unwrap();
+        let (text, green) = run(&user_repo(src, "[]", true), "u/r", "5", None).unwrap();
         assert!(
             green && text.starts_with("approval: green — no change"),
             "{text}"
         );
         // Đổi tên ra khỏi `.github/`, hay tệp không đọc được: cần chủ dự án.
         let mv = r#"[{"filename":"w.yml","previous_filename":".github/w.yml","status":"renamed"},{"filename":".github/x.yml","status":"modified"}]"#;
-        let (text, green) = run(&user_repo(mv, "[]", true), "u/r", "5").unwrap();
+        let (text, green) = run(&user_repo(mv, "[]", true), "u/r", "5", None).unwrap();
         assert!(
             !green && text.contains("needs owner  w.yml: file renamed"),
             "{text}"
@@ -832,7 +924,7 @@ mod tests {
             "{text}"
         );
         // API lỗi: không đoán, báo lỗi.
-        assert!(run(&user_repo(src, "[]", true), "u/r", "6").is_err());
+        assert!(run(&user_repo(src, "[]", true), "u/r", "6", None).is_err());
     }
 
     #[test]
@@ -845,13 +937,19 @@ mod tests {
             let line = |sha: &str, tag: &str| format!("- uses: {ACF_REPO}@{sha} # {tag}\n");
             f.0.insert(
                 format!("{path}m"),
-                format!(r#"{{"content":"{}"}}"#, b64(&line(old, "v0.7.0"))),
+                format!(
+                    r#"{{"encoding":"base64","content":"{}"}}"#,
+                    b64(&line(old, "v0.7.0"))
+                ),
             );
             f.0.insert(
                 format!("{path}h"),
-                format!(r#"{{"content":"{}"}}"#, b64(&line(S8, "v0.8.0"))),
+                format!(
+                    r#"{{"encoding":"base64","content":"{}"}}"#,
+                    b64(&line(S8, "v0.8.0"))
+                ),
             );
-            run(&f, "u/r", "5").unwrap()
+            run(&f, "u/r", "5", None).unwrap()
         };
         let (text, green) = pin_pr(S7);
         assert!(
@@ -873,10 +971,99 @@ mod tests {
             .collect();
         let mut f = user_repo(&format!("[{}]", page1.join(",")), "[]", true);
         f.0.insert(
+            "repos/u/r/pulls/5".into(),
+            r#"{"head":{"sha":"h"},"base":{"sha":"b"},"changed_files":101}"#.into(),
+        );
+        f.0.insert(
             "repos/u/r/pulls/5/files?per_page=100&page=2".into(),
             r#"[{"filename":"acf.toml","status":"modified"}]"#.into(),
         );
-        let (text, green) = run(&f, "u/r", "5").unwrap();
+        let (text, green) = run(&f, "u/r", "5", None).unwrap();
         assert!(!green && text.contains("needs owner  acf.toml"), "{text}");
+    }
+
+    #[test]
+    fn sr69_khong_doan() {
+        let toml = r#"[{"filename":"acf.toml","status":"modified"}]"#;
+        // Số tệp API liệt kê khác `changed_files` (giới hạn 3000 tệp): lỗi, không xanh.
+        let mut f = user_repo(toml, "[]", true);
+        f.0.insert(
+            "repos/u/r/pulls/5".into(),
+            r#"{"head":{"sha":"h"},"base":{"sha":"b"},"changed_files":3001}"#.into(),
+        );
+        assert!(run(&f, "u/r", "5", None)
+            .unwrap_err()
+            .contains("changes 3001 files"));
+        f.0.insert(
+            "repos/u/r/pulls/5".into(),
+            r#"{"head":{"sha":"h"},"base":{"sha":"b"},"changed_files":0}"#.into(),
+        );
+        assert!(run(&f, "u/r", "5", None).is_err());
+        // Head khác head mà workflow thấy: lỗi.
+        assert!(run(&user_repo(toml, "[]", true), "u/r", "5", Some("x")).is_err());
+        assert!(run(&user_repo(toml, "[]", true), "u/r", "5", Some("h")).is_ok());
+        // Không đọc được `acf.toml` của nhánh mặc định: lỗi, không dùng mặc định.
+        let mut f = user_repo(toml, "[]", true);
+        f.0.remove("repos/u/r/contents/acf.toml?ref=main");
+        assert!(run(&f, "u/r", "5", None)
+            .unwrap_err()
+            .contains("no acf.toml on main"));
+        // Sửa bộ check giữ R-2 (`acf/guard/`) cần chủ dự án.
+        let g = r#"[{"filename":"acf/guard/main.rs","status":"modified"}]"#;
+        let mut f = user_repo(g, "[]", true);
+        for r in ["m", "h"] {
+            f.0.insert(
+                format!("repos/u/r/contents/acf/guard/main.rs?ref={r}"),
+                format!(r#"{{"encoding":"base64","content":"{}"}}"#, b64(r)),
+            );
+        }
+        let (text, green) = run(&f, "u/r", "5", None).unwrap();
+        assert!(
+            !green && text.contains("needs owner  acf/guard/main.rs"),
+            "{text}"
+        );
+        // Nội dung không phải base64: lỗi.
+        let mut f = user_repo(toml, "[]", true);
+        f.0.insert(
+            "repos/u/r/contents/acf.toml?ref=h".into(),
+            r#"{"encoding":"none","content":""}"#.into(),
+        );
+        assert!(run(&f, "u/r", "5", None)
+            .unwrap_err()
+            .contains("not given as base64"));
+        assert_eq!(url_path("a b/c#d.toml"), "a%20b/c%23d.toml");
+    }
+
+    #[test]
+    fn sr69_luot_duyet_tren_pr() {
+        let toml = r#"[{"filename":"acf.toml","status":"modified"}]"#;
+        let r = |state: &str| {
+            format!(r#"{{"user":{{"login":"O"}},"state":"{state}","commit_id":"h"}}"#)
+        };
+        // Duyệt rồi bị gỡ (DISMISSED): không còn duyệt. Login so không phân biệt hoa thường.
+        let dismissed = format!("[{},{}]", r("APPROVED"), r("DISMISSED"));
+        assert!(
+            !run(&user_repo(toml, &dismissed, true), "u/r", "5", None)
+                .unwrap()
+                .1
+        );
+        assert!(
+            run(
+                &user_repo(toml, &format!("[{}]", r("APPROVED")), true),
+                "u/r",
+                "5",
+                None
+            )
+            .unwrap()
+            .1
+        );
+        // Lượt duyệt ở trang 2 của danh sách review.
+        let page1: Vec<String> = (0..100).map(|_| r("COMMENTED")).collect();
+        let mut f = user_repo(toml, &format!("[{}]", page1.join(",")), true);
+        f.0.insert(
+            "repos/u/r/pulls/5/reviews?per_page=100&page=2".into(),
+            format!("[{}]", r("APPROVED")),
+        );
+        assert!(run(&f, "u/r", "5", None).unwrap().1);
     }
 }
