@@ -387,13 +387,34 @@ pub(crate) fn content(
     match api.get(&format!("repos/{repo}/contents/{}?ref={r}", url_path(path))) {
         Ok(v) => {
             if v.get("encoding").and_then(Value::as_str) != Some("base64") {
-                return Err(format!("{path}: content not given as base64"));
+                return Err(format!("{path}: {}, so its content cannot be read; a change to it needs the owner's review", unreadable(&v)));
             }
             let b = v.get("content").and_then(Value::as_str).unwrap_or("");
             base64(b).map(Some).ok_or(format!("{path}: not text"))
         }
         Err(e) if e.contains("HTTP 404") => Ok(None),
         Err(e) => Err(e),
+    }
+}
+
+/// Repo chưa có `acf.toml` ở nhánh mặc định: SR-69 không biết tệp khoá nào, nên mọi PR
+/// đều dừng (mã 2). Lời báo chỉ cách tạo.
+pub(crate) fn no_toml(main: &str) -> String {
+    format!("no acf.toml on {main}: SR-69 reads its locked_files; add acf.toml to {main} (`acf init` writes one) and run this check again")
+}
+
+/// Vì sao API nội dung không trả chữ của một đường dẫn: thư mục (mảng), symlink hay
+/// submodule (`type`), hay tệp quá 1 MB (`encoding` là `none`).
+fn unreadable(v: &Value) -> String {
+    if matches!(v, Value::Arr(_)) {
+        return "is a directory".into();
+    }
+    match v.get("type").and_then(Value::as_str) {
+        Some(t @ ("symlink" | "submodule")) => format!("is a {t}"),
+        _ => match v.get("size") {
+            Some(Value::Num(n)) => format!("is too large for the contents API ({n} bytes)"),
+            _ => "content not given as base64".into(),
+        },
     }
 }
 
@@ -470,7 +491,7 @@ fn load(api: &dyn Api, repo: &str, pr: &str, expect: Option<&str>) -> Result<Pr,
         .and_then(Value::as_str)
         .ok_or("no default branch")?;
     let main = main.to_string();
-    let toml = content(api, repo, "acf.toml", &main)?.ok_or(format!("no acf.toml on {main}"))?;
+    let toml = content(api, repo, "acf.toml", &main)?.ok_or(no_toml(&main))?;
     let cfg = crate::config::parse(&toml).map_err(|(l, m)| format!("acf.toml:{l}: {m}"))?;
     let mut owner = Err(format!("no CODEOWNERS on {main}"));
     for c in [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"] {
@@ -1063,7 +1084,7 @@ mod tests {
         f.0.remove("repos/u/r/contents/acf.toml?ref=main");
         assert!(run(&f, "u/r", "5", None)
             .unwrap_err()
-            .contains("no acf.toml on main"));
+            .contains("no acf.toml on main: SR-69 reads its locked_files; add acf.toml to main (`acf init` writes one)"));
         // Sửa bộ check giữ R-2 (`acf/guard/`) cần chủ dự án.
         let g = r#"[{"filename":"acf/guard/main.rs","status":"modified"}]"#;
         let mut f = user_repo(g, "[]", true);
@@ -1087,6 +1108,20 @@ mod tests {
         assert!(run(&f, "u/r", "5", None)
             .unwrap_err()
             .contains("not given as base64"));
+        // Thư mục, symlink, submodule hay tệp lớn: lời báo nói lý do.
+        for (body, why) in [
+            ("[]", "acf.toml: is a directory, so"),
+            (r#"{"type":"symlink","target":"x"}"#, "is a symlink, so"),
+            (r#"{"type":"submodule"}"#, "is a submodule, so"),
+            (
+                r#"{"type":"file","encoding":"none","size":2000000}"#,
+                "is too large for the contents API (2000000 bytes), so its content cannot be read; a change to it needs the owner's review",
+            ),
+        ] {
+            f.0.insert("repos/u/r/contents/acf.toml?ref=h".into(), body.into());
+            let e = run(&f, "u/r", "5", None).unwrap_err();
+            assert!(e.contains(why), "{e}");
+        }
         assert_eq!(url_path("a b/c#d.toml"), "a%20b/c%23d.toml");
         // Lỗi API khác 404 khi đọc nội dung: lỗi, không coi là tệp không có.
         let mut f = user_repo(toml, "[]", true);
