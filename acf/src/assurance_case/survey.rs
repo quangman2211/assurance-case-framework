@@ -505,9 +505,21 @@ mod tests {
             git(&d, &["merge", "-q", "a"]);
             // Hai nhánh cùng thêm ở cuối thì git báo xung đột; gỡ bằng tay.
             let _ = std::process::Command::new("git")
-                .args(["merge", "-q", "b"])
+                .args([
+                    "-c",
+                    "user.name=t",
+                    "-c",
+                    "user.email=t@t",
+                    "merge",
+                    "-q",
+                    "b",
+                ])
                 .current_dir(&d)
                 .output();
+            assert!(
+                d.join(".git/MERGE_HEAD").is_file(),
+                "merge phải dừng ở xung đột"
+            );
             write(&d, &[("so.md", merged)]);
             git(&d, &["commit", "-qam", "merge b"]);
             write(&d, &[("so.md", &format!("{merged}C\n"))]);
