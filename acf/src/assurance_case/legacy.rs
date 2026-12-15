@@ -35,8 +35,34 @@ pub fn norm(p: &str) -> String {
 
 /// Tên tệp trong dòng `+++ ` của `git diff` (chạy với `core.quotePath=false`).
 fn diff_path(l: &str) -> String {
-    let f = l.trim_matches('"');
-    f.strip_prefix("b/").unwrap_or(f).to_string()
+    strip_side(l, "b/")
+}
+
+/// Tên ở dòng `--- `/`+++ `: bỏ TAB git thêm sau tên có dấu cách, ngoặc kép, và tiền tố.
+fn strip_side(l: &str, side: &str) -> String {
+    let f = l.trim_end_matches('\t').trim_matches('"');
+    f.strip_prefix(side).unwrap_or(f).to_string()
+}
+
+/// Các dòng của khối bắt đầu sau đầu khối ở `lines[i]`: (dòng `-`, dòng `+`, có dấu
+/// "No newline at end of file" ngay sau một dòng `-`).
+fn hunk_body<'a>(lines: &[&'a str], i: usize) -> (Vec<&'a str>, Vec<&'a str>, bool) {
+    let (mut minus, mut plus, mut eol) = (Vec::new(), Vec::new(), false);
+    let mut last_minus = false;
+    for l in lines.iter().skip(i + 1) {
+        if let Some(t) = l.strip_prefix('-') {
+            minus.push(t);
+            last_minus = true;
+        } else if let Some(t) = l.strip_prefix('+') {
+            plus.push(t);
+            last_minus = false;
+        } else if l.starts_with('\\') {
+            eol |= last_minus;
+        } else {
+            break;
+        }
+    }
+    (minus, plus, eol)
 }
 
 /// Lệnh git không đặt tên có dấu trong ngoặc kép dạng mã bát phân, để tên khớp tên thật.
@@ -54,13 +80,18 @@ pub fn added(diff: &str) -> Vec<(String, usize, String)> {
     // Dòng `+++ ` chỉ là đầu tệp khi nằm giữa `diff --git` và `@@` đầu tiên; trong khối, dòng
     // nội dung bắt đầu bằng `++ ` cũng thành `+++ `.
     let mut header = false;
-    for l in diff.lines() {
+    let lines: Vec<&str> = diff.lines().collect();
+    // Dòng `+` giống hệt một dòng `-` của cùng khối không phải dòng mới (chỉ đổi dấu xuống
+    // dòng cuối tệp hay chỗ đứng).
+    let mut same: Vec<&str> = Vec::new();
+    for (i, l) in lines.iter().enumerate() {
         if l.starts_with("diff --git ") {
             header = true;
         } else if let (true, Some(f)) = (header, l.strip_prefix("+++ ")) {
             file = diff_path(f);
         } else if let Some(h) = l.strip_prefix("@@ ") {
             header = false;
+            same = hunk_body(&lines, i).0;
             // `@@ -a,b +c,d @@`: dòng mới bắt đầu ở c.
             n = h
                 .split_whitespace()
@@ -69,7 +100,11 @@ pub fn added(diff: &str) -> Vec<(String, usize, String)> {
                 .and_then(|p| p.parse().ok())
                 .unwrap_or(0);
         } else if let Some(t) = l.strip_prefix('+') {
-            out.push((file.clone(), n, t.to_string()));
+            if let Some(k) = same.iter().position(|s| *s == t) {
+                same.remove(k);
+            } else {
+                out.push((file.clone(), n, t.to_string()));
+            }
             n += 1;
         }
     }
@@ -147,7 +182,8 @@ pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>, logs: &[String]
     let mut file = String::new();
     let mut gone = String::new();
     let mut header = false;
-    for l in diff.lines() {
+    let lines: Vec<&str> = diff.lines().collect();
+    for (i, l) in lines.iter().enumerate() {
         if l.starts_with("diff --git ") {
             header = true;
             continue;
@@ -156,11 +192,7 @@ pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>, logs: &[String]
             continue;
         }
         if let Some(f) = l.strip_prefix("--- ") {
-            gone = f
-                .trim_matches('"')
-                .strip_prefix("a/")
-                .unwrap_or(f)
-                .to_string();
+            gone = strip_side(f, "a/");
             continue;
         }
         if let Some(f) = l.strip_prefix("+++ ") {
@@ -208,7 +240,14 @@ pub fn sr63(diff: &str, old_len: impl Fn(&str) -> Option<usize>, logs: &[String]
         let Some(len) = old_len(&file) else {
             continue;
         };
-        let msg = if removed > 0 {
+        // Sổ không có xuống dòng cuối tệp: ghi thêm ở cuối biến dòng cuối thành `-b`, `\ No
+        // newline`, `+b`, rồi các dòng mới. Dòng cũ giữ nguyên chữ thì vẫn là ghi thêm.
+        let (minus, plus, eol) = hunk_body(&lines, i);
+        let eol_only = eol
+            && a + removed == len + 1
+            && plus.len() >= minus.len()
+            && plus[..minus.len()] == minus[..];
+        let msg = if removed > 0 && !eol_only {
             "line changed or deleted in an append-only log"
         } else if a < len {
             "line inserted before the end of an append-only log"
@@ -309,6 +348,7 @@ pub fn sr62_63(
         let mut args = vec![
             "diff",
             "-U0",
+            "--no-renames",
             "--src-prefix=a/",
             "--dst-prefix=b/",
             "--text",
@@ -504,6 +544,64 @@ mod tests {
         assert!(sr62_63(&d, &[], &logs, &BTreeSet::new(), "nowhere").is_err());
         // Đường dẫn làm git lỗi: báo lỗi, không im lặng.
         assert!(sr62_63(&d, &["/abs".to_string()], &[], &BTreeSet::new(), "base").is_err());
+    }
+
+    #[test]
+    fn sr62_63_ten_cach_va_cuoi_tep() {
+        let len = |f: &str| (f != "docs/so/new.md").then_some(5);
+        // Tên có dấu cách: git thêm TAB sau tên ở dòng `---`/`+++`.
+        let sp = "diff --git x\n--- a/docs/nk/so co cach.md\t\n+++ b/docs/nk/so co cach.md\t\n@@ -5,0 +6 @@\n+f\n";
+        assert!(sr63(sp, len, &[]).is_empty(), "{:?}", sr63(sp, len, &[]));
+        assert_eq!(added(sp)[0].0, "docs/nk/so co cach.md");
+        let gone =
+            "diff --git x\n--- a/docs/nk/so co cach.md\t\n+++ /dev/null\n@@ -1,5 +0,0 @@\n-a\n";
+        assert_eq!(
+            sr63(gone, len, &[])[0].file,
+            PathBuf::from("docs/nk/so co cach.md")
+        );
+        // Sổ thiếu xuống dòng cuối tệp: ghi thêm ở cuối vẫn là ghi thêm.
+        let eol = "diff --git x\n--- a/docs/so/a.md\n+++ b/docs/so/a.md\n@@ -5 +5,2 @@\n-e\n\\ No newline at end of file\n+e\n+f\n";
+        assert!(sr63(eol, len, &[]).is_empty(), "{:?}", sr63(eol, len, &[]));
+        assert_eq!(
+            added(eol),
+            [("docs/so/a.md".to_string(), 6, "f".to_string())]
+        );
+        // Chỉ thêm xuống dòng cuối tệp, không thêm dòng: chữ không đổi, không đỏ.
+        let nl = "diff --git x\n--- a/docs/so/a.md\n+++ b/docs/so/a.md\n@@ -5 +5 @@\n-e\n\\ No newline at end of file\n+e\n";
+        assert!(sr63(nl, len, &[]).is_empty());
+        assert!(added(nl).is_empty());
+        // Sửa dòng cuối, hay dấu ở dòng giữa: vẫn đỏ.
+        let edit = eol.replace("+e\n+f", "+E\n+f");
+        assert_eq!(sr63(&edit, len, &[]).len(), 1);
+        let mid = eol.replace("@@ -5 +5,2 @@", "@@ -3 +3,2 @@");
+        assert_eq!(sr63(&mid, len, &[]).len(), 1);
+        let noeol = eol.replace("\\ No newline at end of file\n", "");
+        assert_eq!(sr63(&noeol, len, &[]).len(), 1);
+    }
+
+    #[test]
+    fn sr63_doi_ten_va_chep() {
+        // `diff.renames` của người dùng không làm đổi tên hay chép sổ thành im lặng.
+        let d = crate::testutil::repo(&[("docs/nk/s.md", "a\nb\n")]);
+        crate::testutil::git(&d, &["config", "diff.renames", "copies"]);
+        let logs = vec!["docs/nk".to_string()];
+        crate::testutil::git(&d, &["mv", "docs/nk/s.md", "docs/nk/t.md"]);
+        let f = sr62_63(&d, &[], &logs, &BTreeSet::new(), "base").unwrap();
+        let msgs: Vec<_> = f
+            .iter()
+            .map(|x| (x.file.display().to_string(), x.msg.as_str()))
+            .collect();
+        assert!(
+            msgs.contains(&("docs/nk/s.md".into(), "append-only log deleted")),
+            "{msgs:?}"
+        );
+        assert!(
+            msgs.contains(&(
+                "docs/nk/t.md".into(),
+                "new file in a folder declared append-only"
+            )),
+            "{msgs:?}"
+        );
     }
 
     #[test]
