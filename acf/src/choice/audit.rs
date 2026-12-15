@@ -96,8 +96,7 @@ fn merged_prs(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<
 
 /// `acf.toml` của nhánh chính, cho danh sách gốc tin cậy.
 fn trust_config(api: &dyn Api, repo: &str, main: &str) -> Result<crate::config::Config, String> {
-    let toml =
-        approval::content(api, repo, "acf.toml", main)?.ok_or(format!("no acf.toml on {main}"))?;
+    let toml = approval::content(api, repo, "acf.toml", main)?.ok_or(approval::no_toml(main))?;
     crate::config::parse(&toml).map_err(|(l, m)| format!("acf.toml:{l}: {m}"))
 }
 
