@@ -488,6 +488,18 @@ mod tests {
     }
 
     #[test]
+    fn sr59_ten_tep_la() {
+        // Tên tệp có `"` hay tab thì `git diff --name-only` (không `-z`) bọc trong ngoặc kép và
+        // thoát ký tự, nên không khớp dòng nợ; đọc bằng `-z` thì khớp.
+        let d = testutil::repo(&[("a\"b.rs", "x\n"), (FILE, "SR-7\ta\"b.rs\tu\n")]);
+        testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        std::fs::write(d.join("a\"b.rs"), "y\n").unwrap();
+        let f = sr59_base(&d, "base", &Kinded::default()).unwrap();
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert!(f[0].msg.contains("`a\"b.rs` changed"), "{}", f[0].msg);
+    }
+
+    #[test]
     fn sr60_xep_cum_theo_churn() {
         assert_eq!(cluster("x.rs"), ".");
         assert_eq!(cluster("a/x.rs"), "a");

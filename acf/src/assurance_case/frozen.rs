@@ -44,7 +44,7 @@ pub fn sr65_base(root: &Path, dossier: &str, base: &str) -> Result<Vec<Finding>,
     let now = Dossier::load(&root.join(dossier))
         .map(|d| kind_paths(&d, "frozen"))
         .unwrap_or_default();
-    let before = kind_paths(&at_rev(root, &mb).1, "frozen");
+    let before = kind_paths(&at_rev(root, &mb)?.1, "frozen");
     let mut res: Vec<Finding> = unfrozen(&before, &now)
         .into_iter()
         .map(|p| Finding {
@@ -273,5 +273,53 @@ mod tests {
         };
         assert!(k.covers("src/notes.md"));
         assert!(!k.covers("src/main.rs"));
+    }
+
+    #[test]
+    fn sr65_ho_so_o_goc() {
+        // Không có `acf.toml`: hồ sơ ở gốc (`.`), bản ở điểm rẽ vẫn đọc đúng.
+        let d = repo(&[
+            ("choices.md", "x\n"),
+            ("problem-space.md", "x\n"),
+            (
+                "solution-space.md",
+                &format!("{KINDS}| `docs/so` | frozen | x |\n"),
+            ),
+            ("docs/so/log.md", "a\n"),
+        ]);
+        g(&d, &["checkout", "-q", "-b", "pr"]);
+        write(&d, &[("solution-space.md", KINDS)]);
+        let f = sr65_base(&d, ".", "base").unwrap();
+        assert!(
+            f.iter()
+                .any(|x| x.msg == "`docs/so` was frozen; a frozen archive stays frozen"),
+            "{f:?}"
+        );
+        // `dossier = "."` khai rõ: như trên.
+        write(&d, &[("acf.toml", "dossier = \".\"\n")]);
+        g(&d, &["add", "-A"]);
+        g(&d, &["commit", "-qm", "toml"]);
+        g(&d, &["branch", "-f", "base"]);
+        write(
+            &d,
+            &[(
+                "solution-space.md",
+                &format!("{KINDS}| `docs/so` | frozen | x |\n"),
+            )],
+        );
+        g(&d, &["commit", "-qam", "khai"]);
+        g(&d, &["branch", "-f", "base"]);
+        write(&d, &[("docs/so/log.md", "a\nb\n")]);
+        let f = sr65_base(&d, ".", "base").unwrap();
+        assert!(
+            f.iter()
+                .any(|x| x.msg == "file changed in a frozen archive"),
+            "{f:?}"
+        );
+        // `acf.toml` ở điểm rẽ không đọc được: báo lỗi, không lặng lẽ bỏ bảng loại tệp cũ.
+        write(&d, &[("acf.toml", "khoa_la = 1\n")]);
+        g(&d, &["commit", "-qam", "hỏng"]);
+        g(&d, &["branch", "-f", "base"]);
+        assert!(sr65_base(&d, ".", "base").is_err());
     }
 }

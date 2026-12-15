@@ -76,7 +76,7 @@ pub fn names_z(out: &[u8]) -> Vec<String> {
 
 /// `acf.toml` và hồ sơ ở commit `rev`, đọc đúng tập tệp mà `Dossier::load` đọc (thư mục hồ sơ
 /// theo `acf.toml` của chính commit ấy, nên đổi `dossier` trong nhánh không làm mất bản cũ).
-pub fn at_rev(root: &Path, rev: &str) -> (crate::config::Config, Dossier) {
+pub fn at_rev(root: &Path, rev: &str) -> Result<(crate::config::Config, Dossier), String> {
     let show = |p: &str| {
         git(root)
             .args(["show", &format!("{rev}:{p}")])
@@ -85,17 +85,17 @@ pub fn at_rev(root: &Path, rev: &str) -> (crate::config::Config, Dossier) {
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
     };
-    let cfg = show("acf.toml")
-        .and_then(|t| crate::config::parse(&t).ok())
-        .unwrap_or_default();
-    let d = norm(&cfg.dossier);
-    let join = |f: &str| {
-        if d.is_empty() || d == "." {
-            f.to_string()
-        } else {
-            format!("{d}/{f}")
+    // `acf.toml` ở điểm rẽ mà không đọc được thì báo lỗi, không lặng lẽ coi hồ sơ ở gốc (sẽ mất
+    // bảng loại tệp cũ).
+    let cfg = match show("acf.toml") {
+        Some(t) => {
+            crate::config::parse(&t).map_err(|(n, e)| format!("acf.toml:{n} at {rev}: {e}"))?
         }
+        None => crate::config::Config::default(),
     };
+    let d = norm(&cfg.dossier);
+    // `dossier = "."` thành `./choices.md`: `git show rev:./x` đọc từ gốc (`-C root`), nên đúng.
+    let join = |f: &str| format!("{d}/{f}").trim_start_matches('/').to_string();
     let mut files: Vec<String> = [
         "choices.md",
         "architecture-characteristics.md",
@@ -128,7 +128,7 @@ pub fn at_rev(root: &Path, rev: &str) -> (crate::config::Config, Dossier) {
         .iter()
         .map(|(a, b)| (a.as_str(), b.as_str()))
         .collect();
-    (cfg, Dossier::from_texts(&refs))
+    Ok((cfg, Dossier::from_texts(&refs)))
 }
 
 /// Lệnh git không đặt tên có dấu trong ngoặc kép dạng mã bát phân, để tên khớp tên thật.
@@ -407,7 +407,7 @@ pub fn sr62_63(
     let mb = String::from_utf8_lossy(&mb.stdout).trim().to_string();
     // Sổ và hồ sơ cũ khai ở điểm rẽ cũng xét: đổi `dossier`, bỏ dòng khai hay bỏ khoá trong nhánh
     // không né được luật.
-    let (base_cfg, base_d) = at_rev(root, &mb);
+    let (base_cfg, base_d) = at_rev(root, &mb)?;
     let mut logs = logs.to_vec();
     for p in append_only(&base_d) {
         if !logs.contains(&p) {
