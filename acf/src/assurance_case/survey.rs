@@ -60,17 +60,8 @@ pub fn propose(
     {
         return ("generated", format!("`{f}` says it is generated"));
     }
-    let stems: Vec<&str> = files.iter().filter_map(|f| stem(f)).collect();
     // Tên thư mục cuối so nguyên văn (kể cả tên ngắn, tên chung, có dấu chấm như `v1.2`): link
-    // tới thư mục (`huong-dan/`) không có tên tệp. Chỉ dùng để chặn `abandoned`; chữ ngắn như
-    // `so`, `old` hay gặp trong câu văn, nên không dùng để xếp cụm vào `project`.
-    let last = name.rsplit('/').next().unwrap_or(name);
-    // Tên tệp kèm đuôi (`index.md`) cũng tính, kể cả tên chung mà `stem` bỏ: link tương đối
-    // như `guide/index.md` trỏ tới bằng tên ấy. Thà ra `frozen` còn hơn đề xuất xoá nhầm.
-    let bases: Vec<&str> = files
-        .iter()
-        .map(|f| f.rsplit('/').next().unwrap_or(f))
-        .collect();
+    // tới thư mục (`huong-dan/`) không có tên tệp. Chỉ dùng để chặn `abandoned` (`mention`).
     // Link GitHub mã hoá URL (`ban%20cu/`, `h%C6%B0…`): giải mã trước khi so.
     let texts: Vec<String> = all
         .iter()
@@ -80,17 +71,8 @@ pub fn propose(
     // Cụm một cấp: tên cụm chính là tên thư mục cuối, nên chỉ tính khi đủ dài và không phải tên
     // chung (như `stem`), để chữ "so", "old" trong câu văn không xếp cụm vào `project`.
     // So cả tên (không cắt ở dấu chấm như `stem`), để `notes.old` không khớp chữ `notes`.
-    let whole = if name.contains('/') {
-        Some(name)
-    } else {
-        stem(name).map(|_| name)
-    };
-    let named = texts.iter().any(|t| {
-        whole.is_some_and(|w| mentions(t, w))
-            || stems.iter().any(|s| mentions(t, s))
-            || bases.iter().any(|b| mentions(t, b))
-    });
-    let linked = named || texts.iter().any(|t| mentions(t, last));
+    let named = texts.iter().any(|t| mention(name, files, t).0);
+    let linked = texts.iter().any(|t| mention(name, files, t).1);
     // README hay index là cửa vào của thư mục: thường không ai link tới, nhưng không phải dấu
     // hiệu đã bỏ. Cụm có chúng cùng lắm ra `frozen`.
     let entry = files.iter().any(|f| {
@@ -117,6 +99,31 @@ pub fn propose(
         "ask the owner",
         "old records, a reference or copied code, or the owner's private files: ask a business question".into(),
     )
+}
+
+/// Chữ `text` (đã giải mã `%XX`) nhắc cụm `name` gồm các tệp `files`: (nhắc tên cụm, tên tệp
+/// hay tên tệp kèm đuôi; như thế hoặc nhắc nguyên văn tên thư mục cuối). Vế sau chặn `abandoned`
+/// (SR-64, SR-67); vế trước mới xếp cụm vào `project`.
+pub fn mention(name: &str, files: &[&str], text: &str) -> (bool, bool) {
+    let last = name.rsplit('/').next().unwrap_or(name);
+    // Tên tệp kèm đuôi (`index.md`) cũng tính, kể cả tên chung mà `stem` bỏ: link tương đối
+    // như `guide/index.md` trỏ tới bằng tên ấy. Thà ra `frozen` còn hơn đề xuất xoá nhầm.
+    let bases = files.iter().map(|f| f.rsplit('/').next().unwrap_or(f));
+    // Cụm một cấp: tên cụm chính là tên thư mục cuối, nên chỉ tính khi đủ dài và không phải tên
+    // chung (như `stem`), để chữ "so", "old" trong câu văn không xếp cụm vào `project`.
+    // So cả tên (không cắt ở dấu chấm như `stem`), để `notes.old` không khớp chữ `notes`.
+    let whole = if name.contains('/') {
+        Some(name)
+    } else {
+        stem(name).map(|_| name)
+    };
+    let named = whole.is_some_and(|w| mentions(text, w))
+        || files
+            .iter()
+            .filter_map(|f| stem(f))
+            .any(|s| mentions(text, s))
+        || bases.into_iter().any(|b| mentions(text, b));
+    (named, named || mentions(text, last))
 }
 
 /// Giải mã `%XX` (UTF-8) như link GitHub; `%` không theo sau hai chữ số hệ 16 thì giữ nguyên.

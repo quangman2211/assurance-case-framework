@@ -693,7 +693,9 @@ fn sr66_loai_va_so_tep() {
     let (code, out, err) = acf(&["check"], &d);
     assert_eq!(code, 0, "{out}{err}");
     assert!(
-        out.contains("file kinds: append-only 0, frozen 0, generated 1, git-ignored 0 files\n"),
+        out.contains(
+            "file kinds: append-only 0, frozen 0, generated 1, git-ignored 0, abandoned 0 files\n"
+        ),
         "{out}"
     );
     std::fs::write(d.join("gen/b.rs"), "fn b() {}\n").unwrap();
