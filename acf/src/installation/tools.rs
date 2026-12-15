@@ -113,6 +113,7 @@ pub fn run(root: &Path, cfg: &Config, args: &[String]) -> Option<(String, u8)> {
             Err(_) => Err((format!("cannot read {file}\n"), 2)),
         },
         ["debt", sub @ ("record" | "plan")] => debt(root, cfg, sub),
+        ["import", "report", dir] => Ok(crate::assurance_case::import::report_at(&root.join(dir))),
         ["mutants", "files"] => Ok((
             lines(&crate::fitness_function::mutants::files(&sr_map(root, cfg))),
             0,
@@ -236,6 +237,20 @@ mod tests {
             "{out}"
         );
         assert_eq!(call(&d, &cfg(), &["new"]), None);
+    }
+
+    #[test]
+    fn import_report_qua_lenh() {
+        let d = repo();
+        std::fs::create_dir_all(d.join("old")).unwrap();
+        std::fs::write(d.join("old/a.md"), "| BR-1 | a |\n").unwrap();
+        let (out, code) = call(&d, &cfg(), &["import", "report", "old"]).unwrap();
+        assert_eq!(code, 0);
+        assert!(
+            out.starts_with("BR\t1 rows\t1 files\tno place yet\n"),
+            "{out}"
+        );
+        assert_eq!(call(&d, &cfg(), &["import", "report"]), None);
     }
 
     #[test]
