@@ -54,61 +54,78 @@ pub fn protection_command(branch: &str) -> String {
     )
 }
 
-/// Nhánh hiện tại theo `.git/HEAD`; không đọc được thì `main`.
-pub fn branch(root: &Path) -> String {
-    std::fs::read_to_string(root.join(".git/HEAD"))
-        .ok()
-        .and_then(|h| h.trim().strip_prefix("ref: refs/heads/").map(String::from))
-        .unwrap_or_else(|| "main".into())
-}
-
-/// Nhánh chính, để bảo vệ: nhánh `origin/HEAD` trỏ tới; không có thì `main` hay `master` nếu có
-/// (ở máy hay ở `origin`); không có nữa thì nhánh hiện tại. Không lấy nhánh đang đứng trước, vì
-/// agent hay chạy lệnh trên nhánh làm việc, chép lệnh in ra thì bảo vệ nhầm nhánh.
-pub fn default_branch(root: &Path) -> String {
+/// Nhánh chính, để bảo vệ: nhánh `origin/HEAD` trỏ tới; không có (repo tạo ở máy rồi push) thì
+/// hỏi `origin` (`git ls-remote --symref origin HEAD`); không có nữa thì `main` hay `master` ở máy,
+/// rồi ở `origin`. Không đoán được thì `None`: không lấy nhánh đang đứng, vì agent hay chạy lệnh
+/// trên nhánh làm việc, chép lệnh in ra thì bảo vệ nhầm nhánh.
+pub fn default_branch(root: &Path) -> Option<String> {
     let git = |args: &[&str]| {
         std::process::Command::new("git")
             .arg("-C")
             .arg(root)
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .args(["-c", "core.sshCommand=ssh -o BatchMode=yes"])
             .args(args)
             .output()
             .ok()
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
     };
-    if let Some(b) = git(&[
-        "symbolic-ref",
-        "--quiet",
-        "--short",
-        "refs/remotes/origin/HEAD",
-    ])
-    .and_then(|r| r.strip_prefix("origin/").map(String::from))
-    {
-        return b;
-    }
-    ["main", "master"]
-        .into_iter()
-        .find(|b| {
-            [
-                format!("refs/heads/{b}"),
-                format!("refs/remotes/origin/{b}"),
-            ]
-            .iter()
-            .any(|r| git(&["rev-parse", "--verify", "--quiet", r]).is_some())
+    let origin_head = || {
+        git(&[
+            "symbolic-ref",
+            "--quiet",
+            "--short",
+            "refs/remotes/origin/HEAD",
+        ])
+        .and_then(|r| r.strip_prefix("origin/").map(String::from))
+    };
+    let remote_head = || {
+        git(&["ls-remote", "--symref", "origin", "HEAD"]).and_then(|o| {
+            o.lines().find_map(|l| {
+                l.strip_prefix("ref: refs/heads/")
+                    .and_then(|r| r.strip_suffix("\tHEAD"))
+                    .map(String::from)
+            })
         })
-        .map_or_else(|| branch(root), String::from)
+    };
+    let named = || {
+        ["refs/heads", "refs/remotes/origin"].iter().find_map(|at| {
+            ["main", "master"]
+                .into_iter()
+                .find(|b| {
+                    git(&["rev-parse", "--verify", "--quiet", &format!("{at}/{b}")]).is_some()
+                })
+                .map(String::from)
+        })
+    };
+    origin_head().or_else(remote_head).or_else(named)
 }
 
-/// Lời dặn in ra sau khi ghi tệp.
-pub fn instructions(account: &str, branch: &str) -> String {
+/// Lời dặn in ra sau khi ghi các tệp `written`. Không biết nhánh chính thì lệnh để chỗ trống
+/// `<main branch>` và nói rõ phải điền.
+pub fn instructions(account: &str, branch: Option<&str>, written: &[&str]) -> String {
+    let files = written
+        .iter()
+        .map(|f| format!("`{f}`"))
+        .collect::<Vec<_>>()
+        .join(" and ");
+    let (name, note) = match branch {
+        Some(b) => (b.to_string(), String::new()),
+        None => (
+            "<main branch>".to_string(),
+            "   acf could not tell the main branch: write its name in place of <main branch>.\n"
+                .to_string(),
+        ),
+    };
     format!(
         "Next steps, done by the owner ({}), not by the agent:\n\
 1. Give the agent its own GitHub account (a bot), and let it push and open PRs only with that account. \
 If the agent uses your account it can approve its own changes, and the gate means nothing (C-83).\n\
-2. Commit the two files, then turn on branch protection for `{branch}` with your own account:\n   {}\n\
+2. Commit {files}, then turn on branch protection for `{name}` with your own account:\n   {}\n{note}\
    On a private repository the free plan refuses this (403); the gate then does not exist.\n",
         handle(account),
-        protection_command(branch)
+        protection_command(&name)
     )
 }
 
@@ -121,6 +138,8 @@ pub enum Outcome {
         kept: Vec<&'static str>,
     },
     Exists(Vec<&'static str>),
+    /// Không ghi được tệp nào (như `.github` là một tệp).
+    Failed(Vec<&'static str>),
     NotGit,
 }
 
@@ -148,6 +167,7 @@ pub fn install(root: &Path, account: &str, cfg: &Config, version: &str) -> Outco
         return Outcome::Exists(kept);
     }
     let mut written = Vec::new();
+    let mut failed = Vec::new();
     for (p, text) in files {
         let f = root.join(p);
         if let Some(d) = f.parent() {
@@ -155,7 +175,12 @@ pub fn install(root: &Path, account: &str, cfg: &Config, version: &str) -> Outco
         }
         if std::fs::write(&f, text).is_ok() {
             written.push(p);
+        } else {
+            failed.push(p);
         }
+    }
+    if written.is_empty() {
+        return Outcome::Failed(failed);
     }
     Outcome::Written { written, kept }
 }
@@ -215,49 +240,68 @@ mod tests {
         ] {
             assert!(c.contains(part), "{part}: {c}");
         }
-        let i = instructions("an", "dev");
+        let i = instructions("an", Some("dev"), &[".github/CODEOWNERS"]);
         assert!(
             i.contains("(@an)")
                 && i.contains("branches/dev/protection")
+                && i.contains("Commit `.github/CODEOWNERS`, then")
                 && i.contains("C-83")
-                && i.contains("403"),
+                && i.contains("403")
+                && !i.contains("<main branch>"),
+            "{i}"
+        );
+        let i = instructions("an", None, &[".github/CODEOWNERS", WORKFLOW]);
+        assert!(
+            i.contains("branches/<main branch>/protection")
+                && i.contains("could not tell the main branch")
+                && i.contains("Commit `.github/CODEOWNERS` and `.github/workflows/acf.yml`"),
             "{i}"
         );
     }
 
     #[test]
-    fn nhanh_hien_tai() {
-        let d = crate::testutil::dir(&[(".git/HEAD", "ref: refs/heads/trunk\n")]);
-        assert_eq!(branch(&d), "trunk");
-        let d = crate::testutil::dir(&[(".git/HEAD", "abc123\n")]);
-        assert_eq!(branch(&d), "main");
-        assert_eq!(branch(&d.join("khong")), "main");
-    }
-
-    #[test]
     fn nhanh_chinh() {
         use crate::testutil::{git as g, repo};
-        // Không có `origin`, không có `main`/`master`: nhánh hiện tại.
+        // Không có `origin`, không có `main`/`master`: không đoán, không lấy nhánh đang đứng.
         let d = repo(&[("a", "x\n")]);
         g(&d, &["checkout", "-q", "-b", "lam-viec"]);
-        assert_eq!(default_branch(&d), "lam-viec");
-        // Có `master` ở máy: dùng `master`, không dùng nhánh đang đứng.
+        assert_eq!(default_branch(&d), None);
+        // Repo tạo ở máy rồi push lên: không có `origin/HEAD`, hỏi `origin`.
+        let bare = std::path::PathBuf::from(format!("{}-goc.git", d.display()));
+        let _ = std::fs::remove_dir_all(&bare);
+        g(
+            &d,
+            &[
+                "init",
+                "-q",
+                "--bare",
+                "-b",
+                "trunk",
+                bare.to_str().unwrap(),
+            ],
+        );
+        g(&d, &["remote", "add", "origin", bare.to_str().unwrap()]);
+        g(&d, &["push", "-q", "origin", "base:trunk"]);
+        assert_eq!(default_branch(&d).as_deref(), Some("trunk"));
+        g(&d, &["remote", "remove", "origin"]);
+        // `master` ở máy thắng `main` chỉ còn sót ở `origin`.
         g(&d, &["branch", "master"]);
-        assert_eq!(default_branch(&d), "master");
-        // `main` đứng trước `master`; `main` chỉ có ở `origin` cũng tính.
         g(&d, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
-        assert_eq!(default_branch(&d), "main");
+        assert_eq!(default_branch(&d).as_deref(), Some("master"));
+        g(&d, &["branch", "-q", "-D", "master"]);
+        assert_eq!(default_branch(&d).as_deref(), Some("main"));
         // `origin/HEAD` nói nhánh chính thì theo nó.
-        g(&d, &["update-ref", "refs/remotes/origin/trunk", "HEAD"]);
+        g(&d, &["update-ref", "refs/remotes/origin/dev", "HEAD"]);
         g(
             &d,
             &[
                 "symbolic-ref",
                 "refs/remotes/origin/HEAD",
-                "refs/remotes/origin/trunk",
+                "refs/remotes/origin/dev",
             ],
         );
-        assert_eq!(default_branch(&d), "trunk");
+        assert_eq!(default_branch(&d).as_deref(), Some("dev"));
+        let _ = std::fs::remove_dir_all(&bare);
     }
 
     #[test]
@@ -296,6 +340,12 @@ mod tests {
             assert!(!e.join(".github/CODEOWNERS").exists());
             assert_eq!(std::fs::read_to_string(e.join(place)).unwrap(), "* @y\n");
         }
+        // Không ghi được tệp nào (`.github` là một tệp): báo lỗi, không coi là đã ghi.
+        let e = crate::testutil::dir(&[(".git/HEAD", "x"), (".github", "tep\n")]);
+        assert_eq!(
+            install(&e, "an", &cfg, "0.1.0"),
+            Outcome::Failed(vec![".github/CODEOWNERS", WORKFLOW])
+        );
         // Repo đã có workflow từ trước (đã dùng ACF): vẫn nhận CODEOWNERS khoá.
         let e = crate::testutil::dir(&[(".git/HEAD", "x"), (WORKFLOW, "name: cu\n")]);
         assert_eq!(

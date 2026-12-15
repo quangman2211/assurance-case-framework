@@ -664,18 +664,32 @@ fn run_method_add(here: &Path, pack: &str) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Mã 0 khi ghi được ít nhất một tệp, 1 khi mọi tệp đã có, 2 khi không phải repo git.
+/// Mã 0 khi ghi được ít nhất một tệp, 1 khi mọi tệp đã có, 2 khi không phải repo git hay không
+/// ghi được tệp nào.
 fn run_install(here: &Path, account: &str, cfg: &config::Config) -> ExitCode {
     match install::install(here, account, cfg, env!("CARGO_PKG_VERSION")) {
         install::Outcome::Written { written, kept } => {
             written.iter().for_each(|p| println!("created {p}"));
-            kept.iter()
-                .for_each(|p| println!("kept {p}: it already exists, not changed"));
+            for p in &kept {
+                println!("kept {p}: it already exists, not changed");
+                // CODEOWNERS có sẵn có thể chưa khoá đủ: in các dòng cần có để chủ dự án tự thêm.
+                if install::OWNERS_PLACES.contains(p) {
+                    print!(
+                        "  make sure it has these lines:\n{}",
+                        install::codeowners(account, cfg)
+                    );
+                }
+            }
+            let main = install::default_branch(here);
             print!(
                 "\n{}",
-                install::instructions(account, &install::default_branch(here))
+                install::instructions(account, main.as_deref(), &written)
             );
             ExitCode::SUCCESS
+        }
+        install::Outcome::Failed(names) => {
+            eprintln!("acf guard install: cannot write: {}", names.join(", "));
+            ExitCode::from(2)
         }
         install::Outcome::Exists(names) => {
             eprintln!(

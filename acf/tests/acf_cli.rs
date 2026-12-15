@@ -76,7 +76,8 @@ fn guard_install() {
         out.starts_with("created .github/CODEOWNERS\ncreated .github/workflows/acf.yml\n"),
         "{out}"
     );
-    assert!(out.contains("branches/main/protection"), "{out}");
+    // `.git` dựng tay, không có nhánh nào: không đoán nhánh chính, để chỗ trống.
+    assert!(out.contains("branches/<main branch>/protection"), "{out}");
     let (code, _, err) = acf(&["guard", "install", "an"], &d);
     assert_eq!(code, 1);
     assert!(err.contains("already exists, nothing written"), "{err}");
@@ -116,6 +117,26 @@ fn guard_install() {
     );
     assert!(out.contains("branches/main/protection"), "{out}");
     assert!(!out.contains("branches/acf-guard/"), "{out}");
+    assert!(out.contains("Commit `.github/CODEOWNERS`, then"), "{out}");
+    // CODEOWNERS có sẵn: giữ, in các dòng cần có; `.github` là tệp thì không ghi được: mã 2.
+    let h = tmp("g3");
+    git_ok(&h, &["init", "-q", "-b", "main"]);
+    std::fs::write(h.join("CODEOWNERS"), "* @y\n").unwrap();
+    let (code, out, _) = acf(&["guard", "install", "an"], &h);
+    assert_eq!(code, 0, "{out}");
+    assert!(
+        out.contains(
+            "kept CODEOWNERS: it already exists, not changed\n  make sure it has these lines:\n"
+        ),
+        "{out}"
+    );
+    assert!(out.contains("/acf.toml @an"), "{out}");
+    let k = tmp("g4");
+    git_ok(&k, &["init", "-q", "-b", "main"]);
+    std::fs::write(k.join(".github"), "tep\n").unwrap();
+    let (code, _, err) = acf(&["guard", "install", "an"], &k);
+    assert_eq!(code, 2, "{err}");
+    assert!(err.contains("cannot write"), "{err}");
 }
 
 #[test]
