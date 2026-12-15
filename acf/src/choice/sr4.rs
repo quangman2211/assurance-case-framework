@@ -63,7 +63,27 @@ pub fn sr_text_changes(before: &str, after: &str) -> Vec<(String, usize)> {
         }
         m
     };
-    let (a, b) = (rows(&no_comments(before)), rows(&no_comments(after)));
+    // Hai cách đọc comment, đỏ khi một trong hai thấy đổi: cách hẹp (`strip_comments`,
+    // theo GFM) bắt cặp `<!--` gieo sẵn mà trang hiện thành chữ; cách rộng (mọi `<!--` mở
+    // comment) bắt luật dời vào một comment mà cách hẹp không nhận ra. Không đổi gì thì
+    // cả hai cách đều thấy như cũ.
+    let mut out: Vec<(String, usize)> = Vec::new();
+    for strip in [no_comments, every_comment] {
+        let (a, b) = (rows(&strip(before)), rows(&strip(after)));
+        for x in changes(a, b) {
+            if !out.contains(&x) {
+                out.push(x);
+            }
+        }
+    }
+    out
+}
+
+/// Các SR có ở `a` mà `b` bỏ hay đổi chữ (xem `sr_text_changes`).
+fn changes(
+    a: BTreeMap<String, Vec<(String, usize)>>,
+    b: BTreeMap<String, Vec<(String, usize)>>,
+) -> Vec<(String, usize)> {
     let mut out = Vec::new();
     for (id, old) in a {
         let new = b.get(&id).cloned().unwrap_or_default();
@@ -85,6 +105,22 @@ pub fn sr_text_changes(before: &str, after: &str) -> Vec<(String, usize)> {
 /// Bỏ phần nằm trong `<!-- -->`, giữ số dòng: luật chỉ còn trong comment là đã bỏ.
 fn no_comments(text: &str) -> String {
     strip_comments(text).0
+}
+
+/// Cách đọc rộng: mọi `<!--` mở comment tới `-->` đầu tiên, kể cả trong code hay đoạn văn;
+/// giữ số dòng.
+fn every_comment(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find("<!--") {
+        out.push_str(&rest[..i]);
+        let tail = &rest[i..];
+        let end = tail.find("-->").map_or(tail.len(), |j| j + 3);
+        out.extend(tail[..end].chars().filter(|c| *c == '\n'));
+        rest = &tail[end..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Dòng có `<!--` không bao giờ đóng, nếu có: cả phần sau nó bị che khỏi SR-71.

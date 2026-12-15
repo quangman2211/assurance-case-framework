@@ -720,6 +720,26 @@ mod tests {
             sr_text_changes(&rows("một", "hai", "ba"), &hidden),
             vec![("SR-2".into(), 1)]
         );
+        // Dời luật vào comment mà cách hẹp giữ chữ (thụt lề, danh sách, `<div>`, đoạn văn):
+        // trang không hiện, nên là bỏ (review #207 lần 2).
+        let base = rows("một", "hai", "ba");
+        let moved = |open: &str, close: &str| {
+            format!("{H}| SR-1 | một |\n| SR-3 | ba |\n\n{open}\n| ID | Luật |\n|---|---|\n| SR-2 | hai |\n{close}\n")
+        };
+        for (open, close) in [
+            (" <!--", " -->"),
+            ("   <!--", "   -->"),
+            ("- Nháp <!--", "  -->"),
+            ("<div><!--", "--></div>"),
+            ("Nháp <!-- cũ", "hết -->"),
+        ] {
+            assert_eq!(
+                sr_text_changes(&base, &moved(open, close)),
+                vec![("SR-2".into(), 1)],
+                "{open}"
+            );
+        }
+        assert!(sr_text_changes(&moved(" <!--", " -->"), &moved(" <!--", " -->")).is_empty());
         // Khối comment không đóng: báo riêng ở dòng mở, rồi các SR sau nó là bỏ.
         let base = rows("một", "hai", "ba");
         let after = format!("{H}| SR-1 | một |\n<!-- x\n| SR-2 | hai |\n| SR-3 | ba |\n");
