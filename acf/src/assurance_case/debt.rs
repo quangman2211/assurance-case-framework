@@ -169,11 +169,10 @@ pub fn sr59_base(
     }
     let mb = String::from_utf8_lossy(&mb.stdout).trim().to_string();
     let after = std::fs::read_to_string(root.join(FILE)).unwrap_or_default();
-    let diff = git(&["diff", "--name-only", &mb])?;
-    let changed: Vec<String> = String::from_utf8_lossy(&diff.stdout)
-        .lines()
+    let diff = git(&["diff", "-z", "--name-only", &mb])?;
+    let changed: Vec<String> = crate::assurance_case::legacy::names_z(&diff.stdout)
+        .into_iter()
         .filter(|f| !kinded.covers(f))
-        .map(str::to_string)
         .collect();
     let finding = |line, msg, fix: &str| Finding {
         sr: "SR-59",
