@@ -4,11 +4,18 @@
 
 use crate::assurance_case::legacy::{git, is_kinds_table, kind_paths, names_z, norm, under};
 use crate::assurance_case::proof1::{Dossier, Finding, Level};
+use crate::assurance_case::survey::percent_decode;
 use std::path::{Path, PathBuf};
 
 /// Các loại bảng loại tệp nhận; loại khác thì đỏ, vì khai một loại máy không kiểm thì không
 /// gì giữ nó (C-150).
-pub const KINDS: &[&str] = &["append-only", "frozen", "generated", "git-ignored"];
+pub const KINDS: &[&str] = &[
+    "append-only",
+    "frozen",
+    "generated",
+    "git-ignored",
+    "abandoned",
+];
 
 /// Số ký tự đầu tệp tìm dấu sinh ra.
 const HEAD: usize = 400;
@@ -85,9 +92,16 @@ fn ignored(root: &Path, p: &str) -> bool {
     })
 }
 
-/// SR-66 trên hồ sơ `d` và các tệp git theo dõi `tracked` (đường dẫn, chữ nếu đọc được).
-pub fn sr66(root: &Path, d: &Dossier, tracked: &[(String, Option<String>)]) -> Vec<Finding> {
+/// SR-66, SR-67 trên hồ sơ `d` ở thư mục `dossier` và các tệp git theo dõi `tracked` (đường dẫn,
+/// chữ nếu đọc được).
+pub fn sr66(
+    root: &Path,
+    dossier: &str,
+    d: &Dossier,
+    tracked: &[(String, Option<String>)],
+) -> Vec<Finding> {
     let mut out = Vec::new();
+    let gone = kind_paths(d, "abandoned");
     for r in rows(d) {
         let mine: Vec<&(String, Option<String>)> = tracked
             .iter()
@@ -135,13 +149,8 @@ pub fn sr66(root: &Path, d: &Dossier, tracked: &[(String, Option<String>)]) -> V
                     )
                 }));
             }
+            "abandoned" => out.extend(abandoned(root, dossier, &r, &gone, &mine, tracked)),
             k if KINDS.contains(&k) => {}
-            "abandoned" => out.push(red(
-                r.file,
-                r.line,
-                "file kind `abandoned` is not checked yet".into(),
-                "delete an abandoned folder, or leave it without a kind for now",
-            )),
             k => out.push(red(
                 r.file,
                 r.line,
@@ -151,6 +160,131 @@ pub fn sr66(root: &Path, d: &Dossier, tracked: &[(String, Option<String>)]) -> V
         }
     }
     out
+}
+
+/// Chữ của tệp `f` để tìm lời nhắc tên. Symlink: đường dẫn đích ghi trong link (đã tính về gốc
+/// repo) cộng chữ đích nguyên văn, vì xoá đích thì link gãy. Tệp không phải UTF-8 vẫn đọc: UTF-16
+/// có BOM thì giải mã, còn lại thay byte lạ (tên thư mục hay ở phần ASCII như `include old/x`).
+fn text_of(root: &Path, f: &str, t: Option<&str>) -> Option<String> {
+    let full = root.join(f);
+    if let Ok(target) = std::fs::read_link(&full) {
+        let raw = target.to_string_lossy().replace('\\', "/");
+        let mut parts: Vec<&str> = f.split('/').collect();
+        parts.pop();
+        for c in raw.split('/') {
+            match c {
+                "" | "." => {}
+                ".." => {
+                    parts.pop();
+                }
+                c => parts.push(c),
+            }
+        }
+        return Some(format!("{}\n{raw}", parts.join("/")));
+    }
+    if let Some(t) = t {
+        return Some(t.to_string());
+    }
+    let bytes = std::fs::read(&full).ok()?;
+    let utf16 = |le: bool| {
+        let units: Vec<u16> = bytes[2..]
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&c| {
+                if le {
+                    u16::from_le_bytes(c)
+                } else {
+                    u16::from_be_bytes(c)
+                }
+            })
+            .collect();
+        String::from_utf16_lossy(&units)
+    };
+    Some(match bytes.get(..2) {
+        Some([0xff, 0xfe]) => utf16(true),
+        Some([0xfe, 0xff]) => utf16(false),
+        _ => String::from_utf8_lossy(&bytes).into_owned(),
+    })
+}
+
+/// Đường dẫn trong lệnh shell: bọc `'…'` (dấu `'` bên trong thành `'\''`).
+fn quoted(p: &str) -> String {
+    format!("'{}'", p.replace('\'', "'\\''"))
+}
+
+/// Tệp hồ sơ, tính từ gốc repo: đúng tập `Dossier::load` đọc; hồ sơ không ở gốc thì mọi tệp dưới
+/// thư mục hồ sơ (cả bằng chứng).
+fn in_dossier(dossier: &str, f: &str) -> bool {
+    let dir = norm(dossier);
+    let dir = if dir == "." { String::new() } else { dir };
+    if !dir.is_empty() {
+        return under(f, std::slice::from_ref(&dir));
+    }
+    [
+        "choices.md",
+        "architecture-characteristics.md",
+        "problem-space.md",
+        "solution-space.md",
+    ]
+    .contains(&f)
+        || ["problem-space/", "solution-space/"].iter().any(|d| {
+            f.strip_prefix(d)
+                .is_some_and(|n| !n.contains('/') && n.ends_with(".md"))
+        })
+}
+
+/// SR-67: đường dẫn khai `abandoned` (đã bỏ, C-150 lát L5). Không tệp nào ngoài nó, ngoài hồ sơ
+/// và ngoài các đường dẫn `abandoned` khác (xoá cùng nhau) nhắc tên nó (cùng luật với `acf
+/// survey`), không thì đỏ ở dòng khai; đủ điều kiện thì ra một MARK đề xuất xoá. Tệp dưới đó
+/// không được miễn SR-7, SR-59: khai đã bỏ không làm bớt lỗi, xoá mới làm bớt.
+fn abandoned(
+    root: &Path,
+    dossier: &str,
+    r: &Row,
+    gone: &[String],
+    mine: &[&(String, Option<String>)],
+    tracked: &[(String, Option<String>)],
+) -> Vec<Finding> {
+    let at = |level, msg: String, fix: String| Finding {
+        sr: "SR-67",
+        file: r.file.clone(),
+        line: r.line,
+        level,
+        msg,
+        fix: Some(fix),
+    };
+    if mine.is_empty() {
+        return vec![at(
+            Level::Red,
+            format!("abandoned path `{}` has no file in git", r.path),
+            "write the exact path of the folder, or delete the row".into(),
+        )];
+    }
+    let files: Vec<&str> = mine.iter().map(|(f, _)| f.as_str()).collect();
+    let by = tracked.iter().find(|(f, t)| {
+        !under(f, gone)
+            && f != crate::assurance_case::debt::FILE
+            && !in_dossier(dossier, f)
+            && text_of(root, f, t.as_deref()).is_some_and(|t| {
+                crate::assurance_case::survey::mention(&r.path, &files, &percent_decode(&t)).1
+            })
+    });
+    match by {
+        Some((f, _)) => vec![at(
+            Level::Red,
+            format!("`{}` is declared abandoned but `{f}` names it", r.path),
+            "a folder another file still names is not abandoned: give it another kind, or remove the mention".into(),
+        )],
+        None => vec![at(
+            Level::Mark,
+            format!("`{}` is abandoned: delete it", r.path),
+            format!(
+                "`git rm -r -- {}`; until then its files still count as not adopted (SR-7, SR-59)",
+                quoted(&r.path)
+            ),
+        )],
+    }
 }
 
 /// SR-66 với `--base`: tệp dưới đường dẫn `generated` mà đã có ở điểm rẽ khỏi `base` và khi
@@ -291,7 +425,7 @@ mod tests {
         g(&d, &["add", "-A"]);
         g(&d, &["commit", "-qm", "png"]);
         let (dos, tr) = load(&d);
-        let f = sr66(&d, &dos, &tr);
+        let f = sr66(&d, ".", &dos, &tr);
         let mut files: Vec<String> = f
             .iter()
             .map(|x| x.file.display().to_string())
@@ -347,7 +481,7 @@ mod tests {
         );
         g(&d, &["config", "core.excludesFile", "excl"]);
         let (dos, tr) = load(&d);
-        let f = sr66(&d, &dos, &tr);
+        let f = sr66(&d, ".", &dos, &tr);
         assert_eq!(
             msgs(&f),
             [
@@ -361,7 +495,7 @@ mod tests {
         let names: Vec<String> = tr.iter().map(|(p, _)| p.clone()).collect();
         assert_eq!(
             counts(&d, &dos, &names),
-            "file kinds: append-only 0, frozen 0, generated 0, git-ignored 3 files\n"
+            "file kinds: append-only 0, frozen 0, generated 0, git-ignored 3, abandoned 0 files\n"
         );
     }
 
@@ -428,18 +562,192 @@ mod tests {
             ),
             (
                 "solution-space/design.md",
-                &format!("{KINDS_HEAD}| `old` | abandoned | x |\n"),
+                &format!("{KINDS_HEAD}| `old` | rubbish | x |\n"),
             ),
             ("solution-space/specification.md", "x\n"),
         ]);
         let (dos, tr) = load(&d);
-        let f = sr66(&d, &dos, &tr);
+        let f = sr66(&d, ".", &dos, &tr);
         assert_eq!(
             msgs(&f),
-            ["file kind `abandoned` is not checked yet"],
+            ["unknown file kind `rubbish` (known: append-only, frozen, generated, git-ignored, abandoned)"],
             "{f:?}"
         );
         assert!(f[0].file.ends_with("solution-space/design.md"));
+    }
+
+    #[test]
+    fn sr67_da_bo() {
+        let d = repo(&[
+            ("choices.md", "x\n"),
+            ("problem-space.md", "x\n"),
+            (
+                "solution-space.md",
+                &format!(
+                    "{KINDS_HEAD}| `ban-cu` | abandoned | x |\n| `cu/ban` | abandoned | x |\n| `nope` | abandoned | x |\n"
+                ),
+            ),
+            ("ban-cu/a.md", "x\n"),
+            ("cu/ban/guide.md", "x\n"),
+            // Hồ sơ và danh sách nợ nhắc đường dẫn thì không tính là còn dùng.
+            ("acf-debt.txt", "SR-7\tban-cu/a.md\tu\n"),
+            // Link mã hoá `%XX` vẫn là nhắc tên.
+            ("README.md", "see [guide](cu%2Fban/guide.md)\n"),
+        ]);
+        let (dos, tr) = load(&d);
+        let f = sr66(&d, ".", &dos, &tr);
+        let got: Vec<(&str, Level, usize, String)> = f
+            .iter()
+            .map(|x| (x.sr, x.level, x.line, x.msg.clone()))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                (
+                    "SR-67",
+                    Level::Mark,
+                    3,
+                    "`ban-cu` is abandoned: delete it".to_string()
+                ),
+                (
+                    "SR-67",
+                    Level::Red,
+                    4,
+                    "`cu/ban` is declared abandoned but `README.md` names it".to_string()
+                ),
+                (
+                    "SR-67",
+                    Level::Red,
+                    5,
+                    "abandoned path `nope` has no file in git".to_string()
+                ),
+            ],
+            "{f:?}"
+        );
+        assert!(f[0]
+            .fix
+            .as_deref()
+            .unwrap()
+            .contains("`git rm -r -- 'ban-cu'`"));
+        // Khai đã bỏ không làm bớt lỗi: tệp vẫn phải truy về R cho tới khi xoá.
+        let k = crate::assurance_case::legacy::kinded(Some(&dos), &[]);
+        assert!(!k.covers("ban-cu/a.md"));
+        let names: Vec<String> = tr.iter().map(|(p, _)| p.clone()).collect();
+        assert_eq!(
+            counts(&d, &dos, &names),
+            "file kinds: append-only 0, frozen 0, generated 0, git-ignored 0, abandoned 2 files\n"
+        );
+        // Tên thư mục cuối nhắc nguyên văn ở tệp khác cũng chặn, như `acf survey`.
+        write(&d, &[("notes.txt", "the ban-cu folder\n")]);
+        g(&d, &["add", "-A"]);
+        let (dos, tr) = load(&d);
+        let f = sr66(&d, ".", &dos, &tr);
+        assert_eq!(
+            f[0].msg,
+            "`ban-cu` is declared abandoned but `notes.txt` names it"
+        );
+    }
+
+    #[test]
+    fn sr67_tep_la_va_link() {
+        let rows = "| `a-latin` | abandoned | x |\n| `b-utf16` | abandoned | x |\n| `b-be` | abandoned | x |\n| `c-link` | abandoned | x |\n| `ban cu` | abandoned | x |\n| `m-one` | abandoned | x |\n| `m-two` | abandoned | x |\n";
+        let d = repo(&[
+            ("choices.md", "x\n"),
+            ("problem-space.md", "x\n"),
+            ("solution-space.md", &format!("{KINDS_HEAD}{rows}")),
+            // Hồ sơ ở gốc: tệp hồ sơ không có bảng cũng không tính.
+            ("problem-space/notes.md", "a-latin b-utf16 c-link\n"),
+            ("a-latin/latin-a.md", "x\n"),
+            ("b-utf16/setup-b.md", "x\n"),
+            ("b-be/reg-be.md", "x\n"),
+            ("c-link/linked-c.md", "x\n"),
+            ("ban cu/x.md", "x\n"),
+            // Hai thư mục đã bỏ nhắc nhau: xoá cùng nhau, nên không tính.
+            ("m-one/n.md", "see m-two\n"),
+            ("m-two/n.md", "see m-one\n"),
+        ]);
+        // Tệp Latin-1 (không phải UTF-8) và tệp UTF-16 có BOM vẫn được đọc.
+        let mut latin = b"include a-latin/latin-a.md \xa9\n".to_vec();
+        latin.push(0xa9);
+        std::fs::write(d.join("build.mk"), latin).unwrap();
+        let mut utf16 = vec![0xffu8, 0xfe];
+        for u in "ref b-utf16\r\n".encode_utf16() {
+            utf16.extend(u.to_le_bytes());
+        }
+        std::fs::write(d.join("setup.ps1"), utf16).unwrap();
+        let mut be = vec![0xfeu8, 0xff];
+        for u in "key b-be\r\n".encode_utf16() {
+            be.extend(u.to_be_bytes());
+        }
+        std::fs::write(d.join("tool.reg"), be).unwrap();
+        // Symlink trỏ vào thư mục đã bỏ: xoá thì link gãy.
+        std::fs::create_dir_all(d.join("docs")).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("../c-link/linked-c.md", d.join("docs/g.md")).unwrap();
+        g(&d, &["add", "-A"]);
+        let (dos, tr) = load(&d);
+        let f = sr66(&d, ".", &dos, &tr);
+        let mut want = vec![
+            "`a-latin` is declared abandoned but `build.mk` names it".to_string(),
+            "`b-utf16` is declared abandoned but `setup.ps1` names it".to_string(),
+            "`b-be` is declared abandoned but `tool.reg` names it".to_string(),
+        ];
+        if cfg!(unix) {
+            want.push("`c-link` is declared abandoned but `docs/g.md` names it".into());
+        }
+        want.extend([
+            "`ban cu` is abandoned: delete it".to_string(),
+            "`m-one` is abandoned: delete it".to_string(),
+            "`m-two` is abandoned: delete it".to_string(),
+        ]);
+        let got: Vec<String> = msgs(&f)
+            .into_iter()
+            .filter(|m| cfg!(unix) || !m.contains("c-link"))
+            .collect();
+        assert_eq!(got, want, "{f:?}");
+        let fix = |p: &str| {
+            f.iter()
+                .find(|x| x.msg.contains(p))
+                .and_then(|x| x.fix.clone())
+                .unwrap()
+        };
+        assert!(fix("`ban cu`").starts_with("`git rm -r -- 'ban cu'`"));
+        assert_eq!(quoted("it's"), "'it'\\''s'");
+        assert!(in_dossier("ac", "ac/evidence/x.md"));
+        assert!(!in_dossier("ac", "choices.md"));
+        assert!(in_dossier(".", "solution-space/design.md"));
+        assert!(!in_dossier(".", "solution-space/x/y.md"));
+        assert!(!in_dossier(".", "solution-space/notes.txt"));
+        assert!(!in_dossier("./", "README.md"));
+    }
+
+    #[test]
+    fn sr67_ho_so_trong_thu_muc() {
+        // Hồ sơ ở `ac/`: mọi tệp dưới đó (cả bằng chứng) nhắc đường dẫn thì không tính; tệp ngoài
+        // hồ sơ trùng tên tệp hồ sơ thì vẫn tính.
+        let d = repo(&[
+            ("ac/choices.md", "x\n"),
+            ("ac/problem-space.md", "x\n"),
+            (
+                "ac/solution-space.md",
+                &format!("{KINDS_HEAD}| `ban-cu` | abandoned | x |\n"),
+            ),
+            ("ac/evidence/survey.md", "ban-cu: abandoned\n"),
+            ("ban-cu/a.md", "x\n"),
+        ]);
+        let tr = crate::trace::load_files(&d).unwrap();
+        let dos = Dossier::load(&d.join("ac")).unwrap();
+        let f = sr66(&d, "ac", &dos, &tr);
+        assert_eq!(msgs(&f), ["`ban-cu` is abandoned: delete it"], "{f:?}");
+        write(&d, &[("solution-space.md", "ban-cu\n")]);
+        g(&d, &["add", "-A"]);
+        let tr = crate::trace::load_files(&d).unwrap();
+        let f = sr66(&d, "ac", &dos, &tr);
+        assert_eq!(
+            msgs(&f),
+            ["`ban-cu` is declared abandoned but `solution-space.md` names it"],
+            "{f:?}"
+        );
     }
 
     #[test]
@@ -463,17 +771,17 @@ mod tests {
         // Tệp git bỏ qua ngoài mọi đường dẫn `git-ignored` thì không đếm.
         write(&d, &[("tmp/x", "x")]);
         let (dos, tr) = load(&d);
-        let f = sr66(&d, &dos, &tr);
+        let f = sr66(&d, ".", &dos, &tr);
         assert_eq!(
             msgs(&f),
-            ["unknown file kind `reference` (known: append-only, frozen, generated, git-ignored)"],
+            ["unknown file kind `reference` (known: append-only, frozen, generated, git-ignored, abandoned)"],
             "{f:?}"
         );
         assert_eq!(f[0].line, 5);
         let names: Vec<String> = tr.iter().map(|(p, _)| p.clone()).collect();
         assert_eq!(
             counts(&d, &dos, &names),
-            "file kinds: append-only 2, frozen 1, generated 1, git-ignored 0 files\n"
+            "file kinds: append-only 2, frozen 1, generated 1, git-ignored 0, abandoned 0 files\n"
         );
         // Chưa có dòng loại nào thì không in.
         let e = repo(&[

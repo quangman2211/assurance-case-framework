@@ -24,7 +24,7 @@ mod trace;
 mod vertical_slice;
 
 use assurance_case::proof1::{Dossier, Finding, Level};
-use assurance_case::{debt, decision, method, partitioning, proof1, subdomain};
+use assurance_case::{debt, decision, kinds, method, partitioning, proof1, subdomain};
 use choice::{ownerguard, quadrant, statements};
 use fitness_function::{coldread, mutants, naming, snapshots};
 use installation::{install, scaffold, tools};
@@ -144,7 +144,7 @@ fn check(
     tracked.retain(|(p, _)| !p.starts_with(&format!("{refdir}/")));
     let names: Vec<String> = tracked.iter().map(|(p, _)| p.clone()).collect();
     all.extend(partitioning::sr47(cfg, &d, &names, &public));
-    all.extend(assurance_case::kinds::sr66(root, &d, &tracked));
+    all.extend(kinds::sr66(root, &cfg.dossier, &d, &tracked));
     // SR-7 bật bằng `require_trace = true` và cần có chỗ để truy về: hồ sơ chưa có R
     // hay Goal thì chưa xét, trừ khi dự án đã có danh sách nợ (SR-59): dự án có code mà
     // chưa có R thì mọi tệp vào vùng chưa áp ngay từ đầu (C-147).
@@ -722,7 +722,7 @@ fn run_check(here: &Path, cfg: &config::Config, flags: &CheckFlags) -> ExitCode 
                         b,
                     )?);
                     f.extend(assurance_case::frozen::sr65_base(here, &cfg.dossier, b)?);
-                    f.extend(assurance_case::kinds::sr66_base(here, &cfg.dossier, b)?);
+                    f.extend(kinds::sr66_base(here, &cfg.dossier, b)?);
                     Ok(f)
                 });
                 match more {
@@ -744,7 +744,7 @@ fn run_check(here: &Path, cfg: &config::Config, flags: &CheckFlags) -> ExitCode 
                         .map(|(p, _)| p)
                         .filter(|p| !p.starts_with(&refdir))
                         .collect();
-                    assurance_case::kinds::counts(here, &d, &names)
+                    kinds::counts(here, &d, &names)
                 })
                 .unwrap_or_default();
             print!("{text}{}{kinds}", debt::summary(left));
