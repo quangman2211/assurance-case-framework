@@ -169,11 +169,10 @@ pub fn sr59_base(
     }
     let mb = String::from_utf8_lossy(&mb.stdout).trim().to_string();
     let after = std::fs::read_to_string(root.join(FILE)).unwrap_or_default();
-    let diff = git(&["diff", "--name-only", &mb])?;
-    let changed: Vec<String> = String::from_utf8_lossy(&diff.stdout)
-        .lines()
+    let diff = git(&["diff", "-z", "--name-only", &mb])?;
+    let changed: Vec<String> = crate::assurance_case::legacy::names_z(&diff.stdout)
+        .into_iter()
         .filter(|f| !kinded.covers(f))
-        .map(str::to_string)
         .collect();
     let finding = |line, msg, fix: &str| Finding {
         sr: "SR-59",
@@ -486,6 +485,18 @@ mod tests {
         )
         .unwrap()
         .is_empty());
+    }
+
+    #[test]
+    fn sr59_ten_tep_la() {
+        // Tên tệp có `"` hay tab thì `git diff --name-only` (không `-z`) bọc trong ngoặc kép và
+        // thoát ký tự, nên không khớp dòng nợ; đọc bằng `-z` thì khớp.
+        let d = testutil::repo(&[("a\"b.rs", "x\n"), (FILE, "SR-7\ta\"b.rs\tu\n")]);
+        testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
+        std::fs::write(d.join("a\"b.rs"), "y\n").unwrap();
+        let f = sr59_base(&d, "base", &Kinded::default()).unwrap();
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert!(f[0].msg.contains("`a\"b.rs` changed"), "{}", f[0].msg);
     }
 
     #[test]
