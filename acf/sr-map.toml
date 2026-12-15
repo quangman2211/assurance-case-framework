@@ -195,4 +195,4 @@ checks = ["acf/src/assurance_case/debt.rs#sr59_ghi_va_tru_no", "acf/src/assuranc
 checks = ["acf/src/assurance_case/debt.rs#sr60_xep_cum_theo_churn", "acf/src/installation/tools.rs#debt_record_ghi_lan_dau"]
 
 [SR-61]
-checks = ["acf/src/assurance_case/import.rs#sr61_dem_dong_theo_loai", "acf/src/assurance_case/import.rs#sr61_doc_thu_muc", "acf/src/installation/tools.rs#import_report_qua_lenh"]
+checks = ["acf/src/assurance_case/import.rs#sr61_dem_dong_theo_loai", "acf/src/assurance_case/import.rs#sr61_doc_thu_muc", "acf/src/assurance_case/import.rs#sr61_cho_trong_ho_so_moi", "acf/src/installation/tools.rs#import_report_qua_lenh"]
