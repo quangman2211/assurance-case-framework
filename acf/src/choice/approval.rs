@@ -85,13 +85,16 @@ impl Api for Gh {
             ));
         }
         match json::parse(&String::from_utf8_lossy(&out.stdout))? {
-            Value::Arr(pages) => Ok(pages
-                .into_iter()
-                .flat_map(|p| match p {
-                    Value::Arr(a) => a,
-                    _ => Vec::new(),
-                })
-                .collect()),
+            Value::Arr(pages) => {
+                let mut out = Vec::new();
+                for p in pages {
+                    match p {
+                        Value::Arr(a) => out.extend(a),
+                        _ => return Err(format!("{path}: a page is not a list")),
+                    }
+                }
+                Ok(out)
+            }
             _ => Err(format!("{path}: not a list")),
         }
     }
