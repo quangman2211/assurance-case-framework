@@ -612,6 +612,17 @@ mod tests {
     }
 
     #[test]
+    fn sr64_tep_chua_commit_khong_phai_so() {
+        // Tệp mới chỉ có trong index, chưa commit nào: không phải sổ.
+        let d = crate::testutil::repo(&[("a.md", "x\n")]);
+        crate::testutil::write(&d, &[("moi.md", "x\n")]);
+        crate::testutil::git(&d, &["add", "moi.md"]);
+        assert_eq!(log_commits(&d, "moi.md", "HEAD"), Some(0));
+        assert!(!log_history(&d, "moi.md"));
+        assert!(log_history(&d, "a.md"));
+    }
+
+    #[test]
     fn sr64_so_ghi_o_hai_nhanh() {
         // Sổ ghi thêm ở hai nhánh song song rồi merge: vẫn là sổ chỉ ghi thêm, gỡ xung đột theo
         // thứ tự nào cũng được. Gỡ mà mất dòng thì không phải sổ.

@@ -470,20 +470,25 @@ pub fn sr62_63(
     };
     let mut out = Vec::new();
     if !dirs.is_empty() {
-        // Sổ trong hồ sơ cũ thoát SR-62, nhưng một sổ khai mới trong nhánh chỉ thoát khi tệp chưa
-        // có ở điểm rẽ, hay khi ấy đã là sổ thật (`survey::log_at`): khai một hồ sơ cũ là sổ rồi
-        // ghi thêm vào nó không né được SR-62.
-        let existed = |f: &str| {
-            git(&["cat-file", "-e", &format!("{mb}:{f}")]).is_ok_and(|o| o.status.success())
-        };
-        let exempt = |f: &str| {
-            under(f, &base_logs)
-                || (under(f, logs)
-                    && (!existed(f) || crate::assurance_case::survey::log_at(root, f, &mb)))
-        };
-        let lines: Vec<_> = added(&diff_of(dirs)?)
+        // Sổ trong hồ sơ cũ thoát SR-62 khi đã khai ở điểm rẽ. Sổ khai mới trong nhánh chỉ thoát
+        // khi ở điểm rẽ tệp đã là sổ thật (`survey::log_at`; tệp chưa có thì không): khai một hồ
+        // sơ cũ là sổ, hay đổi tên, chuyển, chép nó sang tệp mới rồi khai, mà ghi thêm vào thì
+        // vẫn đỏ. Sổ mới trong hồ sơ cũ khai ở một PR trước, rồi mới ghi. Xét mỗi tệp một lần.
+        let all = added(&diff_of(dirs)?);
+        let free: BTreeSet<&str> = all
+            .iter()
+            .map(|(f, _, _)| f.as_str())
+            .collect::<BTreeSet<_>>()
             .into_iter()
-            .filter(|(f, _, _)| !exempt(f))
+            .filter(|f| {
+                under(f, &base_logs)
+                    || (under(f, logs) && crate::assurance_case::survey::log_at(root, f, &mb))
+            })
+            .collect();
+        let lines: Vec<_> = all
+            .iter()
+            .filter(|(f, _, _)| !free.contains(f.as_str()))
+            .cloned()
             .collect();
         out.extend(sr62(&lines, defined));
     }
@@ -713,16 +718,33 @@ mod tests {
             .collect();
         files.sort();
         assert_eq!(files, ["docs/cu.md", "docs/sua.md"], "{f:?}");
-        // Sổ mới tạo trong nhánh (chưa có ở điểm rẽ) thì được.
+        // Đổi tên hay chép hồ sơ cũ sang tệp mới, khai là sổ rồi ghi thêm: vẫn đỏ. Sổ mới trong
+        // hồ sơ cũ phải khai ở một PR trước (khi ấy nó đã khai ở điểm rẽ).
         crate::testutil::write(
             &d,
             &[
                 ("docs/cu.md", "| BR-1 | a |\n"),
                 ("docs/sua.md", "| BR-1 | x |\n| BR-2 | y |\n"),
-                ("docs/so-moi.md", "| L-1 | a |\n"),
+                ("docs/cu2.md", "| BR-1 | a |\n| BR-9 | moi |\n"),
             ],
         );
-        let logs = vec!["docs/so-moi.md".to_string()];
+        crate::testutil::git(&d, &["add", "-A"]);
+        let logs = vec!["docs/cu2.md".to_string()];
+        let f = sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base").unwrap();
+        assert_eq!(
+            f.iter()
+                .map(|x| (x.sr, x.file.display().to_string()))
+                .collect::<Vec<_>>(),
+            [
+                ("SR-62", "docs/cu2.md".to_string()),
+                ("SR-62", "docs/cu2.md".to_string())
+            ],
+            "{f:?}"
+        );
+        // Sổ thật ở điểm rẽ (`docs/k.md`), khai trong nhánh rồi ghi thêm: được.
+        crate::testutil::git(&d, &["rm", "-q", "-f", "docs/cu2.md"]);
+        crate::testutil::write(&d, &[("docs/k.md", "a\nb\nc\n")]);
+        let logs = vec!["docs/k.md".to_string()];
         assert!(sr62_63(&d, &dirs, &logs, &BTreeSet::new(), "base")
             .unwrap()
             .is_empty());
