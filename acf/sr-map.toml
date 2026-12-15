@@ -23,7 +23,7 @@ checks = ["acf/src/choice/who.rs#for_sr", "acf/src/choice/who.rs#for_path", "acf
 checks = ["acf/src/assurance_case/proof1.rs#sr6"]
 
 [SR-7]
-checks = ["acf/src/trace/mod.rs#sr7", "acf/src/trace/mod.rs#mod_children", "acf/src/trace/mod.rs#map_at", "acf/src/trace/mod.rs#sr7_truy_theo_bang_dong_va_module", "acf/src/trace/mod.rs#doc_bang_theo_khoa", "acf/src/main.rs#tep_rieng_khong_can_truy"]
+checks = ["acf/src/trace/mod.rs#sr7", "acf/src/trace/mod.rs#mod_children", "acf/src/trace/mod.rs#map_at", "acf/src/trace/mod.rs#sr7_truy_theo_bang_dong_va_module", "acf/src/trace/mod.rs#doc_bang_theo_khoa", "acf/src/main.rs#tep_rieng_khong_can_truy", "acf/tests/acf_cli.rs#tep_co_loai_chi_chiu_luat_cua_loai"]
 
 [SR-8]
 checks = ["acf/src/trace/mod.rs#impact"]
@@ -189,7 +189,7 @@ checks = ["acf/src/vertical_slice/show.rs#show", "acf/src/vertical_slice/show.rs
 checks = ["acf/src/assurance_case/next.rs#next", "acf/src/assurance_case/next.rs#sr58_ma_ke_tiep", "acf/src/assurance_case/next.rs#sr58_loai_la", "acf/src/installation/tools.rs#new_in_ma_ke_tiep"]
 
 [SR-59]
-checks = ["acf/src/assurance_case/debt.rs#sr59_ghi_va_tru_no", "acf/src/assurance_case/debt.rs#sr59_chi_duoc_bot", "acf/src/assurance_case/debt.rs#sr59_lenh_record_va_base", "acf/src/installation/tools.rs#debt_record_ghi_lan_dau"]
+checks = ["acf/src/assurance_case/debt.rs#sr59_ghi_va_tru_no", "acf/src/assurance_case/debt.rs#sr59_chi_duoc_bot", "acf/src/assurance_case/debt.rs#sr59_lenh_record_va_base", "acf/src/installation/tools.rs#debt_record_ghi_lan_dau", "acf/tests/acf_cli.rs#tep_co_loai_chi_chiu_luat_cua_loai"]
 
 [SR-60]
 checks = ["acf/src/assurance_case/debt.rs#sr60_xep_cum_theo_churn", "acf/src/installation/tools.rs#debt_record_ghi_lan_dau"]

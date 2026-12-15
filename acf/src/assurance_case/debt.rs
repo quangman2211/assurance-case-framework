@@ -153,7 +153,7 @@ pub fn write_record(root: &Path, findings: &[Finding]) -> (String, u8) {
 
 /// Với `--base`: dòng mới thêm vào danh sách so với điểm rẽ là đỏ (nhánh gốc chưa có danh
 /// sách thì đây là lần ghi đầu, không xét); tệp đã sửa từ điểm rẽ mà còn dòng SR-7 là đỏ.
-pub fn sr59_base(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
+pub fn sr59_base(root: &Path, base: &str, kinded: &[String]) -> Result<Vec<Finding>, String> {
     let git = |args: &[&str]| {
         Command::new("git")
             .arg("-C")
@@ -171,6 +171,7 @@ pub fn sr59_base(root: &Path, base: &str) -> Result<Vec<Finding>, String> {
     let diff = git(&["diff", "--name-only", &mb])?;
     let changed: Vec<String> = String::from_utf8_lossy(&diff.stdout)
         .lines()
+        .filter(|f| !crate::assurance_case::legacy::under(f, kinded))
         .map(str::to_string)
         .collect();
     let finding = |line, msg, fix: &str| Finding {
@@ -435,7 +436,7 @@ mod tests {
         let (f, n) = settle(&d, vec![red("SR-13", "x.md", 1, "l")]);
         assert_eq!((f.len(), n), (1, None));
         assert!(
-            sr59_base(&d, "base").unwrap().is_empty(),
+            sr59_base(&d, "base", &[]).unwrap().is_empty(),
             "chưa có danh sách ở nhánh gốc"
         );
         let (out, code) = write_record(&d, &[red("SR-13", "x.md", 1, "l")]);
@@ -452,17 +453,17 @@ mod tests {
         testutil::git(&d, &["commit", "-q", "-m", "nợ"]);
         testutil::git(&d, &["checkout", "-q", "-b", "pr"]);
         std::fs::write(d.join(FILE), "SR-13\tx.md\tl\nSR-13\tx.md\tm\n").unwrap();
-        let f = sr59_base(&d, "base").unwrap();
+        let f = sr59_base(&d, "base", &[]).unwrap();
         assert_eq!(f.len(), 1);
         assert_eq!((f[0].sr, f[0].line, f[0].level), ("SR-59", 2, Level::Red));
         assert!(f[0].msg.contains("SR-13 x.md m"), "{}", f[0].msg);
-        assert!(sr59_base(&d, "no-such-branch").is_err());
+        assert!(sr59_base(&d, "no-such-branch", &[]).is_err());
         // Sửa một tệp còn dòng SR-7 thì đỏ, kể cả khi danh sách không đổi.
         std::fs::write(d.join(FILE), "SR-7\tx.md\tu\n").unwrap();
         testutil::git(&d, &["commit", "-qam", "vùng"]);
         testutil::git(&d, &["branch", "-f", "base"]);
         std::fs::write(d.join("x.md"), "y\n").unwrap();
-        let f = sr59_base(&d, "base").unwrap();
+        let f = sr59_base(&d, "base", &[]).unwrap();
         assert_eq!(f.len(), 1);
         assert_eq!((f[0].sr, f[0].line, f[0].level), ("SR-59", 1, Level::Red));
         assert!(f[0].msg.contains("`x.md` changed"), "{}", f[0].msg);
@@ -471,6 +472,10 @@ mod tests {
             .as_deref()
             .unwrap_or("")
             .contains("characterization test"));
+        // Tệp đã có loại (sổ, hồ sơ cũ) thì không coi là chưa áp (C-150).
+        assert!(sr59_base(&d, "base", &["x.md".to_string()])
+            .unwrap()
+            .is_empty());
     }
 
     #[test]

@@ -520,3 +520,88 @@ fn co_mutants_va_cold_read() {
     );
     assert_eq!(acf(&["check", "--base"], &d).0, 2);
 }
+
+#[test]
+fn tep_co_loai_chi_chiu_luat_cua_loai() {
+    // C-149, C-150: sổ chỉ ghi thêm và hồ sơ cũ không bị SR-7 bắt truy về R, không bị SR-59
+    // coi là chưa áp; chúng chỉ chịu SR-63 và SR-62.
+    let d = tmp("kinds");
+    let g = |a: &[&str]| {
+        let o = Command::new("git")
+            .args(a)
+            .current_dir(&d)
+            .output()
+            .unwrap();
+        assert!(o.status.success(), "{a:?}");
+    };
+    g(&["init", "-q", "-b", "base"]);
+    g(&["config", "user.name", "t"]);
+    g(&["config", "user.email", "t@t"]);
+    assert_eq!(acf(&["init"], &d).0, 0);
+    let w = |p: &str, t: &str| {
+        let p = d.join(p);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, t).unwrap();
+    };
+    let design = "assurance-case/solution-space/design.md";
+    let text = std::fs::read_to_string(d.join(design)).unwrap();
+    w(
+        design,
+        &text.replace(
+            "|---|---|---|\n\nKinds",
+            "|---|---|---|\n| `docs/so/` | append-only | test |\n\nKinds",
+        ),
+    );
+    assert!(std::fs::read_to_string(d.join(design))
+        .unwrap()
+        .contains("`docs/so/`"));
+    let toml = std::fs::read_to_string(d.join("acf.toml")).unwrap();
+    w(
+        "acf.toml",
+        &format!("{toml}legacy_records = [\"docs/old/\"]\n"),
+    );
+    w("docs/so/log.md", "a\nb\n");
+    w("docs/old/r.md", "| R-1 | x |\n| R-2 | y |\n");
+    w("notes.md", "n\n");
+    g(&["add", "-A"]);
+    let (code, out, err) = acf(&["debt", "record"], &d);
+    assert_eq!(code, 0, "{out}{err}");
+    let debt = std::fs::read_to_string(d.join("acf-debt.txt")).unwrap();
+    assert!(debt.contains("SR-7\tnotes.md"), "{debt}");
+    assert!(
+        !debt.contains("docs/"),
+        "debt record bỏ tệp đã có loại: {debt}"
+    );
+    // Dòng nợ cũ của tệp đã có loại (ghi trước khi khai loại) thì đỏ, kèm cách sửa: xoá đi.
+    w("acf-debt.txt", &format!("{debt}SR-7\tdocs/so/log.md\tu\n"));
+    let (code, out, _) = acf(&["check"], &d);
+    assert_eq!(code, 1, "{out}");
+    assert!(
+        out.contains("`SR-7 docs/so/log.md u` no longer happens"),
+        "{out}"
+    );
+    w("acf-debt.txt", &debt);
+    g(&["add", "-A"]);
+    g(&["commit", "-q", "-m", "base"]);
+    g(&["checkout", "-q", "-b", "pr"]);
+    let check = |want: i32, has: &str, case: &str| {
+        let (code, out, err) = acf(&["check", "--base", "base"], &d);
+        assert_eq!(code, want, "{case}: {out}{err}");
+        assert!(out.contains(has), "{case}: {out}");
+        assert!(
+            !out.contains("SR-59") && !out.contains("RED  SR-7"),
+            "{case}: {out}"
+        );
+        g(&["checkout", "-q", "."]);
+    };
+    w("docs/so/log.md", "a\nb\nc\n");
+    check(0, "green", "thêm dòng cuối sổ");
+    w("docs/old/r.md", "| R-1 | x |\n");
+    check(0, "green", "xoá dòng hồ sơ cũ");
+    w("docs/old/r.md", "| R-1 | moved to R-9 |\n| R-2 | y |\n");
+    check(0, "green", "đổi dòng hồ sơ cũ thành lời trỏ");
+    w("docs/so/log.md", "a\nX\n");
+    check(1, "SR-63", "sửa giữa sổ");
+    w("docs/old/r.md", "| R-1 | x |\n| R-2 | y |\n| R-3 | z |\n");
+    check(1, "SR-62", "thêm cuối hồ sơ cũ");
+}

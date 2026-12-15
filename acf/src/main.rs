@@ -154,9 +154,10 @@ fn check(
     let adopting = root.join(debt::FILE).is_file();
     if cfg.require_trace && (has_goal || adopting) {
         let own = own_files(cfg);
+        let kinded = assurance_case::legacy::kinded(Some(&d), &cfg.legacy_records);
         let rest: Vec<_> = tracked
             .iter()
-            .filter(|(p, _)| !own.contains(p))
+            .filter(|(p, _)| !own.contains(p) && !assurance_case::legacy::under(p, &kinded))
             .cloned()
             .collect();
         let map = trace::map_at(root, cfg.sr_map.as_deref());
@@ -710,7 +711,9 @@ fn run_check(here: &Path, cfg: &config::Config, flags: &CheckFlags) -> ExitCode 
             }
             let (mut findings, left) = debt::settle(here, findings);
             if let Some(b) = base {
-                let more = debt::sr59_base(here, b).and_then(|mut f| {
+                let dossier = Dossier::load(&here.join(&cfg.dossier)).ok();
+                let kinded = assurance_case::legacy::kinded(dossier.as_ref(), &cfg.legacy_records);
+                let more = debt::sr59_base(here, b, &kinded).and_then(|mut f| {
                     f.extend(assurance_case::legacy::sr62_base(
                         here,
                         &here.join(&cfg.dossier),
