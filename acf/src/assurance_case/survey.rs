@@ -54,12 +54,10 @@ pub fn propose(
             .find(|(p, _)| p == f)
             .and_then(|(_, t)| t.clone())
     };
-    if let Some(f) = files.iter().find(|f| {
-        text(f).is_some_and(|t| {
-            let head: String = t.chars().take(400).collect::<String>().to_lowercase();
-            head.contains("do not edit") || head.contains("@generated")
-        })
-    }) {
+    if let Some(f) = files
+        .iter()
+        .find(|f| text(f).is_some_and(|t| crate::assurance_case::kinds::has_mark(&t)))
+    {
         return ("generated", format!("`{f}` says it is generated"));
     }
     let stems: Vec<&str> = files.iter().filter_map(|f| stem(f)).collect();

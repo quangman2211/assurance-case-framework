@@ -5,6 +5,7 @@ pub mod decision;
 #[allow(dead_code)]
 pub mod frozen;
 pub mod import;
+pub mod kinds;
 pub mod legacy;
 #[allow(dead_code)]
 pub mod method;

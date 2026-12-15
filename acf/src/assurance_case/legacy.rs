@@ -344,6 +344,8 @@ pub struct Kinded {
     /// Lưu trữ đóng băng (SR-65): như sổ, chỉ tệp văn bản được miễn, để khai thư mục code là
     /// đóng băng không né được SR-7.
     pub frozen: Vec<String>,
+    /// Nội dung sinh ra (SR-66): mọi tệp phải có dấu sinh ra ở đầu, nên tệp nào cũng miễn.
+    pub generated: Vec<String>,
 }
 
 impl Kinded {
@@ -354,6 +356,7 @@ impl Kinded {
     pub fn covers(&self, file: &str) -> bool {
         let ext = file.rsplit_once('.').map_or("", |(_, e)| e);
         under(file, &self.legacy)
+            || under(file, &self.generated)
             || (LOG_EXT.contains(&ext) && (under(file, &self.logs) || under(file, &self.frozen)))
     }
 }
@@ -368,6 +371,7 @@ pub fn kinded(d: Option<&Dossier>, dirs: &[String]) -> Kinded {
             .collect(),
         logs: d.map(append_only).unwrap_or_default(),
         frozen: d.map(|d| kind_paths(d, "frozen")).unwrap_or_default(),
+        generated: d.map(|d| kind_paths(d, "generated")).unwrap_or_default(),
     }
 }
 

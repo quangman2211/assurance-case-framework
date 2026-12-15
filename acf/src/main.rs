@@ -144,6 +144,7 @@ fn check(
     tracked.retain(|(p, _)| !p.starts_with(&format!("{refdir}/")));
     let names: Vec<String> = tracked.iter().map(|(p, _)| p.clone()).collect();
     all.extend(partitioning::sr47(cfg, &d, &names, &public));
+    all.extend(assurance_case::kinds::sr66(root, &d, &tracked));
     // SR-7 bật bằng `require_trace = true` và cần có chỗ để truy về: hồ sơ chưa có R
     // hay Goal thì chưa xét, trừ khi dự án đã có danh sách nợ (SR-59): dự án có code mà
     // chưa có R thì mọi tệp vào vùng chưa áp ngay từ đầu (C-147).
@@ -732,7 +733,17 @@ fn run_check(here: &Path, cfg: &config::Config, flags: &CheckFlags) -> ExitCode 
                 }
             }
             let (text, green) = report(&findings, reqs);
-            print!("{text}{}", debt::summary(left));
+            let kinds = Dossier::load(&here.join(&cfg.dossier))
+                .map(|d| {
+                    let names: Vec<String> = trace::load_files(here)
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(|(p, _)| p)
+                        .collect();
+                    assurance_case::kinds::counts(here, &d, &names)
+                })
+                .unwrap_or_default();
+            print!("{text}{}{kinds}", debt::summary(left));
             if green {
                 ExitCode::SUCCESS
             } else {

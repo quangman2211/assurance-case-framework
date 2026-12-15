@@ -666,3 +666,41 @@ fn sr65_luu_tru_dong_bang() {
         "{out}"
     );
 }
+
+#[test]
+fn sr66_loai_va_so_tep() {
+    // C-150: `generated` cần dấu sinh ra ở mọi tệp; loại lạ đỏ; `acf check` in số tệp theo loại.
+    let d = tmp("s66");
+    let g = |a: &[&str]| git_ok(&d, a);
+    g(&["init", "-q", "-b", "base"]);
+    assert_eq!(acf(&["init"], &d).0, 0);
+    let design = d.join("assurance-case/solution-space/design.md");
+    let text = std::fs::read_to_string(&design).unwrap();
+    let with = |rows: &str| {
+        std::fs::write(
+            &design,
+            text.replace(
+                "|---|---|---|\n\nKinds",
+                &format!("|---|---|---|\n{rows}\nKinds"),
+            ),
+        )
+        .unwrap();
+    };
+    with("| `gen` | generated | x |\n");
+    std::fs::create_dir_all(d.join("gen")).unwrap();
+    std::fs::write(d.join("gen/a.rs"), "// @generated\n").unwrap();
+    g(&["add", "-A"]);
+    let (code, out, err) = acf(&["check"], &d);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(
+        out.contains("file kinds: append-only 0, frozen 0, generated 1, git-ignored 0 files\n"),
+        "{out}"
+    );
+    std::fs::write(d.join("gen/b.rs"), "fn b() {}\n").unwrap();
+    with("| `gen` | generated | x |\n| `sach` | reference | x |\n");
+    g(&["add", "-A"]);
+    let (code, out, _) = acf(&["check"], &d);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("RED   SR-66 gen/b.rs:1"), "{out}");
+    assert!(out.contains("unknown file kind `reference`"), "{out}");
+}
