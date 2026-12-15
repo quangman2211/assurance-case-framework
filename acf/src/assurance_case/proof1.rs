@@ -201,15 +201,15 @@ pub fn at(t: &Table, r: &Row) -> String {
     format!("{}:{}", t.file.display(), r.line)
 }
 
-/// Đỏ thành "chỉ báo" khi một trong các mã gây đỏ có trong Unknowns.
-/// R chỉ nằm trong lát `planned` của bảng Slices, không nằm trong lát `open` hay `closed` nào.
+/// R chỉ nằm trong lát `planned` của bảng Slices (nhận bảng như SR-24), không nằm trong lát
+/// `open` hay `closed` nào. Đưa một lát đã bắt đầu về `planned` cần lời chốt (SR-28).
 pub fn planned_only(d: &Dossier) -> BTreeSet<String> {
     let mut planned = BTreeSet::new();
     let mut started = BTreeSet::new();
-    for t in d.tables_with(&["ID", "Slice", "Requirements", "Status"]) {
+    for t in d.tables_with(&["ID", "Slice", "Requirements", "Status", "Trace"]) {
         for r in &t.rows {
             let rs = codes_with(t.cell(r, "Requirements"), "R");
-            if t.cell(r, "Status").trim_matches('`').trim() == "planned" {
+            if t.cell(r, "Status").trim() == "planned" {
                 planned.extend(rs);
             } else {
                 started.extend(rs);
@@ -219,6 +219,7 @@ pub fn planned_only(d: &Dossier) -> BTreeSet<String> {
     planned.difference(&started).cloned().collect()
 }
 
+/// Đỏ thành "chỉ báo" khi một trong các mã gây đỏ có trong Unknowns.
 fn red_unless(unknown: &BTreeSet<String>, causes: &[&str]) -> Level {
     if causes.iter().any(|c| unknown.contains(*c)) {
         Level::Exempt
@@ -323,7 +324,16 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
     let unknown = d.unknown_codes();
     // R chỉ thuộc lát chưa tới lượt (planned): thiếu dòng Argument hay ghi chưa đạt thì chỉ
     // báo, vì mỗi lát một PR và lát sau chưa làm (C-147, C-149). R của lát open hay closed vẫn đỏ.
-    let waiting: BTreeSet<String> = unknown.union(&planned_only(d)).cloned().collect();
+    let planned = planned_only(d);
+    let waiting: BTreeSet<String> = unknown.union(&planned).cloned().collect();
+    // Lời sửa khi chỉ báo: R được miễn vì lát chưa tới lượt thì nói vậy, không bảo tìm Unknowns.
+    let fix_of = |lv: Level, rid: &str, causes: &[&str], fix: String| {
+        if lv == Level::Exempt && !causes.iter().any(|c| unknown.contains(*c)) {
+            format!("none needed now: {rid} belongs only to planned slices; when its slice opens, {fix}")
+        } else {
+            fix_for(lv, fix)
+        }
+    };
     let defined = d.defined();
     let mut out = Vec::new();
 
@@ -361,7 +371,7 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
                         lv,
                         format!("{rid} has no row in the Argument table"),
                     ),
-                    fix_for(lv, fix),
+                    fix_of(lv, rid, &[rid], fix),
                 ));
             }
         }
@@ -491,8 +501,10 @@ pub fn sr9(d: &Dossier) -> Vec<Finding> {
             let lv = red_unless(&waiting, &causes);
             out.push(with_fix(
                 finding("SR-9", at_, ar, lv, format!("{rid} is marked not met")),
-                fix_for(
+                fix_of(
                     lv,
+                    rid,
+                    &causes,
                     format!(
                         "make {rid} met (verify its domain knowledge, add the missing system requirements), then change the status cell of its Argument row ({}); or add {rid} to the Codes cell of an Unknowns row while it is pending",
                         at(at_, ar)
@@ -777,42 +789,54 @@ mod tests {
 
     #[test]
     fn sr9_r_cua_lat_planned_chi_bao() {
-        const SL: &str = "| ID | Slice | Requirements | Status |\n|---|---|---|---|\n";
+        const SL: &str = "| ID | Slice | Requirements | Status | Trace |\n|---|---|---|---|---|\n";
         let with = |rows: &str, slices: &str| {
             let mut d = dossier(rows, "K-2");
             let s = Dossier::from_texts(&[("sl.md", &format!("{SL}{slices}"))]);
             d.tables.extend(s.tables);
-            levels(&sr9(&d))
+            sr9(&d)
         };
         let not_met = "| R-1 | SR-1 | K-1 | đạt |\n| R-2 | | | not met: its slice comes later |\n";
-        // R-2 chỉ thuộc lát planned: chưa đạt hay thiếu dòng Argument chỉ báo.
+        let find = |f: &[Finding], m: &str| f.iter().find(|x| x.msg == m).cloned();
+        // R-2 chỉ thuộc lát planned: chưa đạt hay thiếu dòng Argument chỉ báo, và lời sửa nói
+        // vì lát chưa tới lượt, không bảo tìm dòng Unknowns.
         let f = with(
             not_met,
-            "| SL-1 | a | R-1 | open |\n| SL-2 | b | R-2 | `planned` |\n",
+            "| SL-1 | a | R-1 | open | C-1 |\n| SL-2 | b | R-2 | planned | C-1 |\n",
         );
-        assert!(
-            f.contains(&(Level::Exempt, "R-2 is marked not met".into())),
-            "{f:?}"
-        );
+        let x = find(&f, "R-2 is marked not met").unwrap();
+        assert_eq!(x.level, Level::Exempt);
+        let fix = x.fix.unwrap();
+        assert!(fix.starts_with("none needed now: R-2 belongs only to planned slices; when its slice opens, make R-2 met"), "{fix}");
         let f = with(
             "| R-1 | SR-1 | K-1 | đạt |\n",
-            "| SL-2 | b | R-2 | planned |\n",
+            "| SL-2 | b | R-2 | planned | C-1 |\n",
         );
-        assert!(
-            f.contains(&(Level::Exempt, "R-2 has no row in the Argument table".into())),
-            "{f:?}"
+        let x = find(&f, "R-2 has no row in the Argument table").unwrap();
+        assert_eq!(x.level, Level::Exempt);
+        assert!(x.fix.unwrap().contains("belongs only to planned slices"));
+        // Miễn vì Unknowns thì vẫn lời sửa của Unknowns.
+        let f = with(
+            "| R-1 | SR-1 | K-1 | đạt |\n| R-2 | | K-2 | not met: x |\n",
+            "| SL-2 | b | R-2 | planned | C-1 |\n",
         );
-        // Lát open hay closed, hay R vừa ở lát planned vừa ở lát đã bắt đầu: vẫn đỏ.
+        let fix = find(&f, "R-2 is marked not met").unwrap().fix.unwrap();
+        assert!(fix.contains("exempt by an Unknowns row"), "{fix}");
+        // Lát open hay closed; R ở cả lát planned lẫn lát đã bắt đầu; R không thuộc lát nào;
+        // Status viết trong backtick (SR-24 cũng đỏ); không có bảng Slices: vẫn đỏ.
         for s in [
-            "| SL-2 | b | R-2 | open |\n",
-            "| SL-2 | b | R-2 | closed |\n",
-            "| SL-1 | a | R-2 | open |\n| SL-2 | b | R-2 | planned |\n",
+            "| SL-2 | b | R-2 | open | C-1 |\n",
+            "| SL-2 | b | R-2 | closed | C-1 |\n",
+            "| SL-1 | a | R-2 | open | C-1 |\n| SL-2 | b | R-2 | planned | C-1 |\n",
+            "| SL-1 | a | R-1 | planned | C-1 |\n",
+            "| SL-2 | b | R-2 | `planned` | C-1 |\n",
             "",
         ] {
             let f = with(not_met, s);
-            assert!(
-                f.contains(&(Level::Red, "R-2 is marked not met".into())),
-                "{s}: {f:?}"
+            assert_eq!(
+                find(&f, "R-2 is marked not met").map(|x| x.level),
+                Some(Level::Red),
+                "{s}"
             );
         }
     }

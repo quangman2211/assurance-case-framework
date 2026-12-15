@@ -90,6 +90,9 @@ fn dossier_changes(
         for k in decisions_changed(&p, &old(rel), &after(&p)) {
             changes.push(("SR-28", p.clone(), format!("{k} changed")));
         }
+        for k in crate::choice::sr4::slices_moved_back(&p, &old(rel), &after(&p)) {
+            changes.push(("SR-28", p.clone(), k));
+        }
     }
     // Quyết định cũ không bị xoá hay sửa đè.
     for rel in crate::assurance_case::decision::DESIGN_FILES {
@@ -444,6 +447,36 @@ mod tests {
         )
         .is_empty());
         assert!(pr(&[], "không đổi gì").is_empty());
+    }
+
+    #[test]
+    fn lat_ve_planned_can_choice() {
+        let spec = |s: &str| {
+            format!("| ID | Slice | Requirements | Competency questions | Order | Status | Trace |\n|---|---|---|---|---|---|---|\n| SL-1 | a | R-1 | | 1 | {s} | C-1 |\n")
+        };
+        let run_pr = |msg: &str| {
+            let d = repo(&[
+                ("docs/choices.md", CH),
+                ("docs/solution-space/specification.md", &spec("open")),
+            ]);
+            g(&d, &["checkout", "-q", "-b", "pr"]);
+            write(
+                &d,
+                &[("docs/solution-space/specification.md", &spec("planned"))],
+            );
+            g(&d, &["commit", "-qam", msg]);
+            run(&d, &cfg(), "base").unwrap()
+        };
+        let f = run_pr("đổi");
+        assert!(
+            f.iter().any(|x| x.sr == "SR-28"
+                && x.level == Level::Red
+                && x.msg.contains("slice SL-1 moved back from open to planned")),
+            "{f:?}"
+        );
+        assert!(run_pr("đổi\n\nChoice: C-1")
+            .iter()
+            .all(|x| x.level != Level::Red));
     }
 
     #[test]
