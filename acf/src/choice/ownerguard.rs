@@ -86,9 +86,18 @@ fn dossier_changes(
         for k in decisions_changed(&p, &old(rel), &after(&p)) {
             changes.push(("SR-28", p.clone(), format!("{k} changed")));
         }
-        for k in crate::choice::sr4::slices_moved_back(&p, &old(rel), &after(&p)) {
-            changes.push(("SR-28", p.clone(), k));
-        }
+    }
+    // Lát lùi về `planned`, hay R rời lát đã bắt đầu: xét gộp mọi tệp, để bảng Slices dời tệp,
+    // lát đổi mã hay bị bỏ vẫn thấy.
+    let olds: Vec<(String, String)> = rels.iter().map(|r| (in_dossier(cfg, r), old(r))).collect();
+    let news: Vec<(String, String)> = rels
+        .iter()
+        .map(|r| (in_dossier(cfg, r), after(&in_dossier(cfg, r))))
+        .collect();
+    let o: Vec<(&str, &str)> = olds.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    let n: Vec<(&str, &str)> = news.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+    for (file, msg) in crate::choice::sr4::slice_moves(&o, &n) {
+        changes.push(("SR-28", file, msg));
     }
     // Quyết định cũ không bị xoá hay sửa đè.
     for rel in crate::assurance_case::decision::DESIGN_FILES {
@@ -161,6 +170,8 @@ fn unchosen_slices(
 /// cũ) và bây giờ, không chỉ bốn tệp tên cố định.
 fn dossier_files(root: &Path, cfg: &Config, toml_before: &Config, mb: &str) -> BTreeSet<String> {
     let mut rels: BTreeSet<String> = [
+        "choices.md",
+        "architecture-characteristics.md",
         "problem-space/domain-knowledge.md",
         "problem-space.md",
         "solution-space/specification.md",
@@ -582,6 +593,43 @@ mod tests {
             red(&run_pr(sl, &a, &b, "đổi\n\nChoice: C-3")),
             ["R-10 left slice SL-2d (closed), but no cited choice names both the slice and its requirement"]
         );
+        // A: đổi mã lát đã mở thành lát planned mới, chỉ trích C không liên quan: đỏ.
+        let a7 = format!("{H}{}", row("SL-7", "R-1", "1", "planned"));
+        assert_eq!(
+            red(&run_pr(spec, &open, &a7, "đổi\n\nChoice: C-1")).len(),
+            1
+        );
+        // B: dời bảng sang tệp khác, cùng lúc lùi lát: đỏ.
+        let d = repo(&[("docs/choices.md", &ch), (spec, &open)]);
+        g(&d, &["checkout", "-q", "-b", "pr"]);
+        write(&d, &[(spec, "x\n"), (sl, &back)]);
+        g(&d, &["add", "-A"]);
+        g(&d, &["commit", "-qm", "dời\n\nChoice: C-1"]);
+        let f = red(&run(&d, &cfg(), "base").unwrap());
+        assert!(
+            f.iter()
+                .any(|m| m.starts_with("slice SL-1 (R-1) moved back from open to planned")),
+            "{f:?}"
+        );
+        // Bảng Slices ở `choices.md` hay `architecture-characteristics.md` (Proof 1 cũng đọc hai
+        // tệp này): lùi lát vẫn cần lời chốt nhắc lát và R.
+        for f in ["docs/architecture-characteristics.md", "docs/choices.md"] {
+            let extra = if f == "docs/choices.md" {
+                ch.clone()
+            } else {
+                String::new()
+            };
+            let d = repo(&[("docs/choices.md", &ch), (f, &format!("{extra}\n{open}"))]);
+            g(&d, &["checkout", "-q", "-b", "pr"]);
+            write(&d, &[(f, &format!("{extra}\n{back}"))]);
+            g(&d, &["commit", "-qam", "lùi\n\nChoice: C-1"]);
+            let r = red(&run(&d, &cfg(), "base").unwrap());
+            assert!(
+                r.iter()
+                    .any(|m| m.starts_with("slice SL-1 (R-1) moved back")),
+                "{f}: {r:?}"
+            );
+        }
         // Thêm lát hay đổi thứ tự lát: lời chốt không cần nhắc mã lát.
         let added = format!("{open}{}", row("SL-9", "R-1", "9", "planned"));
         assert!(red(&run_pr(spec, &open, &added, "thêm\n\nChoice: C-1")).is_empty());
