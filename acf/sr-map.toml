@@ -213,7 +213,7 @@ checks = ["acf/src/assurance_case/kinds.rs#sr66_dau_sinh_ra", "acf/src/assurance
 checks = ["acf/src/assurance_case/kinds.rs#sr67_da_bo", "acf/src/assurance_case/kinds.rs#sr67_ho_so_trong_thu_muc", "acf/src/assurance_case/kinds.rs#sr67_tep_la_va_link", "acf/tests/acf_cli.rs#sr67_da_bo_de_xuat_xoa", "acf/src/assurance_case/survey.rs#sr64_de_xuat_loai"]
 
 [SR-68]
-checks = ["acf/src/assurance_case/kinds.rs#sr68_mot_thu_muc_mot_loai", "acf/tests/acf_cli.rs#sr68_loai_o_acf_toml"]
+checks = ["acf/src/assurance_case/kinds.rs#sr68_mot_thu_muc_mot_loai", "acf/src/assurance_case/kinds.rs#sr68_so_trong_ho_so_cu", "acf/tests/acf_cli.rs#sr68_loai_o_acf_toml"]
 
 [SR-65]
 checks = ["acf/src/assurance_case/frozen.rs#sr65_ham_thuan", "acf/src/assurance_case/frozen.rs#sr65_bon_kieu_doi", "acf/src/assurance_case/frozen.rs#sr65_so_thanh_dong_bang", "acf/tests/acf_cli.rs#sr65_luu_tru_dong_bang", "acf/src/assurance_case/frozen.rs#sr65_khong_ne_duoc", "acf/src/assurance_case/frozen.rs#sr65_chi_mien_tep_van_ban"]

@@ -358,23 +358,51 @@ pub fn owner_kinds(legacy: &[String], refdir: &str) -> Vec<(&'static str, Vec<St
     ]
 }
 
+/// Dòng bảng loại `kind` ở `path` được nằm trong đường dẫn `p` của loại `owner` ở `acf.toml`:
+/// sổ (`append-only`, `frozen`) trong thư mục hồ sơ cũ, vì SR-63, SR-65 xét sổ ấy thay SR-62.
+fn nested_ok(owner: &str, p: &str, kind: &str, path: &str) -> bool {
+    owner == "legacy-records"
+        && (kind == "append-only" || kind == "frozen")
+        && path != p
+        && under(path, &[p.to_string()])
+}
+
 /// SR-68: một thư mục một loại. Dòng của bảng loại tệp mà đường dẫn trùng, nằm trong, hay chứa
-/// một đường dẫn của loại khai ở `acf.toml` (`owner`) thì đỏ ở dòng khai.
+/// một đường dẫn của loại khai ở `acf.toml` (`owner`) thì đỏ ở dòng khai, trừ sổ nằm trong thư
+/// mục hồ sơ cũ (`nested_ok`). Hai loại của `acf.toml` lồng nhau thì đỏ ở `acf.toml`.
 pub fn sr68(d: &Dossier, owner: &[(&str, Vec<String>)]) -> Vec<Finding> {
     let mut out = Vec::new();
+    let overlap = |a: &str, b: &str| under(a, &[b.to_string()]) || under(b, &[a.to_string()]);
     for r in rows(d) {
         for (k, ps) in owner {
-            if let Some(p) = ps.iter().find(|p| {
-                under(&r.path, std::slice::from_ref(*p)) || under(p, std::slice::from_ref(&r.path))
-            }) {
+            if let Some(p) = ps
+                .iter()
+                .find(|p| overlap(&r.path, p) && !nested_ok(k, p, &r.kind, &r.path))
+            {
                 out.push(Finding {
                     sr: "SR-68",
                     file: r.file.clone(),
                     line: r.line,
                     level: Level::Red,
                     msg: format!("`{}` overlaps `{p}`, which acf.toml makes kind `{k}`; a folder has one kind", r.path),
-                    fix: Some(format!("the owner confirms `{k}` in acf.toml: delete this row, or ask the owner to take `{p}` out of acf.toml")),
+                    fix: Some(format!("the owner confirms `{k}` in acf.toml: delete this row, or ask the owner to take `{p}` out of acf.toml (a log inside old records may stay `append-only` or `frozen`)")),
                 });
+            }
+        }
+    }
+    for (i, (k1, ps1)) in owner.iter().enumerate() {
+        for (k2, ps2) in &owner[i + 1..] {
+            for p1 in ps1 {
+                if let Some(p2) = ps2.iter().find(|p2| overlap(p1, p2)) {
+                    out.push(Finding {
+                        sr: "SR-68",
+                        file: PathBuf::from("acf.toml"),
+                        line: 1,
+                        level: Level::Red,
+                        msg: format!("`{p1}` (kind `{k1}`) overlaps `{p2}` (kind `{k2}`); a folder has one kind"),
+                        fix: Some("ask the owner to keep each folder under one key of acf.toml".into()),
+                    });
+                }
             }
         }
     }
@@ -392,20 +420,27 @@ pub fn counts(
     owner: &[(&str, Vec<String>)],
 ) -> String {
     let rows = rows(d);
-    let theirs: Vec<String> = owner.iter().flat_map(|(_, ps)| ps.clone()).collect();
-    let owned: Vec<String> = owner
-        .iter()
-        .map(|(k, ps)| format!("{k} {}", tracked.iter().filter(|f| under(f, ps)).count()))
-        .collect();
-    let any_owned = owner
-        .iter()
-        .any(|(_, ps)| tracked.iter().any(|f| under(f, ps)));
-    if rows.is_empty() && !any_owned {
+    let mine: Vec<String> = rows.iter().map(|r| r.path.clone()).collect();
+    // Tệp dưới một dòng của bảng (như sổ trong thư mục hồ sơ cũ) tính cho loại của bảng; còn lại
+    // tính cho loại đầu tiên của `acf.toml` chứa nó, để không tệp nào bị đếm hai lần.
+    let mut n_owned = vec![0usize; owner.len()];
+    for f in tracked.iter().filter(|f| !under(f, &mine)) {
+        if let Some(i) = owner.iter().position(|(_, ps)| under(f, ps)) {
+            n_owned[i] += 1;
+        }
+    }
+    if rows.is_empty() && n_owned.iter().all(|n| *n == 0) {
         return String::new();
     }
+    let owned: Vec<String> = owner
+        .iter()
+        .zip(&n_owned)
+        .map(|((k, _), n)| format!("{k} {n}"))
+        .collect();
+    let theirs: Vec<String> = owner.iter().flat_map(|(_, ps)| ps.clone()).collect();
     let tracked: Vec<String> = tracked
         .iter()
-        .filter(|f| !under(f, &theirs))
+        .filter(|f| under(f, &mine) || !under(f, &theirs))
         .cloned()
         .collect();
     let paths = |k: &str| -> Vec<String> {
@@ -841,11 +876,12 @@ mod tests {
             (
                 "solution-space.md",
                 &format!(
-                    "{KINDS_HEAD}| `ho-so-cu/a` | frozen | x |\n| `refs` | generated | x |\n| `docs` | append-only | x |\n| `nhat-ky` | append-only | x |\n| `x` | legacy-records | x |\n"
+                    "{KINDS_HEAD}| `ho-so-cu/a` | frozen | x |\n| `refs` | generated | x |\n| `docs` | append-only | x |\n| `nhat-ky` | append-only | x |\n| `x` | legacy-records | x |\n| `ho-so-cu/so.md` | append-only | x |\n| `ho-so-cu/g` | generated | x |\n| `ho-so-cu` | frozen | x |\n"
                 ),
             ),
             ("ho-so-cu/a/b.md", "x\n"),
-            ("ho-so-cu/c.md", "x\n"),
+            ("ho-so-cu/so.md", "x\n"),
+            ("ho-so-cu/g/h.rs", "// @generated\n"),
             ("refs/sach.md", "x\n"),
             ("docs/cu/d.md", "x\n"),
             ("nhat-ky/e.md", "x\n"),
@@ -854,16 +890,23 @@ mod tests {
         let (dos, tr) = load(&d);
         let f = sr68(&dos, &owner);
         let got: Vec<(usize, String)> = f.iter().map(|x| (x.line, x.msg.clone())).collect();
+        // Sổ (`append-only`, `frozen`) nằm trong thư mục hồ sơ cũ thì được (SR-63, SR-65 xét
+        // nó thay SR-62); loại khác nằm trong, dòng trùng hay chứa thì đỏ.
         assert_eq!(
             got,
             [
-                (3, "`ho-so-cu/a` overlaps `ho-so-cu`, which acf.toml makes kind `legacy-records`; a folder has one kind".to_string()),
                 (4, "`refs` overlaps `refs`, which acf.toml makes kind `references`; a folder has one kind".to_string()),
                 (5, "`docs` overlaps `docs/cu`, which acf.toml makes kind `legacy-records`; a folder has one kind".to_string()),
+                (9, "`ho-so-cu/g` overlaps `ho-so-cu`, which acf.toml makes kind `legacy-records`; a folder has one kind".to_string()),
+                (10, "`ho-so-cu` overlaps `ho-so-cu`, which acf.toml makes kind `legacy-records`; a folder has one kind".to_string()),
             ],
             "{f:?}"
         );
         assert!(f.iter().all(|x| x.sr == "SR-68" && x.level == Level::Red));
+        assert!(nested_ok("legacy-records", "a", "frozen", "a/b"));
+        assert!(!nested_ok("references", "a", "frozen", "a/b"));
+        assert!(!nested_ok("legacy-records", "a", "frozen", "a"));
+        assert!(!nested_ok("legacy-records", "a/b", "append-only", "a"));
         // Loại do chủ dự án xác nhận mà khai ở bảng: lời sửa chỉ khoá `acf.toml`.
         let f = sr66(&d, ".", &dos, &tr);
         let x = f
@@ -881,12 +924,47 @@ mod tests {
         assert_eq!(owner_key("old-records"), Some("legacy_records"));
         assert_eq!(owner_key("legacy_records"), Some("legacy_records"));
         assert_eq!(owner_key("vendor"), None);
-        // Tệp dưới đường dẫn của `acf.toml` chỉ tính cho loại ấy.
+    }
+
+    #[test]
+    fn sr68_so_trong_ho_so_cu() {
+        // Cấu hình như một repo thật: hồ sơ cũ `docs`, `README.md`; sổ khai trong `docs/so`.
+        let d = repo(&[
+            ("choices.md", "x\n"),
+            ("problem-space.md", "x\n"),
+            (
+                "solution-space.md",
+                &format!(
+                    "{KINDS_HEAD}| `docs/so/a.md` | frozen | x |\n| `docs/so/b.md` | append-only | x |\n"
+                ),
+            ),
+            ("docs/so/a.md", "x\n"),
+            ("docs/so/b.md", "x\n"),
+            ("docs/x.md", "x\n"),
+            ("README.md", "x\n"),
+            ("refs/s.md", "x\n"),
+        ]);
+        let owner = owner_kinds(&["docs".into(), "README.md".into()], "refs");
+        let (dos, tr) = load(&d);
+        assert!(sr68(&dos, &owner).is_empty());
+        // Tệp sổ tính cho loại của bảng, không tính lại cho hồ sơ cũ.
         let names: Vec<String> = tr.iter().map(|(p, _)| p.clone()).collect();
         assert_eq!(
             counts(&d, &dos, &names, &owner),
-            "file kinds: append-only 1, frozen 0, generated 0, git-ignored 0, abandoned 0 files; in acf.toml: legacy-records 3, references 1 files\n"
+            "file kinds: append-only 1, frozen 1, generated 0, git-ignored 0, abandoned 0 files; in acf.toml: legacy-records 2, references 1 files\n"
         );
+        // Hai khoá của `acf.toml` lồng nhau: đỏ ở `acf.toml`, và mỗi tệp chỉ đếm một lần.
+        let owner = owner_kinds(&["refs".into()], "refs");
+        let f = sr68(&dos, &owner);
+        assert_eq!(
+            f.iter().map(|x| (x.file.display().to_string(), x.msg.clone())).collect::<Vec<_>>(),
+            [(
+                "acf.toml".to_string(),
+                "`refs` (kind `legacy-records`) overlaps `refs` (kind `references`); a folder has one kind".to_string()
+            )]
+        );
+        assert!(counts(&d, &dos, &names, &owner)
+            .ends_with("in acf.toml: legacy-records 1, references 0 files\n"));
         // Không có dòng bảng nhưng có tệp dưới `acf.toml`: vẫn in.
         let e = repo(&[
             ("choices.md", "x\n"),
