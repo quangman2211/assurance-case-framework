@@ -36,8 +36,10 @@ pub fn words(s: &str) -> Vec<String> {
         .collect()
 }
 
-/// Dãy từ của các tên ở gốc dự án: bỏ đuôi tệp, bỏ tên bắt đầu bằng `.` và `target`.
+/// Dãy từ của các tên ở gốc dự án: bỏ đuôi tệp, bỏ tên bắt đầu bằng `.` và `target`; trong
+/// repo git bỏ cả tên mà `.gitignore` loại (`trace::project_root_names`).
 pub fn root_words(root: &Path) -> Vec<Vec<String>> {
+    let kept = crate::trace::project_root_names(root);
     let Ok(it) = std::fs::read_dir(root) else {
         return Vec::new();
     };
@@ -46,6 +48,9 @@ pub fn root_words(root: &Path) -> Vec<Vec<String>> {
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().to_string();
             if name.starts_with('.') || name == "target" {
+                return None;
+            }
+            if kept.as_ref().is_some_and(|k| !k.contains(&name)) {
                 return None;
             }
             let stem = if e.path().is_file() {

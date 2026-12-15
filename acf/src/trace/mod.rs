@@ -516,6 +516,44 @@ pub fn d28(root: &Path, d: &Dossier) -> Vec<Finding> {
 }
 
 /// Đọc mọi tệp git theo dõi.
+/// Tệp của dự án trong repo git: tệp git theo dõi cộng tệp chưa theo dõi mà `.gitignore`
+/// không bỏ (`git ls-files --cached --others --exclude-standard`), chỉ tệp còn trên đĩa,
+/// đã xếp. Ngoài repo git (hay không có git) thì `None`, để nơi gọi duyệt thư mục như cũ.
+pub fn project_paths(root: &Path) -> Option<Vec<String>> {
+    let out = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args([
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+        ])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let mut paths: Vec<String> = String::from_utf8_lossy(&out.stdout)
+        .split('\0')
+        .filter(|p| !p.is_empty() && root.join(p).is_file())
+        .map(str::to_string)
+        .collect();
+    paths.sort();
+    paths.dedup();
+    Some(paths)
+}
+
+/// Tên ở gốc của các tệp dự án (`project_paths`): thành phần đầu của mỗi đường dẫn.
+pub fn project_root_names(root: &Path) -> Option<std::collections::BTreeSet<String>> {
+    project_paths(root).map(|ps| {
+        ps.iter()
+            .map(|p| p.split('/').next().unwrap_or(p).to_string())
+            .collect()
+    })
+}
+
 pub fn load_files(root: &Path) -> Result<Vec<(String, Option<String>)>, String> {
     let out = std::process::Command::new("git")
         .arg("-C")

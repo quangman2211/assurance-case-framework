@@ -208,8 +208,12 @@ pub fn load(root: &Path) -> Result<Config, (usize, String)> {
     }
 }
 
-/// Tên ở gốc dự án, trừ `.git` và `target`.
+/// Tên ở gốc dự án: tên gốc của các tệp dự án theo git (bỏ tệp `.gitignore` loại), ngoài
+/// repo git thì mọi tên trừ `.git` và `target`.
 pub fn root_names(root: &Path) -> BTreeSet<String> {
+    if let Some(names) = crate::trace::project_root_names(root) {
+        return names;
+    }
     std::fs::read_dir(root)
         .map(|it| {
             it.flatten()

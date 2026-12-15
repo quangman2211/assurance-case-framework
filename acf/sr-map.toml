@@ -163,7 +163,7 @@ checks = ["acf/src/main.rs#version_line", "acf/tests/acf_cli.rs#version"]
 checks = ["acf/src/installation/scaffold.rs#init", "acf/tests/acf_cli.rs#init_roi_check_roi_init_lai"]
 
 [SR-27]
-checks = ["acf/src/main.rs#check", "acf/src/main.rs#report"]
+checks = ["acf/src/main.rs#check", "acf/src/main.rs#report", "acf/src/main.rs#bo_tep_gitignore_bo"]
 
 # Fitness function của các architecture characteristic (SR-12, C-15).
 

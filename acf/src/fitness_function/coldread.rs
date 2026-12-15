@@ -172,8 +172,12 @@ pub fn breaches(
     Ok(out)
 }
 
-/// Mọi tệp trong repo (trừ `.git/` và `target/`), đường dẫn tương đối dùng `/`.
+/// Mọi tệp trong repo, đường dẫn tương đối dùng `/`: tệp dự án theo git
+/// (`trace::project_paths`), ngoài repo git thì mọi tệp trừ `.git/` và `target/`.
 pub fn repo_files(root: &Path) -> Vec<String> {
+    if let Some(paths) = crate::trace::project_paths(root) {
+        return paths;
+    }
     fn walk(dir: &Path, root: &Path, out: &mut Vec<String>) {
         let Ok(rd) = std::fs::read_dir(dir) else {
             return;
