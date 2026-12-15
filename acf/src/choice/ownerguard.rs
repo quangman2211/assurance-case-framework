@@ -217,7 +217,19 @@ fn sr71(
                     .is_some_and(|row| codes(&row).iter().any(|x| x == sr))
         })
     };
-    crate::choice::sr4::sr_text_changes(before, after)
+    // `<!--` không đóng che cả phần sau khỏi so sánh: báo riêng, để lời báo "removed" của
+    // các SR phía sau không làm hiểu sai.
+    let unclosed = crate::choice::sr4::unclosed_comment(after).map(|line| Finding {
+        sr: "SR-71",
+        file: PathBuf::from(spec),
+        line,
+        level: Level::Red,
+        msg: format!("the comment opened (`<!--`) at line {line} is never closed, so SR-71 cannot read the lines after it"),
+        fix: Some("close the comment with `-->`, or put `<!--` inside backticks if it is text".into()),
+    });
+    unclosed
+        .into_iter()
+        .chain(crate::choice::sr4::sr_text_changes(before, after)
         .into_iter()
         .filter(|(sr, _)| !backs(sr))
         .map(|(sr, line)| Finding {
@@ -227,7 +239,7 @@ fn sr71(
             level: Level::Red,
             msg: format!("{sr} removed or its text changed, but no cited choice (`Choice: C-n`) names {sr}"),
             fix: Some(format!("add a commit whose message has the line \"Choice: C-n\" for an owner's choice that names {sr}, or restore the text of {sr}")),
-        })
+        }))
         .collect()
 }
 
@@ -664,6 +676,78 @@ mod tests {
         assert_eq!(run_pr(&cm, "bỏ", on), vec![1]);
         // PR tắt khoá: luật vẫn chạy theo khoá ở nhánh gốc.
         assert_eq!(run_pr(&doi, "đổi", ""), vec![5]);
+    }
+
+    #[test]
+    fn sr71_comment_trong_code() {
+        use crate::choice::sr4::{sr_text_changes, unclosed_comment};
+        const H: &str = "| A | x |\n|---|---|\n";
+        let rows = |a: &str, b: &str, c: &str| {
+            format!("{H}| SR-1 | {a} |\n| SR-2 | {b} |\n| SR-3 | {c} |\n")
+        };
+        // Các cặp `<!--` … `-->` hiện thành chữ trên trang không che SR-2 (review #202, #207).
+        for (a, c) in [
+            ("`<!--`", "`-->`"),
+            ("``a ` <!--``", "``-->``"),
+            ("x <!--", "-->"),
+            ("x \\<!--", "--\\>"),
+        ] {
+            assert_eq!(
+                sr_text_changes(&rows(a, "hai", c), &rows(a, "HAI", c)),
+                vec![("SR-2".into(), 4)],
+                "{a}"
+            );
+        }
+        // Đoạn văn, code thụt lề và code fence quanh bảng cũng vậy.
+        for (open, close) in [
+            ("Ghi chú <!-- nháp\n\n", "\nhết nháp -->\n"),
+            ("    <!--\n\n", "\n    -->\n"),
+            ("```\n<!--\n```\n", "```\n-->\n```\n"),
+            ("~~~~\n<!--\n~~~~\n", ""),
+        ] {
+            let text = |b: &str| format!("{open}{H}| SR-2 | {b} |\n{close}");
+            let line = open.matches('\n').count() + 3;
+            assert_eq!(
+                sr_text_changes(&text("hai"), &text("HAI")),
+                vec![("SR-2".into(), line)],
+                "{open}"
+            );
+            assert_eq!(unclosed_comment(&text("hai")), None, "{open}");
+        }
+        // Khối comment ở cột đầu thì che: luật chỉ còn trong comment là đã bỏ.
+        let hidden = format!("{H}| SR-1 | một |\n| SR-3 | ba |\n<!--\n| SR-2 | hai |\n-->\n");
+        assert_eq!(
+            sr_text_changes(&rows("một", "hai", "ba"), &hidden),
+            vec![("SR-2".into(), 1)]
+        );
+        // Dời luật vào comment mà cách hẹp giữ chữ (thụt lề, danh sách, `<div>`, đoạn văn):
+        // trang không hiện, nên là bỏ (review #207 lần 2).
+        let base = rows("một", "hai", "ba");
+        let moved = |open: &str, close: &str| {
+            format!("{H}| SR-1 | một |\n| SR-3 | ba |\n\n{open}\n| ID | Luật |\n|---|---|\n| SR-2 | hai |\n{close}\n")
+        };
+        for (open, close) in [
+            (" <!--", " -->"),
+            ("   <!--", "   -->"),
+            ("- Nháp <!--", "  -->"),
+            ("<div><!--", "--></div>"),
+            ("Nháp <!-- cũ", "hết -->"),
+        ] {
+            assert_eq!(
+                sr_text_changes(&base, &moved(open, close)),
+                vec![("SR-2".into(), 1)],
+                "{open}"
+            );
+        }
+        assert!(sr_text_changes(&moved(" <!--", " -->"), &moved(" <!--", " -->")).is_empty());
+        // Khối comment không đóng: báo riêng ở dòng mở, rồi các SR sau nó là bỏ.
+        let base = rows("một", "hai", "ba");
+        let after = format!("{H}| SR-1 | một |\n<!-- x\n| SR-2 | hai |\n| SR-3 | ba |\n");
+        assert_eq!(unclosed_comment(&after), Some(4));
+        let f = sr71("spec.md", &base, &after, &BTreeSet::new(), "");
+        assert!(f[0].msg.contains("line 4 is never closed"), "{}", f[0].msg);
+        assert_eq!(f.iter().map(|f| f.line).collect::<Vec<_>>(), vec![4, 1, 1]);
+        assert!(sr71("spec.md", &base, &base, &BTreeSet::new(), "").is_empty());
     }
 
     #[test]
