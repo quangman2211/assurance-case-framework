@@ -125,42 +125,68 @@ pub fn decision_items(path: &str, text: &str) -> BTreeMap<String, String> {
 /// Lát đã bắt đầu (`open`, `closed`) mà bản sau đưa về `planned`: R của lát `planned` chưa
 /// đạt thì Proof 1 chỉ báo (SR-9), nên đưa lát về `planned` là việc ở cổng, cần lời chốt.
 pub fn slices_moved_back(path: &str, before: &str, after: &str) -> Vec<String> {
-    let rows = |text: &str| -> BTreeMap<String, (String, BTreeSet<String>)> {
-        table::parse(Path::new(path), text)
-            .iter()
-            .filter(|t| t.has_header(&["ID", "Slice", "Requirements", "Status", "Trace"]))
-            .flat_map(|t| {
-                t.rows.iter().map(move |r| {
-                    (
-                        t.cell(r, "ID").trim().to_string(),
-                        (
-                            t.cell(r, "Status").trim().to_string(),
-                            crate::assurance_case::proof1::codes(t.cell(r, "Requirements"))
-                                .into_iter()
-                                .filter(|c| c.starts_with("R-"))
-                                .collect(),
-                        ),
-                    )
+    slice_moves(&[(path, before)], &[(path, after)])
+        .into_iter()
+        .map(|(_, m)| m)
+        .collect()
+}
+
+/// Dòng lát của mọi tệp: (tệp, mã, trạng thái, các R).
+fn slice_rows(files: &[(&str, &str)]) -> Vec<(String, String, String, BTreeSet<String>)> {
+    files
+        .iter()
+        .flat_map(|(path, text)| {
+            table::parse(Path::new(path), text)
+                .into_iter()
+                .filter(|t| t.has_header(&["ID", "Slice", "Requirements", "Status", "Trace"]))
+                .flat_map(|t| {
+                    t.rows
+                        .iter()
+                        .map(|r| {
+                            (
+                                path.to_string(),
+                                t.cell(r, "ID").trim().to_string(),
+                                t.cell(r, "Status").trim().to_string(),
+                                crate::assurance_case::proof1::codes(t.cell(r, "Requirements"))
+                                    .into_iter()
+                                    .filter(|c| c.starts_with("R-"))
+                                    .collect(),
+                            )
+                        })
+                        .collect::<Vec<_>>()
                 })
-            })
-            .collect()
-    };
-    let (a, b) = (rows(before), rows(after));
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// Thay đổi lát làm Proof 1 bỏ qua một R, xét gộp mọi tệp của hồ sơ (bảng Slices dời tệp, lát
+/// đổi mã hay bị bỏ vẫn thấy): lát đã bắt đầu (`open`, `closed`) mà nay cùng mã thành
+/// `planned`; R của một lát đã bắt đầu mà nay không còn nằm trong lát đã bắt đầu nào (sang lát
+/// `planned`, lát đổi mã thành `planned`, hay không còn lát nào). (tệp của dòng cũ, lời).
+pub fn slice_moves(before: &[(&str, &str)], after: &[(&str, &str)]) -> Vec<(String, String)> {
+    let (a, b) = (slice_rows(before), slice_rows(after));
+    let started_now: BTreeSet<&String> = b
+        .iter()
+        .filter(|(_, _, s, _)| s != "planned")
+        .flat_map(|(_, _, _, rs)| rs)
+        .collect();
     let mut out = Vec::new();
-    for (id, (s, rs)) in a.iter().filter(|(_, (s, _))| s != "planned") {
-        let Some((n, now)) = b.get(id) else {
-            continue;
-        };
-        if n == "planned" {
-            let rs: Vec<&str> = rs.iter().map(String::as_str).collect();
-            out.push(format!(
-                "slice {id} ({}) moved back from {s} to planned",
-                rs.join(", ")
+    for (file, id, s, rs) in a.iter().filter(|(_, _, s, _)| s != "planned") {
+        let back = b.iter().any(|(_, i, n, _)| i == id && n == "planned");
+        if back {
+            let list: Vec<&str> = rs.iter().map(String::as_str).collect();
+            out.push((
+                file.clone(),
+                format!(
+                    "slice {id} ({}) moved back from {s} to planned",
+                    list.join(", ")
+                ),
             ));
+            continue;
         }
-        // R rời lát đã bắt đầu (sang lát planned, hay đổi mã) cũng né được Proof 1.
-        for r in rs.difference(now) {
-            out.push(format!("{r} left slice {id} ({s})"));
+        for r in rs.iter().filter(|r| !started_now.contains(r)) {
+            out.push((file.clone(), format!("{r} left slice {id} ({s})")));
         }
     }
     out
@@ -225,7 +251,30 @@ mod tests {
         assert!(f(&t("planned", "open"), &t("open", "closed")).is_empty());
         assert!(f(&t("planned", "planned"), &t("planned", "planned")).is_empty());
         assert!(f(H, &t("planned", "planned")).is_empty());
-        assert!(f(&t("open", "open"), "").is_empty());
+        // Bỏ hẳn lát đã bắt đầu: R của nó không còn ở lát nào.
+        assert_eq!(
+            f(&t("open", "open"), ""),
+            ["R-1 left slice SL-1 (open)", "R-2 left slice SL-2 (open)"]
+        );
+        // Đổi mã lát rồi để planned: R không còn ở lát đã bắt đầu nào.
+        let one = |id: &str, s: &str| format!("{H}| {id} | a | R-1 | | 1 | {s} | C-1 |\n");
+        assert_eq!(
+            f(&one("SL-1", "open"), &one("SL-7", "planned")),
+            ["R-1 left slice SL-1 (open)"]
+        );
+        // R sang một lát đã bắt đầu khác: vẫn được Proof 1 xét, không cần lời chốt ở đây.
+        assert!(f(&one("SL-1", "open"), &one("SL-7", "open")).is_empty());
+        // Bảng dời sang tệp khác, cùng lúc lùi lát: vẫn thấy.
+        assert_eq!(
+            slice_moves(
+                &[("a.md", &one("SL-1", "open"))],
+                &[("a.md", ""), ("b.md", &one("SL-1", "planned"))]
+            ),
+            [(
+                "a.md".to_string(),
+                "slice SL-1 (R-1) moved back from open to planned".to_string()
+            )]
+        );
         // R rời lát open (sang lát planned, hay đổi mã): cần lời chốt; lát planned thì không.
         let u = |a: &str, b: &str| {
             format!("{H}| SL-1 | a | {a} | | 1 | open | C-1 |\n| SL-2 | b | {b} | | 2 | planned | C-1 |\n")
