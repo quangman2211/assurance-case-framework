@@ -437,12 +437,6 @@ pub fn counts(
         .zip(&n_owned)
         .map(|((k, _), n)| format!("{k} {n}"))
         .collect();
-    let theirs: Vec<String> = owner.iter().flat_map(|(_, ps)| ps.clone()).collect();
-    let tracked: Vec<String> = tracked
-        .iter()
-        .filter(|f| under(f, &mine) || !under(f, &theirs))
-        .cloned()
-        .collect();
     let paths = |k: &str| -> Vec<String> {
         rows.iter()
             .filter(|r| r.kind == k)
