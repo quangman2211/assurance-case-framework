@@ -42,6 +42,42 @@ pub fn spec_without_choice(before: &str, after: &str) -> Vec<String> {
         .collect()
 }
 
+/// SR-71 (C-154): các SR có ở bản cũ mà bản mới bỏ, hay đổi chữ ô thứ hai (nội dung
+/// luật), kèm dòng ở bản mới (1 nếu đã bỏ). Thêm SR hay đổi cột khác không tính; dời dòng
+/// mà giữ chữ cũng không, vì so theo mã.
+pub fn sr_text_changes(before: &str, after: &str) -> Vec<(String, usize)> {
+    let rows = |text: &str| {
+        let mut m = BTreeMap::new();
+        for t in table::parse(Path::new(SPEC), text) {
+            for r in &t.rows {
+                let id = r.cells.first().map(|c| c.trim()).unwrap_or("");
+                if id.starts_with("SR-") && codes(id) == [id] {
+                    let body = r.cells.get(1).map(|c| c.trim().to_string());
+                    m.insert(id.to_string(), (body.unwrap_or_default(), r.line));
+                }
+            }
+        }
+        m
+    };
+    let (a, b) = (rows(before), rows(after));
+    a.into_iter()
+        .filter_map(|(id, (text, _))| match b.get(&id) {
+            None => Some((id, 1)),
+            Some((t, line)) if *t != text => Some((id, *line)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Cả dòng của mã C trong `choices.md`, nếu có.
+pub fn choice_row(choices: &str, c: &str) -> Option<String> {
+    table::parse(Path::new("choices.md"), choices)
+        .into_iter()
+        .flat_map(|t| t.rows)
+        .find(|r| r.cells.first().map(|x| x.trim()) == Some(c))
+        .map(|r| r.cells.join(" | "))
+}
+
 /// Lỗi của một dòng C dùng làm căn cứ: thiếu `actionOption`, Tradeoffs,
 /// `Recommendation`, `endTime`, hoặc `agent` không phải chủ dự án.
 pub fn choice_problems(choices: &str, c: &str) -> Vec<String> {

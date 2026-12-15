@@ -201,6 +201,36 @@ fn dossier_files(root: &Path, cfg: &Config, toml_before: &Config, mb: &str) -> B
     rels
 }
 
+/// SR-71 (C-154): dòng SR bị bỏ hay đổi chữ mà không dòng C được trích (`Choice:`) nào
+/// đủ điều kiện SR-4 và nhắc mã SR ấy thì đỏ ở dòng ấy.
+fn sr71(
+    spec: &str,
+    before: &str,
+    after: &str,
+    cited: &BTreeSet<String>,
+    choices: &str,
+) -> Vec<Finding> {
+    let backs = |sr: &str| {
+        cited.iter().any(|c| {
+            crate::choice::sr4::choice_problems(choices, c).is_empty()
+                && crate::choice::sr4::choice_row(choices, c)
+                    .is_some_and(|row| codes(&row).iter().any(|x| x == sr))
+        })
+    };
+    crate::choice::sr4::sr_text_changes(before, after)
+        .into_iter()
+        .filter(|(sr, _)| !backs(sr))
+        .map(|(sr, line)| Finding {
+            sr: "SR-71",
+            file: PathBuf::from(spec),
+            line,
+            level: Level::Red,
+            msg: format!("{sr} removed or its text changed, but no cited choice (`Choice: C-n`) names {sr}"),
+            fix: Some(format!("add a commit whose message has the line \"Choice: C-n\" for an owner's choice that names {sr}, or restore the text of {sr}")),
+        })
+        .collect()
+}
+
 /// Chạy cho các commit từ điểm rẽ với `base` tới HEAD.
 pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String> {
     let mb = git(root, &["merge-base", base, "HEAD"])?.trim().to_string();
@@ -287,6 +317,11 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
             out.push(f("SR-4", &choices_path, p));
         }
     }
+    let spec = in_dossier(cfg, crate::choice::sr4::SPEC);
+    let (sb, sa) = (old(crate::choice::sr4::SPEC), after(&spec));
+    if cfg.sr_change_needs_choice {
+        out.extend(sr71(&spec, &sb, &sa, &cited, &choices));
+    }
     if !cited.is_empty() {
         for (file, what) in unchosen_slices(&changes, &cited, &choices) {
             out.push(f(
@@ -297,11 +332,7 @@ pub fn run(root: &Path, cfg: &Config, base: &str) -> Result<Vec<Finding>, String
         }
     }
     if cited.is_empty() {
-        out.extend(crate::choice::sr4::sr21_base(
-            &in_dossier(cfg, crate::choice::sr4::SPEC),
-            &old(crate::choice::sr4::SPEC),
-            &after(&in_dossier(cfg, crate::choice::sr4::SPEC)),
-        ));
+        out.extend(crate::choice::sr4::sr21_base(&spec, &sb, &sa));
     }
     Ok(out)
 }
@@ -522,6 +553,59 @@ mod tests {
             &["commit", "-q", "--allow-empty", "-m", "x\n\nChoice: C-1"],
         );
         assert!(run(&base, &c, "base").unwrap().is_empty());
+    }
+
+    #[test]
+    fn sr71_doi_dong_sr_can_choice() {
+        const SPEC: &str = "docs/solution-space/specification.md";
+        const H: &str =
+            "| ID | Framework phải | Phenomena | Trace | Check |\n|---|---|---|---|---|\n";
+        let spec = format!("# S\n\n{H}| SR-1 | luật một | PH-1 | R-1 | x |\n| SR-2 | luật hai | PH-1 | R-1 | x |\n");
+        // C-2 nhắc SR-1; C-3 nhắc SR-1 nhưng thiếu `endTime`; C-4 nhắc SR-2.
+        let ch = format!(
+            "{CH}| C-2 | đổi SR-1 | a; b | t | a | owner | 13/12/2026 |\n| C-3 | đổi SR-1 | a; b | t | a | owner | |\n| C-4 | bỏ SR-2 | a; b | t | a | owner | 13/12/2026 |\n"
+        );
+        let run_pr = |after: &str, msg: &str, on: bool| {
+            let d = repo(&[("docs/choices.md", &ch), (SPEC, &spec)]);
+            g(&d, &["checkout", "-q", "-b", "pr"]);
+            write(&d, &[(SPEC, after)]);
+            g(&d, &["commit", "-qam", msg]);
+            let c = Config {
+                sr_change_needs_choice: on,
+                ..cfg()
+            };
+            run(&d, &c, "base")
+                .unwrap()
+                .into_iter()
+                .filter(|f| f.sr == "SR-71")
+                .map(|f| (f.line, f.msg))
+                .collect::<Vec<_>>()
+        };
+        let doi = spec.replace("luật một", "luật một, nới");
+        let f = run_pr(&doi, "đổi", true);
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert_eq!(f[0].0, 5);
+        assert!(f[0].1.starts_with("SR-1 removed or its text changed"));
+        // C-1 không nhắc SR-1; C-3 nhắc nhưng thiếu trường: vẫn đỏ.
+        assert_eq!(run_pr(&doi, "đổi\n\nChoice: C-1", true).len(), 1);
+        assert_eq!(run_pr(&doi, "đổi\n\nChoice: C-3", true).len(), 1);
+        assert!(run_pr(&doi, "đổi\n\nChoice: C-2", true).is_empty());
+        // Không bật khoá thì không xét.
+        assert!(run_pr(&doi, "đổi", false).is_empty());
+        // Bỏ SR-2: đỏ ở dòng 1 tới khi có lời chốt nhắc SR-2.
+        let bo = spec.replace("| SR-2 | luật hai | PH-1 | R-1 | x |\n", "");
+        let f = run_pr(&bo, "bỏ", true);
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert_eq!(f[0].0, 1);
+        assert!(f[0].1.starts_with("SR-2 "));
+        assert!(run_pr(&bo, "bỏ\n\nChoice: C-4", true).is_empty());
+        // Đổi cột khác, thêm SR, dời dòng giữ chữ: không cần.
+        let khac = spec.replace("| R-1 | x |\n| SR-2", "| R-1, C-9 | y |\n| SR-2");
+        assert!(run_pr(&khac, "trace", true).is_empty());
+        let them = format!("{spec}| SR-3 | luật ba | PH-1 | R-1 | x |\n");
+        assert!(run_pr(&them, "thêm", true).is_empty());
+        let doi_cho = format!("# S\n\n## A\n\n{H}| SR-2 | luật hai | PH-1 | R-1 | x |\n\n## B\n\n{H}| SR-1 | luật một | PH-1 | R-1 | x |\n");
+        assert!(run_pr(&doi_cho, "dời", true).is_empty());
     }
 
     #[test]
