@@ -12,7 +12,7 @@ const CODE: &[&str] = &[
     "cpp", "hpp", "cs", "rb", "php", "sh", "sql",
 ];
 
-use crate::assurance_case::legacy::{range, LOG_EXT};
+use crate::assurance_case::legacy::LOG_EXT;
 
 /// Số ngày không đổi để coi là đóng băng hay đã bỏ.
 pub const QUIET_DAYS: u64 = 30;
@@ -64,7 +64,9 @@ pub fn propose(
     }
     let mut stems: Vec<&str> = files.iter().filter_map(|f| stem(f)).collect();
     // Tên thư mục cuối như một từ: link tới thư mục (`huong-dan/`) không có tên tệp.
-    stems.extend(stem(name.rsplit('/').next().unwrap_or(name)));
+    // Tên thư mục cuối so nguyên văn (kể cả tên ngắn, tên chung, có dấu chấm như `v1.2`).
+    let last = name.rsplit('/').next().unwrap_or(name);
+    stems.push(last);
     // Tên tệp kèm đuôi (`index.md`) cũng tính, kể cả tên chung mà `stem` bỏ: link tương đối
     // như `guide/index.md` trỏ tới bằng tên ấy. Thà ra `frozen` còn hơn đề xuất xoá nhầm.
     let bases: Vec<&str> = files
@@ -119,31 +121,78 @@ pub fn in_dossier(name: &str, dossier: &str) -> bool {
 }
 
 /// Tệp có thể là sổ chỉ ghi thêm: tệp văn bản, đổi ít nhất hai lần, chưa từng mất dòng nào.
-/// Chèn giữa thì numstat không thấy; `appended_only` xét tiếp trên từng commit.
+/// Chèn giữa thì numstat không thấy; `log_history` xét tiếp trên từng commit. Sổ mới có một
+/// commit (như sổ chỉ có vài dòng đầu) chưa đủ dấu hiệu, nên chưa ra `append-only`.
 pub fn is_log(f: &str, h: Option<&History>) -> bool {
     let ext = f.rsplit_once('.').map_or("", |(_, e)| e);
     LOG_EXT.contains(&ext) && h.is_some_and(|h| h.commits >= 2 && h.deleted == 0)
 }
 
-/// Trên `git log --first-parent --reverse -p -U0 --format=@%h` của một tệp (commit merge so với
-/// cha đầu, nên sổ ghi thêm ở hai nhánh song song rồi merge vẫn là ghi thêm ở cuối): mỗi commit chỉ thêm dòng ở cuối
-/// tệp (một khối, bắt đầu đúng ở số dòng cũ), không xoá hay sửa dòng nào.
-pub fn appended_only(patch: &str) -> bool {
-    let mut len = 0;
-    let mut seen = false;
+/// Một bước của sổ: bản sau giữ nguyên mọi dòng của bản trước và chỉ thêm dòng ở cuối.
+pub fn appended(prev: &str, cur: &str) -> bool {
+    let (p, c): (Vec<&str>, Vec<&str>) = (prev.lines().collect(), cur.lines().collect());
+    c.len() > p.len() && c[..p.len()] == p[..]
+}
+
+/// Một commit merge của sổ: hai cha đều chỉ ghi thêm sau bản chung `base`, và bản gộp là
+/// `base` cộng đúng các dòng hai bên thêm, ở cuối, theo thứ tự nào cũng được (gỡ xung đột).
+pub fn merged(base: &str, p1: &str, p2: &str, cur: &str) -> bool {
+    let n = base.lines().count();
+    let tail = |t: &str| -> Option<Vec<String>> {
+        let l: Vec<&str> = t.lines().collect();
+        (l.len() >= n && base.lines().eq(l[..n].iter().copied()))
+            .then(|| l[n..].iter().map(|s| s.to_string()).collect())
+    };
+    let (Some(mut a), Some(b), Some(mut c)) = (tail(p1), tail(p2), tail(cur)) else {
+        return false;
+    };
+    a.extend(b);
+    a.sort();
+    c.sort();
+    !c.is_empty() && a == c
+}
+
+/// Sổ chỉ ghi thêm qua lịch sử nhánh chính (`--first-parent`) của tệp `f`: mỗi commit thường
+/// là `appended`, mỗi commit merge là `merged`. Không có commit nào (git lỗi) thì không phải sổ.
+fn log_history(root: &Path, f: &str) -> bool {
+    let run = |args: &[&str]| {
+        crate::assurance_case::legacy::git(root)
+            .args(args)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+    };
+    let show = |rev: &str| run(&["show", &format!("{rev}:{f}")]).unwrap_or_default();
+    let Some(list) = run(&[
+        "log",
+        "--first-parent",
+        "--reverse",
+        "--format=%H %P",
+        "--",
+        f,
+    ]) else {
+        return false;
+    };
     let mut any = false;
-    for l in patch.lines() {
-        if let Some(h) = l.strip_prefix("@@ ") {
-            let ((a, removed), (_, added)) = (range(h, '-'), range(h, '+'));
-            if removed > 0 || seen || a != len {
-                return false;
+    for l in list.lines() {
+        let ids: Vec<&str> = l.split_whitespace().collect();
+        let Some((c, parents)) = ids.split_first() else {
+            continue;
+        };
+        let cur = show(c);
+        let p1 = parents.first().map(|p| show(p)).unwrap_or_default();
+        let ok = match parents {
+            [a, b] => {
+                let mb = run(&["merge-base", a, b]).unwrap_or_default();
+                merged(&show(mb.trim()), &p1, &show(b), &cur)
             }
-            seen = true;
-            any = true;
-            len += added;
-        } else if l.starts_with('@') {
-            seen = false;
+            _ => appended(&p1, &cur),
+        };
+        if !ok {
+            return false;
         }
+        any = true;
     }
     any
 }
@@ -192,23 +241,6 @@ pub fn survey_at(root: &Path, dossier: &str) -> (String, u8) {
         .collect();
     let dossier = crate::assurance_case::legacy::norm(dossier);
     let dossier = dossier.as_str();
-    let patch = |f: &str| {
-        crate::assurance_case::legacy::git(root)
-            .args([
-                "log",
-                "--first-parent",
-                "--reverse",
-                "-p",
-                "-U0",
-                "--format=@%h",
-                "--no-renames",
-                "--",
-                f,
-            ])
-            .output()
-            .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
-            .unwrap_or_default()
-    };
     let mut groups: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     for p in &paths {
         groups.entry(cluster(p)).or_default().push(p);
@@ -219,7 +251,7 @@ pub fn survey_at(root: &Path, dossier: &str) -> (String, u8) {
         let ours = in_dossier(name, dossier);
         let (logs, rest): (Vec<&str>, Vec<&str>) = files
             .iter()
-            .partition(|f| !ours && is_log(f, hist.get(**f)) && appended_only(&patch(f)));
+            .partition(|f| !ours && is_log(f, hist.get(**f)) && log_history(root, f));
         for f in logs {
             *count.entry("append-only").or_default() += 1;
             lines.push(format!(
@@ -274,7 +306,7 @@ mod tests {
             ("src/a.rs".to_string(), Some("use ledger;".to_string())),
             ("docs/so/log.md".to_string(), Some("x".to_string())),
             ("docs/adr/ledger.md".to_string(), Some("x".to_string())),
-            ("sach/x/book.md".to_string(), Some("x".to_string())),
+            ("sach/qq/book.md".to_string(), Some("x".to_string())),
             ("notes/n.md".to_string(), Some("x".to_string())),
             ("ac/p.md".to_string(), Some("x".to_string())),
             (
@@ -291,7 +323,7 @@ mod tests {
             ("src/a.rs", h(1, 0, 0)),
             ("docs/so/log.md", h(3, 0, 50)),
             ("docs/adr/ledger.md", h(1, 4, 40)),
-            ("sach/x/book.md", h(1, 0, 60)),
+            ("sach/qq/book.md", h(1, 0, 60)),
             ("notes/n.md", h(1, 0, 2)),
             ("notes/m.md", h(2, 1, 2)),
         ]
@@ -318,17 +350,20 @@ mod tests {
         assert!(!is_log("x.md", None));
         // Được tệp khác nhắc tên (`ledger`): không phải đã bỏ, mà đóng băng.
         assert_eq!(p("docs/adr", &["docs/adr/ledger.md"]), "frozen");
-        assert_eq!(p("sach/x", &["sach/x/book.md"]), "abandoned");
+        assert_eq!(p("sach/qq", &["sach/qq/book.md"]), "abandoned");
         assert_eq!(p("notes", &["notes/n.md"]), "ask the owner");
         assert_eq!(p("acx", &["notes/n.md"]), "ask the owner");
         // Nhắc tên cụm cũng tính.
-        let all2 = vec![("src/a.rs".to_string(), Some("see sach/x".to_string()))];
+        let all2 = vec![("src/a.rs".to_string(), Some("see sach/qq".to_string()))];
         assert_eq!(
-            propose("sach/x", &["sach/x/book.md"], &all2, &hist, "ac").0,
+            propose("sach/qq", &["sach/qq/book.md"], &all2, &hist, "ac").0,
             "frozen"
         );
         // Một tệp vừa đổi thì cả cụm chưa im.
-        assert_eq!(p("mix", &["sach/x/book.md", "notes/n.md"]), "ask the owner");
+        assert_eq!(
+            p("mix", &["sach/qq/book.md", "notes/n.md"]),
+            "ask the owner"
+        );
     }
 
     #[test]
@@ -359,6 +394,20 @@ mod tests {
         let p4 = |n: &str, f: &[&str]| propose(n, f, &all4, &hist4, "ac").0;
         assert_eq!(p4("docs/huong-dan", &["docs/huong-dan/index.md"]), "frozen");
         assert_eq!(p4("docs/x", &["docs/x/a.md"]), "abandoned");
+        // Tên thư mục ngắn, tên chung, có dấu chấm: vẫn so nguyên văn.
+        let all5 = vec![(
+            "docs/README.md".to_string(),
+            Some("[API](api/) [Tests](tests/) [Ban cu](v1.2/) [Cu](cu)".to_string()),
+        )];
+        for n in ["api", "tests", "v1.2", "cu"] {
+            let f = format!("docs/{n}/guide.md");
+            let hist5: BTreeMap<String, History> = [(f.clone(), h(1, 0, 151))].into();
+            assert_eq!(
+                propose(&format!("docs/{n}"), &[&f], &all5, &hist5, "ac").0,
+                "frozen",
+                "{n}"
+            );
+        }
         // README hay index không ai link tới: cửa vào của thư mục, không đề xuất xoá.
         assert_eq!(p4("docs", &["docs/README.md"]), "frozen");
         assert_eq!(
@@ -392,25 +441,27 @@ mod tests {
 
     #[test]
     fn sr64_chi_them_cuoi() {
-        // Tạo tệp, rồi thêm cuối hai lần.
-        let ok =
-            "@a1\n@@ -0,0 +1,2 @@\n+a\n+b\n@b2\n@@ -2,0 +3 @@\n+c\n@c3\n@@ -3,0 +4,2 @@\n+d\n+e\n";
-        assert!(appended_only(ok));
+        assert!(appended("a\n", "a\nb\n"));
+        assert!(appended("", "a\n"));
+        assert!(!appended("a\n", "a\n"), "không thêm gì");
+        assert!(!appended("a\nb\n", "a\nx\nb\n"), "chèn giữa");
+        assert!(!appended("a\nb\n", "a\nc\n"), "sửa dòng");
+        // Merge: hai bên thêm sau `l1`, gộp theo thứ tự nào cũng được.
+        assert!(merged("l1\n", "l1\nA\n", "l1\nB\n", "l1\nA\nB\n"));
+        assert!(merged("l1\n", "l1\nA\n", "l1\nB\n", "l1\nB\nA\n"));
         assert!(
-            !appended_only(""),
-            "git lỗi hay không có lịch sử: không phải sổ"
+            !merged("l1\n", "l1\nA\n", "l1\nB\n", "l1\nA\n"),
+            "mất dòng B"
         );
-        // Chèn giữa: numstat không thấy dòng xoá nào, nhưng không phải sổ.
-        let mid = "@a1\n@@ -0,0 +1,2 @@\n+a\n+b\n@b2\n@@ -1,0 +2 @@\n+x\n";
-        assert!(!appended_only(mid));
-        // Sửa dòng.
-        assert!(!appended_only("@a1\n@@ -0,0 +1,2 @@\n@b2\n@@ -2 +2 @@\n"));
-        // Hai khối trong một commit: có khối không ở cuối.
-        let two = "@a1\n@@ -0,0 +1,3 @@\n@b2\n@@ -1,0 +2 @@\n@@ -3,0 +5 @@\n";
-        assert!(!appended_only(two));
-        // Commit sau được một khối mới.
-        let next = "@a1\n@@ -0,0 +1 @@\n@b2\n@@ -1,0 +2 @@\n@c3\n@@ -2,0 +3 @@\n";
-        assert!(appended_only(next));
+        assert!(
+            !merged("l1\n", "l1\nA\n", "l1\nB\n", "X\nA\nB\n"),
+            "sửa dòng chung"
+        );
+        assert!(
+            !merged("l1\n", "l2\nA\n", "l1\nB\n", "l1\nA\nB\n"),
+            "một cha sửa"
+        );
+        assert!(!merged("l1\n", "l1\n", "l1\n", "l1\n"), "không thêm gì");
     }
 
     #[test]
@@ -438,29 +489,50 @@ mod tests {
 
     #[test]
     fn sr64_so_ghi_o_hai_nhanh() {
-        // Sổ ghi thêm ở hai nhánh song song rồi merge: vẫn là sổ chỉ ghi thêm.
+        // Sổ ghi thêm ở hai nhánh song song rồi merge: vẫn là sổ chỉ ghi thêm, gỡ xung đột theo
+        // thứ tự nào cũng được. Gỡ mà mất dòng thì không phải sổ.
         use crate::testutil::{git, write};
-        let d = crate::testutil::repo(&[("so.md", "l1\n")]);
-        git(&d, &["checkout", "-q", "-b", "a"]);
-        write(&d, &[("so.md", "l1\nA\n")]);
-        git(&d, &["commit", "-qam", "A"]);
-        git(&d, &["checkout", "-q", "base"]);
-        git(&d, &["checkout", "-q", "-b", "b"]);
-        write(&d, &[("so.md", "l1\nB\n")]);
-        git(&d, &["commit", "-qam", "B"]);
-        git(&d, &["checkout", "-q", "base"]);
-        git(&d, &["merge", "-q", "a"]);
-        // Hai nhánh cùng thêm ở cuối thì git báo xung đột; gỡ bằng cách giữ cả hai dòng.
-        let _ = std::process::Command::new("git")
-            .args(["merge", "-q", "b"])
-            .current_dir(&d)
-            .output();
-        write(&d, &[("so.md", "l1\nA\nB\n")]);
-        git(&d, &["commit", "-qam", "merge b"]);
-        write(&d, &[("so.md", "l1\nA\nB\nC\n")]);
-        git(&d, &["commit", "-qam", "C"]);
-        let (out, _) = survey_at(&d, "ac");
-        assert!(out.contains("so.md\t1 files\tappend-only\t"), "{out}");
+        let run = |merged: &str| {
+            let d = crate::testutil::repo(&[("so.md", "l1\n")]);
+            git(&d, &["checkout", "-q", "-b", "a"]);
+            write(&d, &[("so.md", "l1\nA\n")]);
+            git(&d, &["commit", "-qam", "A"]);
+            git(&d, &["checkout", "-q", "base"]);
+            git(&d, &["checkout", "-q", "-b", "b"]);
+            write(&d, &[("so.md", "l1\nB\n")]);
+            git(&d, &["commit", "-qam", "B"]);
+            git(&d, &["checkout", "-q", "base"]);
+            git(&d, &["merge", "-q", "a"]);
+            // Hai nhánh cùng thêm ở cuối thì git báo xung đột; gỡ bằng tay.
+            let _ = std::process::Command::new("git")
+                .args([
+                    "-c",
+                    "user.name=t",
+                    "-c",
+                    "user.email=t@t",
+                    "merge",
+                    "-q",
+                    "b",
+                ])
+                .current_dir(&d)
+                .output();
+            assert!(
+                d.join(".git/MERGE_HEAD").is_file(),
+                "merge phải dừng ở xung đột"
+            );
+            write(&d, &[("so.md", merged)]);
+            git(&d, &["commit", "-qam", "merge b"]);
+            write(&d, &[("so.md", &format!("{merged}C\n"))]);
+            git(&d, &["commit", "-qam", "C"]);
+            survey_at(&d, "ac").0
+        };
+        for m in ["l1\nA\nB\n", "l1\nB\nA\n"] {
+            let out = run(m);
+            assert!(out.contains("so.md\t1 files\tappend-only\t"), "{m}: {out}");
+        }
+        // Gỡ xung đột mà mất dòng A đã có trên nhánh chính: không phải sổ. (Mất dòng B chưa từng
+        // vào nhánh chính thì nhánh chính không thấy, và đúng là không mất gì.)
+        assert!(!run("l1\nB\n").contains("append-only\t"));
     }
 
     #[test]
