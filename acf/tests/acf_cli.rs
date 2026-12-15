@@ -706,3 +706,31 @@ fn sr66_loai_va_so_tep() {
     assert!(out.contains("RED   SR-66 gen/b.rs:1"), "{out}");
     assert!(out.contains("unknown file kind `reference`"), "{out}");
 }
+
+#[test]
+fn sr67_da_bo_de_xuat_xoa() {
+    // C-150: thư mục đã bỏ không ai nhắc thì `acf check` đề xuất xoá (MARK), không chặn.
+    let d = tmp("s67");
+    let g = |a: &[&str]| git_ok(&d, a);
+    g(&["init", "-q", "-b", "base"]);
+    assert_eq!(acf(&["init"], &d).0, 0);
+    let design = d.join("assurance-case/solution-space/design.md");
+    let text = std::fs::read_to_string(&design).unwrap();
+    std::fs::write(
+        &design,
+        text.replace(
+            "|---|---|---|\n\nKinds",
+            "|---|---|---|\n| `ban cu` | abandoned | x |\n\nKinds",
+        ),
+    )
+    .unwrap();
+    std::fs::create_dir_all(d.join("ban cu")).unwrap();
+    std::fs::write(d.join("ban cu/x.md"), "x\n").unwrap();
+    g(&["add", "-A"]);
+    let (code, out, err) = acf(&["check"], &d);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains("MARK  SR-67"), "{out}");
+    assert!(out.contains("`ban cu` is abandoned: delete it"), "{out}");
+    assert!(out.contains("git rm -r -- 'ban cu'"), "{out}");
+    assert!(out.contains("abandoned 1 files"), "{out}");
+}
