@@ -422,9 +422,27 @@ mod tests {
     }
 
     #[test]
+    fn sr69_luat_chung() {
+        let same = Some(Verdict::Owner(
+            "mode or other change with the same text".into(),
+        ));
+        assert_eq!(sort("x", "modified", "a", "a"), same);
+        assert_eq!(sort("acf.toml", "modified", "a", "a"), same);
+        assert_eq!(sort("x", "modified", "a", "b"), None);
+        assert_eq!(
+            sort("x", "renamed", "a", "b"),
+            Some(Verdict::Owner("file renamed".into()))
+        );
+    }
+
+    #[test]
     fn sr70_port_khong_theo_nen_tang() {
         let mut f = forge();
-        f.proposal = vec![changed(".forge/ci.yml", "added")];
+        // Một tệp trust root trong nhiều tệp là đủ để xếp.
+        f.proposal = vec![
+            changed("src/a.rs", "added"),
+            changed(".forge/ci.yml", "added"),
+        ];
         f.merged = vec![("1".into(), "v2".into()), ("2".into(), "v2".into())];
         f.passed = vec!["2".into()];
         f.pushes = vec!["acf.toml".into(), "src/x.rs".into()];
