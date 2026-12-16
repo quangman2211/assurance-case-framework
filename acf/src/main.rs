@@ -11,6 +11,7 @@ mod nfc;
 
 mod assurance_case;
 mod choice;
+mod code_hosting;
 mod fitness_function;
 mod installation;
 mod reference_corpus;
@@ -381,7 +382,12 @@ fn main() -> ExitCode {
                 && (args.len() == 4 || args.len() == 5) =>
         {
             let expect = args.get(4).map(String::as_str);
-            match choice::approval::run(&choice::approval::Gh, &args[2], &args[3], expect) {
+            match code_hosting::github::approval::run(
+                &code_hosting::github::approval::Gh,
+                &args[2],
+                &args[3],
+                expect,
+            ) {
                 Ok((text, green)) => {
                     print!("{text}");
                     if green {
@@ -401,7 +407,11 @@ fn main() -> ExitCode {
                 && args.len() == 5
                 && args[3] == "--since" =>
         {
-            match choice::audit::audit(&choice::approval::Gh, &args[2], &args[4]) {
+            match code_hosting::github::audit::audit(
+                &code_hosting::github::approval::Gh,
+                &args[2],
+                &args[4],
+            ) {
                 Ok((text, 0)) => {
                     print!("{text}");
                     ExitCode::SUCCESS

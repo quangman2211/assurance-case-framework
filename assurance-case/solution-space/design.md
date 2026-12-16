@@ -50,8 +50,8 @@ Quan hệ (C-156): BC-1 nối BC-2 qua anticorruption layer. BC-1 định nghĩa
 
 | ID | Bounded context | Responsibility | Subdomain | Trace |
 |---|---|---|---|---|
-| BC-1 | Assurance Case Framework | CLI `acf`: sinh hồ sơ, kiểm hồ sơ và code theo các SR, các lệnh công cụ (C-137); đích theo C-156: nói bằng từ của ACF, không nhắc tên nền tảng lưu mã; hôm nay `choice/approval.rs`, `choice/audit.rs`, `choice/who.rs` và `installation/install.rs` còn gọi GitHub, tới lát dời code | SD-1; SD-2; SD-3; SD-4; SD-5; SD-6; SD-7 | D-31; R-3; C-156 |
-| BC-2 | Nền tảng mã | Adapter cho từng nền tảng lưu mã: đọc tệp của một đề xuất thay đổi, lượt chốt trên một phiên bản, thay đổi vào nhánh chính; ghi cấu hình của nền tảng khi cài. Hiện chỉ có adapter GitHub; code còn nằm trong `choice/` và `installation/` tới khi lát dời code xong | SD-8 | D-31; C-156; R-2 |
+| BC-1 | Assurance Case Framework | CLI `acf`: sinh hồ sơ, kiểm hồ sơ và code theo các SR, các lệnh công cụ (C-137); đích theo C-156: nói bằng từ của ACF, không nhắc tên nền tảng lưu mã; port `CodeHosting` ở `choice/owner_approval.rs` (SL-7); hôm nay `choice/who.rs` và `installation/install.rs` còn gọi GitHub, tới SL-8 | SD-1; SD-2; SD-3; SD-4; SD-5; SD-6; SD-7 | D-31; R-3; C-156 |
+| BC-2 | Nền tảng mã | Adapter cho từng nền tảng lưu mã: đọc tệp của một đề xuất thay đổi, lượt chốt trên một phiên bản, thay đổi vào nhánh chính; ghi cấu hình của nền tảng khi cài. Hiện chỉ có adapter GitHub, ở `acf/src/code_hosting/github/` (đọc lượt duyệt, quét sau merge, PC-2); phần CODEOWNERS và phần cài còn nằm trong `choice/` và `installation/` tới SL-8 (PC-3) | SD-8 | D-31; C-156; R-2 |
 
 ## Parallel changes
 
@@ -60,5 +60,5 @@ Mỗi lần thay một thành phần bằng cách dựng cái mới bên cạnh 
 | ID | Replacee | Replacer | Rationale | Closes with | Status |
 |---|---|---|---|---|---|
 | PC-1 | `checks/src/main.rs` (các module luật nó dùng riêng giữ nguyên chỗ, nay `acf` nạp: coldread, docread, json, mutants, naming, snapshots, who) | `checks/src/bin/acf.rs` | C-109 | SL-2e | closed |
-| PC-2 | `acf/src/choice/approval.rs`; `acf/src/choice/audit.rs` | port bằng từ của ACF ở BC-1 và adapter GitHub (đọc lượt duyệt, quét sau merge) của BC-2; tên thư mục theo prefLabel của SD-8, chủ dự án đặt ở SL-7 | D-31 | SL-7 | open |
+| PC-2 | `acf/src/choice/approval.rs`; `acf/src/choice/audit.rs` | port `CodeHosting` bằng từ của ACF ở BC-1 (`acf/src/choice/owner_approval.rs`: luật xếp chung, `run`, `audit`) và adapter GitHub của BC-2 (`acf/src/code_hosting/github/`: pull request, review, CODEOWNERS, lần chạy workflow, lịch sử hoạt động) | D-31 | SL-7 | closed |
 | PC-3 | `acf/src/choice/who.rs#for_path`; `acf/src/installation/install.rs#codeowners`; `acf/src/installation/install.rs#workflow`; `acf/src/installation/install.rs#protection_command`; `acf/src/installation/install.rs#instructions`; `acf/src/installation/install.rs#handle` | port người giữ tệp gốc tin cậy ở BC-1 và adapter GitHub (đọc CODEOWNERS, ghi `.github/` khi cài, lời dặn dùng tài khoản GitHub) của BC-2. `who.rs#for_path` đọc cả CODEOWNERS lẫn danh sách tên công khai (SL-10): ở SL-8 tách hàm, phần CODEOWNERS sang adapter, phần tên công khai ở lại dưới tên hàm khác tới SL-10. Hai hằng `OWNERS_PLACES`, `WORKFLOW` (đường dẫn trong `.github/`, `main.rs` cũng dùng `OWNERS_PLACES`) và dòng `who.rs` nạp `acf/guard/codeowners.rs` (`#[path]`, `mod codeowners`) dời cùng adapter; SR-52 chỉ xét tệp và hàm, nên phần hằng và dòng nạp module chỉ review bắt | D-31 | SL-8 | open |
