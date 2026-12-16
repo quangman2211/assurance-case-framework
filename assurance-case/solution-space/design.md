@@ -45,9 +45,12 @@ Design constraint đã có trong `choices.md`: C-7, C-8, C-10, C-11, C-13, C-15 
 
 Ranh giới mô hình (D-26). Tách context mới khi một từ mang nghĩa khác (K-31).
 
+Quan hệ (C-156): BC-1 nối BC-2 qua anticorruption layer. BC-1 định nghĩa port bằng từ của mình (tệp một đề xuất thay đổi; lượt chốt của chủ dự án trên một phiên bản; thay đổi vào nhánh chính từ một ngày), adapter của BC-2 dịch từ của từng nền tảng sang. Với git, BC-1 là conformist: git là chuẩn ngành, dựa vào được.
+
 | ID | Bounded context | Responsibility | Subdomain | Trace |
 |---|---|---|---|---|
-| BC-1 | Assurance Case Framework | CLI `acf`: sinh hồ sơ, kiểm hồ sơ và code theo các SR, các lệnh công cụ (C-137) | SD-1; SD-2; SD-3; SD-4; SD-5; SD-6; SD-7 | D-26; R-3 |
+| BC-1 | Assurance Case Framework | CLI `acf`: sinh hồ sơ, kiểm hồ sơ và code theo các SR, các lệnh công cụ (C-137); nói bằng từ của ACF, không nhắc tên nền tảng lưu mã (C-156) | SD-1; SD-2; SD-3; SD-4; SD-5; SD-6; SD-7 | D-26; R-3; C-156 |
+| BC-2 | Nền tảng mã | Adapter cho từng nền tảng lưu mã: đọc tệp của một đề xuất thay đổi, lượt chốt trên một phiên bản, thay đổi vào nhánh chính; ghi cấu hình của nền tảng khi cài. Hiện chỉ có adapter GitHub; code còn nằm trong `choice/` và `installation/` tới khi lát dời code xong | SD-8 | C-156; R-2 |
 
 ## Parallel changes
 

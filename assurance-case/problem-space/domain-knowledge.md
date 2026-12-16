@@ -136,7 +136,7 @@ CQ-3 trả mọi mã problem space trong Rationale, và các dòng C mà nó đi
 
 ## 5. Subdomains
 
-Business domain: bảo đảm phần mềm do agent làm (software assurance): chủ dự án tin được phần mềm agent làm ra mà không phải soát (G-1). Chủ dự án chốt ở cổng 1 ngày 12/12/2026 (C-72). Cách chia: nhóm use case cùng người làm, đặt tên theo việc gì (Khononov, `isbn-9781098100124` mục 21, 194).
+Business domain: bảo đảm phần mềm do agent làm (software assurance): chủ dự án tin được phần mềm agent làm ra mà không phải soát (G-1). Chủ dự án chốt ở cổng 1 ngày 12/12/2026 (C-72); thêm SD-8 ngày 16/12/2026 (C-156). Cách chia: nhóm use case cùng người làm, đặt tên theo việc gì (Khononov, `isbn-9781098100124` mục 21, 194).
 
 | ID | Subdomain | Type (core, supporting, generic) | Rationale | Source |
 |---|---|---|---|---|
@@ -147,6 +147,7 @@ Business domain: bảo đảm phần mềm do agent làm (software assurance): c
 | SD-5 | Lập kế hoạch giao: chia lát, xếp thứ tự | supporting | C-69 | C-72 |
 | SD-6 | Đánh giá mã: tìm nợ, thử test bằng đột biến | generic | R-8 | C-72 |
 | SD-7 | Đưa tới người dùng: cài đặt, hướng dẫn | generic | G-2; R-7 | C-72 |
+| SD-8 | Lưu trữ mã và duyệt thay đổi: nơi giữ nhánh chính, nhận đề xuất thay đổi, ghi lượt duyệt, chạy bước kiểm | generic | ACF dùng mà không làm: mỗi khách một nền tảng, và lõi không được phụ thuộc bên thứ ba; R-2 | C-156 |
 
 ## 6. Unknowns
 
