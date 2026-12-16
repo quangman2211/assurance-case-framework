@@ -85,3 +85,5 @@ Lời chủ dự án và các bên liên quan, ghi nguyên văn (C-100 tới C-1
 | ST-79 | 16/12/2026 | owner | approval | Theo đề xuất | C-155 |
 | ST-80 | 16/12/2026 | owner | proposal | github là 1 mối quan hệ khác. Làm sao sản phẩm của chúng ta phải phụ thuộc vào 1 bên thứ 3?. Nếu khách không dùng github thì sao | C-156 |
 | ST-81 | 16/12/2026 | owner | approval | A | C-156 |
+| ST-82 | 16/12/2026 | owner | proposal | PR 210 không cần merge nữa. Đã thay đổi quyết định rồi | C-155 |
+| ST-83 | 16/12/2026 | owner | approval | Đúng, để nguyên | C-155 |
