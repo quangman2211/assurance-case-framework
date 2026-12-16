@@ -3,7 +3,8 @@
 //! có bảo vệ nhánh, check của SR-69 đỏ vẫn merge được: lần quét này là chỗ phát hiện, sau
 //! merge, không chặn trước (KL-59).
 
-use crate::choice::approval::{self, in_trust_root, Api};
+use crate::choice::owner_approval;
+use crate::code_hosting::github::approval::{self, Api, Github};
 use crate::json::Value;
 
 /// Workflow gọi `acf guard approval` ở sự kiện `pull_request_target` (SR-69).
@@ -14,7 +15,7 @@ fn s<'a>(v: &'a Value, k: &str) -> &'a str {
 }
 
 /// Lần chạy workflow SR-69 cho PR `number` ở đúng head `head` có kết luận `success`.
-fn check_green(runs: &[Value], number: f64, head: &str) -> bool {
+pub(crate) fn check_green(runs: &[Value], number: f64, head: &str) -> bool {
     let mut found = None;
     for r in runs {
         let mine = matches!(r.get("pull_requests"), Some(Value::Arr(ps)) if ps.iter().any(|p| {
@@ -31,7 +32,7 @@ fn check_green(runs: &[Value], number: f64, head: &str) -> bool {
 
 /// Mọi lần chạy `pull_request_target` của workflow SR-69 (mới trước). Workflow chưa có
 /// thì danh sách rỗng, nên mọi PR đều thiếu check.
-fn workflow_runs(api: &dyn Api, repo: &str, since: &str) -> Result<Vec<Value>, String> {
+pub(crate) fn workflow_runs(api: &dyn Api, repo: &str, since: &str) -> Result<Vec<Value>, String> {
     let wf = APPROVAL_WORKFLOW.rsplit('/').next().unwrap_or("");
     let mut out = Vec::new();
     for page in 1.. {
@@ -55,58 +56,9 @@ fn workflow_runs(api: &dyn Api, repo: &str, since: &str) -> Result<Vec<Value>, S
     Ok(out)
 }
 
-/// Các dòng báo cho PR đã merge vào `main` từ `since`.
-fn merged_prs(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<String>, String> {
-    let runs = workflow_runs(api, repo, since)?;
-    let cfg = trust_config(api, repo, main)?;
-    let mut out = Vec::new();
-    for p in approval::list(api, &format!("repos/{repo}/pulls?state=closed&base={main}"))? {
-        let merged = s(&p, "merged_at");
-        // So theo ngày (10 ký tự đầu của thời điểm ISO).
-        if merged.is_empty() || merged.get(..10).unwrap_or(merged) < since {
-            continue;
-        }
-        let Some(Value::Num(n)) = p.get("number") else {
-            continue;
-        };
-        let head = p.get("head").map(|h| s(h, "sha")).unwrap_or("");
-        // Chỉ PR chạm gốc tin cậy mới cần xếp và đọc lượt duyệt (đỡ gọi API cho mọi PR).
-        let ok = if touches_trust_root(api, repo, *n, &cfg)? {
-            let (text, ok) = approval::run(api, repo, &format!("{n}"), Some(head))?;
-            Some((text, ok))
-        } else {
-            None
-        };
-        if let Some((text, false)) = ok {
-            let why = text
-                .lines()
-                .last()
-                .unwrap_or("")
-                .trim_start_matches("approval: ");
-            out.push(format!("PR #{n}: {why}"));
-        }
-        if !check_green(&runs, *n, head) {
-            out.push(format!(
-                "PR #{n}: no green run of {APPROVAL_WORKFLOW} on {head}"
-            ));
-        }
-    }
-    Ok(out)
-}
-
-/// `acf.toml` của nhánh chính, cho danh sách gốc tin cậy.
-fn trust_config(api: &dyn Api, repo: &str, main: &str) -> Result<crate::config::Config, String> {
-    let toml = approval::content(api, repo, "acf.toml", main)?.ok_or(approval::no_toml(main))?;
-    crate::config::parse(&toml).map_err(|(l, m)| format!("acf.toml:{l}: {m}"))
-}
-
-/// PR `n` đổi (hay đổi tên) một tệp gốc tin cậy. Số tệp đọc được phải bằng `changed_files`.
-fn touches_trust_root(
-    api: &dyn Api,
-    repo: &str,
-    n: f64,
-    cfg: &crate::config::Config,
-) -> Result<bool, String> {
+/// Mọi đường dẫn PR `n` đổi (gồm tên cũ khi đổi tên). Số tệp đọc được phải bằng
+/// `changed_files`.
+pub(crate) fn changed_paths(api: &dyn Api, repo: &str, n: &str) -> Result<Vec<String>, String> {
     let p = api.get(&format!("repos/{repo}/pulls/{n}"))?;
     let Some(Value::Num(count)) = p.get("changed_files") else {
         return Err(format!("pull request {n} has no changed_files"));
@@ -118,11 +70,35 @@ fn touches_trust_root(
             files.len()
         ));
     }
-    Ok(files.iter().any(|f| {
-        [s(f, "filename"), s(f, "previous_filename")]
-            .iter()
-            .any(|p| !p.is_empty() && in_trust_root(cfg, p))
-    }))
+    Ok(files
+        .iter()
+        .flat_map(|f| [s(f, "filename"), s(f, "previous_filename")])
+        .filter(|p| !p.is_empty())
+        .map(String::from)
+        .collect())
+}
+
+/// PR đã merge vào `main` từ `since`: (số, head).
+pub(crate) fn merged_prs(
+    api: &dyn Api,
+    repo: &str,
+    main: &str,
+    since: &str,
+) -> Result<Vec<(String, String)>, String> {
+    let mut out = Vec::new();
+    for p in approval::list(api, &format!("repos/{repo}/pulls?state=closed&base={main}"))? {
+        let merged = s(&p, "merged_at");
+        // So theo ngày (10 ký tự đầu của thời điểm ISO).
+        if merged.is_empty() || merged.get(..10).unwrap_or(merged) < since {
+            continue;
+        }
+        let Some(Value::Num(n)) = p.get("number") else {
+            continue;
+        };
+        let head = p.get("head").map(|h| s(h, "sha")).unwrap_or("");
+        out.push((format!("{n}"), head.to_string()));
+    }
+    Ok(out)
 }
 
 /// Tệp mà commit `sha` đổi (gồm tên cũ khi đổi tên), đọc hết các trang. API trả tối đa 3000
@@ -210,8 +186,13 @@ fn history_of(api: &dyn Api, repo: &str, sha: &str) -> Result<Vec<String>, Strin
 /// Lần đẩy lên `main` từ `since` mà không phải merge PR (theo lịch sử hoạt động GitHub ghi,
 /// thời điểm do GitHub đặt, người đẩy không sửa được): force push thì báo; commit được đẩy
 /// mà chạm gốc tin cậy thì báo.
-fn pushes(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<String>, String> {
-    let cfg = trust_config(api, repo, main)?;
+pub(crate) fn pushes(
+    api: &dyn Api,
+    repo: &str,
+    main: &str,
+    since: &str,
+    root: &dyn Fn(&str) -> bool,
+) -> Result<Vec<String>, String> {
     let history = api.get_all(&format!(
         "repos/{repo}/activity?ref=refs/heads/{main}&per_page=100"
     ))?;
@@ -271,7 +252,7 @@ fn pushes(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<Stri
         for sha in shas {
             let touched: Vec<String> = commit_files(api, repo, &sha)?
                 .into_iter()
-                .filter(|p| in_trust_root(&cfg, p))
+                .filter(|p| root(p))
                 .collect();
             if !touched.is_empty() {
                 out.push(format!(
@@ -286,23 +267,7 @@ fn pushes(api: &dyn Api, repo: &str, main: &str, since: &str) -> Result<Vec<Stri
 
 /// Quét `repo` từ ngày `since` (YYYY-MM-DD): (lời in, số dòng báo).
 pub fn audit(api: &dyn Api, repo: &str, since: &str) -> Result<(String, usize), String> {
-    if !crate::config::date(since) {
-        return Err(format!("--since {since}: must be a date YYYY-MM-DD"));
-    }
-    let r = api.get(&format!("repos/{repo}"))?;
-    let main = r
-        .get("default_branch")
-        .and_then(Value::as_str)
-        .ok_or("no default branch")?;
-    let mut lines = merged_prs(api, repo, main, since)?;
-    lines.extend(pushes(api, repo, main, since)?);
-    let mut text: String = lines.iter().map(|l| format!("{l}\n")).collect();
-    text += &format!(
-        "audit: {} — {} finding(s) on {main} since {since}\n",
-        if lines.is_empty() { "green" } else { "red" },
-        lines.len()
-    );
-    Ok((text, lines.len()))
+    owner_approval::audit(&Github::new(api, repo), since)
 }
 
 #[cfg(test)]
@@ -521,7 +486,8 @@ mod tests {
         assert!(audit(&repo(), "u/r", "15/12/2026").is_err());
         // Mốc là ngày 16: PR 4 (merge ngày 15) không còn trong lần quét.
         let late = merged_prs(&repo(), "u/r", "main", "2026-12-16").unwrap();
-        assert!(!late.iter().any(|l| l.contains("PR #4")), "{late:?}");
+        assert!(!late.iter().any(|(n, _)| n == "4"), "{late:?}");
+        assert!(late.iter().any(|(n, _)| n == "1"), "{late:?}");
         // Chưa có workflow SR-69 (404): mọi PR merge đều thiếu check.
         let mut f = repo();
         f.0.remove(RUNS);

@@ -1,11 +1,14 @@
-//! SR-69 (C-153, C-154): `acf guard approval <owner>/<repo> <PR>` xếp từng tệp gốc tin
-//! cậy mà PR đổi thành "không đổi hành vi phép kiểm" hay "cần chủ dự án", rồi đỏ khi có
-//! tệp cần chủ dự án mà chưa có lượt duyệt của chủ dự án trên head của PR. Máy xếp, agent
-//! không tự khai; dạng nào máy không nhận ra chắc thì là cần chủ dự án.
+//! SR-69 (C-153, C-154), adapter GitHub (BC-2, C-156): `acf guard approval <owner>/<repo>
+//! <PR>` đọc pull request (change proposal), review (owner approval) và CODEOWNERS (code
+//! owner) qua API, rồi để `crate::choice::owner_approval` xếp. Phần riêng GitHub: tệp
+//! `.github/` và CODEOWNERS thuộc trust root; workflow chỉ đổi ghim Action ACF là trung tính
+//! khi tag và SHA đúng.
 //!
 //! Mọi dữ liệu đọc qua API (`gh api`), không đọc cây làm việc: workflow chạy ở sự kiện
 //! `pull_request_target`, không checkout code của PR.
 
+use crate::choice::owner_approval::{self, ChangeProposal, ChangedFile, CodeHosting};
+#[cfg(test)]
 use crate::config::Config;
 use crate::json::{self, Value};
 use std::process::Command;
@@ -13,13 +16,11 @@ use std::process::Command;
 // Cách đọc CODEOWNERS dùng chung với `guard` (tệp khoá), để hai bên hiểu mẫu như nhau.
 use crate::choice::who::codeowners;
 
-/// Gốc tin cậy chung với `guard` (SR-2): sửa bộ check giữ R-2 cũng cần chủ dự án.
-const TRUST_ROOTS: &[&str] = &["acf.toml", ".github/", "acf/guard/"];
-
 /// Repo ACF: Action gọi trong `uses:` và nơi kiểm tag, nhánh chính.
 pub const ACF_REPO: &str = "quangman2211/assurance-case-framework";
 
-/// Cách xếp một tệp.
+/// Cách xếp một tệp trên GitHub, cho test: luật chung, hay đổi ghim chưa hỏi API.
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum Verdict {
     Neutral(String),
@@ -100,84 +101,37 @@ impl Api for Gh {
     }
 }
 
-/// Tệp thuộc gốc tin cậy (SR-2): `acf.toml`, `.github/`, `acf/guard/`, tệp CODEOWNERS,
-/// `locked_files`.
+/// Trust root trên GitHub (SR-2): phần chung của ACF, cộng `.github/` và tệp CODEOWNERS
+/// (cách `owner_approval::run` gộp hai phần, cho test).
+#[cfg(test)]
 pub fn in_trust_root(cfg: &Config, path: &str) -> bool {
-    TRUST_ROOTS
-        .iter()
-        .any(|r| path == *r || (r.ends_with('/') && path.starts_with(r)))
-        || path == "CODEOWNERS"
-        || path == "docs/CODEOWNERS"
-        || cfg.locked_files.iter().any(|l| {
-            let l = l.trim_start_matches('/');
-            path == l || (l.ends_with('/') && path.starts_with(l))
-        })
+    owner_approval::trust_root(cfg, path) || github_trust_root(path)
 }
 
-/// Xếp một tệp theo trạng thái PR (`added`, `modified`, …) và hai bản.
+/// Tệp riêng của GitHub thuộc trust root.
+fn github_trust_root(path: &str) -> bool {
+    path.starts_with(".github/") || path == "CODEOWNERS" || path == "docs/CODEOWNERS"
+}
+
+/// Xếp một tệp theo trạng thái PR (`added`, `modified`, …) và hai bản: luật chung, rồi ghim
+/// Action ACF trong workflow (cách `Github::platform_verdict` xếp, trước khi hỏi API).
+#[cfg(test)]
 pub fn classify(path: &str, status: &str, before: &str, after: &str) -> Verdict {
-    if status != "modified" {
-        return Verdict::Owner(format!("file {status}"));
-    }
-    if before == after {
-        return Verdict::Owner("mode or other change with the same text".into());
-    }
-    if path == "acf.toml" {
-        return toml_verdict(before, after);
-    }
-    if path == "acf/Cargo.toml" && only_package_version(before, after) {
-        return Verdict::Neutral("only the version of [package] changed".into());
-    }
-    if path.starts_with(".github/workflows/") {
-        if let Some(p) = pin_changes(before, after) {
-            return Verdict::Pins(p);
-        }
-    }
-    Verdict::Owner("change that may make a check run differently".into())
-}
-
-/// `acf.toml`: trung tính khi chỉ thêm đường dẫn vào `locked_files`.
-fn toml_verdict(before: &str, after: &str) -> Verdict {
-    let (Ok(b), Ok(a)) = (crate::config::parse(before), crate::config::parse(after)) else {
-        return Verdict::Owner("acf.toml does not parse".into());
-    };
-    let added = a.locked_files.len() > b.locked_files.len()
-        && b.locked_files.iter().all(|l| a.locked_files.contains(l));
-    let rest_same = Config {
-        locked_files: b.locked_files.clone(),
-        ..a
-    } == b;
-    if added && rest_same {
-        Verdict::Neutral("only paths added to locked_files".into())
-    } else {
-        Verdict::Owner("acf.toml changed beyond adding to locked_files".into())
+    match owner_approval::sort(path, status, before, after) {
+        Some(owner_approval::Verdict::Neutral(w)) => Verdict::Neutral(w),
+        Some(owner_approval::Verdict::Owner(w)) => Verdict::Owner(w),
+        None => match pin_changes_in(path, before, after) {
+            Some(p) => Verdict::Pins(p),
+            None => Verdict::Owner("change that may make a check run differently".into()),
+        },
     }
 }
 
-/// Mỗi dòng khác nhau đều là khoá `version` trong bảng `[package]`, số dòng giữ nguyên.
-fn only_package_version(before: &str, after: &str) -> bool {
-    let (b, a): (Vec<&str>, Vec<&str>) = (before.lines().collect(), after.lines().collect());
-    if b.len() != a.len() {
-        return false;
-    }
-    let mut table = "";
-    let mut changed = 0;
-    for (x, y) in b.iter().zip(&a) {
-        if x.trim_start().starts_with('[') {
-            if x != y {
-                return false;
-            }
-            table = x.trim();
-        }
-        if x != y {
-            let key = |l: &str| l.split('=').next().unwrap_or("").trim().to_string();
-            if table != "[package]" || key(x) != "version" || key(y) != "version" {
-                return false;
-            }
-            changed += 1;
-        }
-    }
-    changed > 0
+/// Đổi ghim Action ACF trong một workflow, nếu đó là thay đổi duy nhất.
+fn pin_changes_in(path: &str, before: &str, after: &str) -> Option<Vec<(Pin, Pin)>> {
+    path.starts_with(".github/workflows/")
+        .then(|| pin_changes(before, after))
+        .flatten()
 }
 
 /// Đọc một dòng `uses: quangman2211/assurance-case-framework@…`.
@@ -397,12 +351,6 @@ pub(crate) fn content(
     }
 }
 
-/// Repo chưa có `acf.toml` ở nhánh mặc định: SR-69 không biết tệp khoá nào, nên mọi PR
-/// đều dừng (mã 2). Lời báo chỉ cách tạo.
-pub(crate) fn no_toml(main: &str) -> String {
-    format!("no acf.toml on {main}: SR-69 reads its locked_files; add acf.toml to {main} (`acf init` writes one) and run this check again")
-}
-
 /// Vì sao API nội dung không trả chữ của một đường dẫn: thư mục (mảng), symlink hay
 /// submodule (`type`), hay tệp quá 1 MB (`encoding` là `none`).
 fn unreadable(v: &Value) -> String {
@@ -432,83 +380,168 @@ fn url_path(path: &str) -> String {
         .collect()
 }
 
-/// Xếp một tệp của PR, hỏi API khi là đổi ghim Action ACF.
-fn verdict(api: &dyn Api, repo: &str, f: &Value, refs: (&str, &str)) -> Result<Verdict, String> {
-    let s = |k: &str| f.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-    let (path, status) = (s("filename"), s("status"));
-    let v = if status == "modified" {
-        match (
-            content(api, repo, &path, refs.0)?,
-            content(api, repo, &path, refs.1)?,
-        ) {
-            (Some(b), Some(a)) => classify(&path, &status, &b, &a),
-            _ => Verdict::Owner("content not readable as text".into()),
-        }
-    } else {
-        classify(&path, &status, "", "")
-    };
-    let Verdict::Pins(pins) = v else { return Ok(v) };
-    for (old, new) in &pins {
-        if let Err(why) = pin_ok(api, old, new)? {
-            return Ok(Verdict::Owner(why));
-        }
-    }
-    Ok(Verdict::Neutral("only the ACF Action pin upgraded".into()))
+/// Adapter GitHub của port `CodeHosting` cho một repo.
+pub struct Github<'a> {
+    api: &'a dyn Api,
+    repo: &'a str,
+    /// Lần chạy workflow SR-69, đọc một lần cho cả lần quét.
+    runs: std::cell::RefCell<Option<Vec<Value>>>,
 }
 
-/// Những gì đọc ở PR và nhánh mặc định trước khi xếp tệp.
-struct Pr {
-    head: String,
-    merge_base: String,
-    cfg: Config,
-    owner: Result<String, String>,
-    changed_files: usize,
-}
-
-/// Đọc PR; `expect` là head SHA mà workflow thấy, khác thì lỗi (PR đã đổi giữa chừng).
-fn load(api: &dyn Api, repo: &str, pr: &str, expect: Option<&str>) -> Result<Pr, String> {
-    let p = api.get(&format!("repos/{repo}/pulls/{pr}"))?;
-    let sha = |k: &str| {
-        let v = p.get(k).and_then(|x| x.get("sha")).and_then(Value::as_str);
-        v.map(String::from)
-            .ok_or(format!("pull request has no {k} sha"))
-    };
-    let (head, base) = (sha("head")?, sha("base")?);
-    if expect.is_some_and(|e| e != head) {
-        return Err(format!("head is {head}, not {}", expect.unwrap_or("")));
-    }
-    let changed_files = match p.get("changed_files") {
-        Some(Value::Num(n)) => *n as usize,
-        _ => return Err("pull request has no changed_files".into()),
-    };
-    let cmp = api.get(&format!("repos/{repo}/compare/{base}...{head}"))?;
-    let mb = cmp.get("merge_base_commit").and_then(|c| c.get("sha"));
-    let merge_base = mb
-        .and_then(Value::as_str)
-        .ok_or("no merge base")?
-        .to_string();
-    let r = api.get(&format!("repos/{repo}"))?;
-    let main = r
-        .get("default_branch")
-        .and_then(Value::as_str)
-        .ok_or("no default branch")?;
-    let main = main.to_string();
-    let toml = content(api, repo, "acf.toml", &main)?.ok_or(no_toml(&main))?;
-    let cfg = crate::config::parse(&toml).map_err(|(l, m)| format!("acf.toml:{l}: {m}"))?;
-    let mut owner = Err(format!("no CODEOWNERS on {main}"));
-    for c in [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"] {
-        if let Some(t) = content(api, repo, c, &main)? {
-            owner = owner_of(&t);
-            break;
+impl<'a> Github<'a> {
+    pub fn new(api: &'a dyn Api, repo: &'a str) -> Self {
+        Github {
+            api,
+            repo,
+            runs: std::cell::RefCell::new(None),
         }
     }
-    Ok(Pr {
-        head,
-        merge_base,
-        cfg,
-        owner,
-        changed_files,
-    })
+}
+
+impl CodeHosting for Github<'_> {
+    fn change_proposal(&self, pr: &str, expect: Option<&str>) -> Result<ChangeProposal, String> {
+        let (api, repo) = (self.api, self.repo);
+        let p = api.get(&format!("repos/{repo}/pulls/{pr}"))?;
+        let sha = |k: &str| {
+            let v = p.get(k).and_then(|x| x.get("sha")).and_then(Value::as_str);
+            v.map(String::from)
+                .ok_or(format!("pull request has no {k} sha"))
+        };
+        let (head, base) = (sha("head")?, sha("base")?);
+        if expect.is_some_and(|e| e != head) {
+            return Err(format!("head is {head}, not {}", expect.unwrap_or("")));
+        }
+        let changed_files = match p.get("changed_files") {
+            Some(Value::Num(n)) => *n as usize,
+            _ => return Err("pull request has no changed_files".into()),
+        };
+        let cmp = api.get(&format!("repos/{repo}/compare/{base}...{head}"))?;
+        let mb = cmp.get("merge_base_commit").and_then(|c| c.get("sha"));
+        let merge_base = mb.and_then(Value::as_str).ok_or("no merge base")?;
+        let listed = list(api, &format!("repos/{repo}/pulls/{pr}/files"))?;
+        // API trả tối đa 3000 tệp: đọc thiếu thì không biết tệp trust root nào bị bỏ sót.
+        if listed.len() != changed_files {
+            return Err(format!(
+                "pull request changes {changed_files} files, the API listed {}",
+                listed.len()
+            ));
+        }
+        let files = listed
+            .iter()
+            .map(|f| {
+                let name = |k: &str| f.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+                let prev = name("previous_filename");
+                ChangedFile {
+                    path: name("filename"),
+                    previous: (!prev.is_empty()).then_some(prev),
+                    status: name("status"),
+                }
+            })
+            .collect();
+        Ok(ChangeProposal {
+            version: head,
+            base_version: merge_base.to_string(),
+            files,
+        })
+    }
+
+    fn main_branch(&self) -> Result<String, String> {
+        let r = self.api.get(&format!("repos/{}", self.repo))?;
+        r.get("default_branch")
+            .and_then(Value::as_str)
+            .map(String::from)
+            .ok_or("no default branch".into())
+    }
+
+    fn file(&self, path: &str, version: &str) -> Result<Option<String>, String> {
+        content(self.api, self.repo, path, version)
+    }
+
+    fn code_owner(&self, main: &str) -> Result<Result<String, String>, String> {
+        for c in [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"] {
+            if let Some(t) = content(self.api, self.repo, c, main)? {
+                return Ok(owner_of(&t));
+            }
+        }
+        Ok(Err(format!("no CODEOWNERS on {main}")))
+    }
+
+    fn owner_approval(&self, pr: &str, owner: &str, version: &str) -> Result<bool, String> {
+        let reviews = list(self.api, &format!("repos/{}/pulls/{pr}/reviews", self.repo))?;
+        Ok(approved(&Value::Arr(reviews), owner, version))
+    }
+
+    fn platform_trust_root(&self, path: &str) -> bool {
+        github_trust_root(path)
+    }
+
+    fn platform_verdict(
+        &self,
+        path: &str,
+        before: &str,
+        after: &str,
+    ) -> Result<Option<owner_approval::Verdict>, String> {
+        let Some(pins) = pin_changes_in(path, before, after) else {
+            return Ok(None);
+        };
+        for (old, new) in &pins {
+            if let Err(why) = pin_ok(self.api, old, new)? {
+                return Ok(Some(owner_approval::Verdict::Owner(why)));
+            }
+        }
+        Ok(Some(owner_approval::Verdict::Neutral(
+            "only the ACF Action pin upgraded".into(),
+        )))
+    }
+
+    fn handle(&self, owner: &str) -> String {
+        format!("@{owner}")
+    }
+
+    fn merged_change_proposals(
+        &self,
+        main: &str,
+        since: &str,
+    ) -> Result<Vec<(String, String)>, String> {
+        super::audit::merged_prs(self.api, self.repo, main, since)
+    }
+
+    fn changed_paths(&self, pr: &str) -> Result<Vec<String>, String> {
+        super::audit::changed_paths(self.api, self.repo, pr)
+    }
+
+    fn check_passed(&self, pr: &str, version: &str, since: &str) -> Result<bool, String> {
+        if self.runs.borrow().is_none() {
+            let runs = super::audit::workflow_runs(self.api, self.repo, since)?;
+            *self.runs.borrow_mut() = Some(runs);
+        }
+        let number: f64 = pr
+            .parse()
+            .map_err(|_| format!("pull request {pr}: not a number"))?;
+        let runs = self.runs.borrow();
+        Ok(super::audit::check_green(
+            runs.as_deref().unwrap_or(&[]),
+            number,
+            version,
+        ))
+    }
+
+    fn check_name(&self) -> String {
+        super::audit::APPROVAL_WORKFLOW.into()
+    }
+
+    fn label(&self, pr: &str) -> String {
+        format!("PR #{pr}")
+    }
+
+    fn direct_pushes(
+        &self,
+        main: &str,
+        since: &str,
+        root: &dyn Fn(&str) -> bool,
+    ) -> Result<Vec<String>, String> {
+        super::audit::pushes(self.api, self.repo, main, since, root)
+    }
 }
 
 /// Chạy cho PR `pr` của `repo`: (lời in, xanh).
@@ -518,52 +551,7 @@ pub fn run(
     pr: &str,
     expect: Option<&str>,
 ) -> Result<(String, bool), String> {
-    let p = load(api, repo, pr, expect)?;
-    let files = list(api, &format!("repos/{repo}/pulls/{pr}/files"))?;
-    // API trả tối đa 3000 tệp: đọc thiếu thì không biết tệp gốc tin cậy nào bị bỏ sót.
-    if files.len() != p.changed_files {
-        return Err(format!(
-            "pull request changes {} files, the API listed {}",
-            p.changed_files,
-            files.len()
-        ));
-    }
-    let mut text = String::new();
-    let mut needs = 0;
-    for f in files {
-        let name = |k: &str| f.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-        let (path, prev) = (name("filename"), name("previous_filename"));
-        // Đổi tên ra khỏi gốc tin cậy cũng là chạm gốc tin cậy.
-        if !in_trust_root(&p.cfg, &path) && (prev.is_empty() || !in_trust_root(&p.cfg, &prev)) {
-            continue;
-        }
-        match verdict(api, repo, &f, (&p.merge_base, &p.head))? {
-            Verdict::Neutral(why) => text += &format!("neutral      {path}: {why}\n"),
-            Verdict::Owner(why) => {
-                needs += 1;
-                text += &format!("needs owner  {path}: {why}\n");
-            }
-            Verdict::Pins(_) => unreachable!("verdict resolves pins"),
-        }
-    }
-    let ok = needs == 0 || {
-        let reviews = Value::Arr(list(api, &format!("repos/{repo}/pulls/{pr}/reviews"))?);
-        p.owner
-            .as_deref()
-            .is_ok_and(|o| approved(&reviews, o, &p.head))
-    };
-    let head = &p.head;
-    text += &match (needs, ok, &p.owner) {
-        (0, _, _) => "approval: green — no change to the trust root needs the owner\n".into(),
-        (n, true, Ok(o)) => {
-            format!("approval: green — {n} file(s) need the owner; @{o} approved {head}\n")
-        }
-        (n, _, Ok(o)) => {
-            format!("approval: red — {n} file(s) need the owner; no approval by @{o} on {head}\n")
-        }
-        (n, _, Err(e)) => format!("approval: red — {n} file(s) need the owner; {e}\n"),
-    };
-    Ok((text, ok))
+    owner_approval::run(&Github::new(api, repo), pr, expect)
 }
 
 #[cfg(test)]
