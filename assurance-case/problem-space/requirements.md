@@ -100,6 +100,12 @@ Nhãn chính theo BP-5. "chưa tra" nghĩa là chưa tìm được bộ từ v�
 | reference corpus | bộ não sách; kho nguồn | Các văn bản công khai agent đọc nguyên văn làm nguồn cho ô ① và ② | bộ não | corpus: *Natural Language Annotation for Machine Learning*, `isbn-9781449332693` mục 12; tên ghép đặt mới (C-66) |
 | installation | cài đặt | Đưa `acf` tới máy người dùng và dựng hồ sơ ban đầu để dùng được | `cargo install`, `acf init` | `oreilly-0672321823` mục 21 đoạn 1, mục 26 đoạn 1 (installation of software), agent `kiem_doan` khớp 14/12/2026 |
 | public / private, fact / choice | ô ①②③④ | Hai trục chia khoảng trống thông tin: công khai hay riêng, sự thật hay lựa chọn | | 4Ô; đặt mới |
+| change proposal | đề xuất thay đổi; pull request (GitHub); merge request (GitLab) | Một thay đổi đưa vào nhánh chính để duyệt trước khi gộp | một PR trên GitHub | coined (C-158): sách dùng "pull request" làm từ chung và coi "merge request" là tên của GitLab cho cùng việc, `isbn-9781633438125` mục 37 đoạn 3 |
+| owner approval | lượt chốt của chủ dự án | Lượt duyệt của chủ dự án trên đúng một phiên bản (commit) của một change proposal; phiên bản mới thì lượt cũ không còn tính | lượt APPROVED của chủ dự án trên head của PR | coined (C-158); gần với lượt duyệt bị gỡ khi có commit mới, `isbn-9781801813358` mục 573 đoạn 1 |
+| direct push | đẩy thẳng | Thay đổi vào nhánh chính không qua change proposal | push lên `master` | `isbn-9781836206057` mục 164 đoạn 1 |
+| trust root | gốc tin cậy | Nghĩa riêng của ACF: nhóm tệp mà bước kiểm dựa vào (cấu hình `acf`, bước CI, danh sách code owner); sửa cần owner approval. Khác "root of trust" trong bảo mật (điểm neo của chuỗi bảo mật): trust root của ACF là một nhóm tệp trong repo, không phải thành phần hay khoá neo một chuỗi mật mã | `acf.toml`, `.github/`, `acf/guard/` | nghĩa riêng (C-158); "root of trust": `isbn-9781394254699` mục 332 đoạn 1 |
+| code owner | người giữ tệp | Người phải duyệt thay đổi chạm vào một nhóm tệp | dòng `/acf.toml @chủ-dự-án` trong CODEOWNERS | `isbn-9781633438781` mục 191 đoạn 2; `isbn-9781801813358` mục 470 |
+| code hosting | lưu trữ mã | Nơi giữ nhánh chính, nhận change proposal, ghi lượt duyệt, chạy bước kiểm (SD-8) | GitHub, GitLab | `isbn-9781491911204` mục 199 đoạn 1; `isbn-9781484258507` mục 39 đoạn 1 |
 
 ## 6. Assessments
 

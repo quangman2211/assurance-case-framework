@@ -90,3 +90,5 @@ Lời chủ dự án và các bên liên quan, ghi nguyên văn (C-100 tới C-1
 | ST-84 | 16/12/2026 | owner | approval | Tách cả bốn phần: duyệt, khoá tệp, CI, phát hành | C-157 |
 | ST-85 | 16/12/2026 | owner | approval | Chia bốn lát theo bốn phần | C-157 |
 | ST-86 | 16/12/2026 | owner | approval | A | C-157 |
+| ST-87 | 16/12/2026 | owner | approval | Đồng ý đề xuất | C-158 |
+| ST-88 | 16/12/2026 | owner | approval | Giữ trust root | C-158 |
