@@ -97,6 +97,12 @@ Codes (G, R, K…) stay the same in every language.
 | design constraint | CO | none | ràng buộc thiết kế | A place where the how must be stated; comes with a rationale | INCOSE `isbn-9781394152742` section 104; Wiegers `oreilly-0735622671` section 126 |
 | rationale | | none | vì sao, lý do | A sentence saying why a requirement or constraint exists | as above |
 | trace | | `schema:isBasedOn` | gốc | A solution-space row pointing to a problem-space row | schema.org (`isBasedOn`) |
+| change proposal | | none | đề xuất thay đổi | A change put forward to the main branch for review before it is merged; a pull request on GitHub, a merge request on GitLab | coined (C-158); books use "pull request" as the general word, `isbn-9781633438125` section 37 |
+| owner approval | | none | lượt chốt của chủ dự án | The owner's approval on exactly one version (commit) of a change proposal; a new version voids it | coined (C-158); close to approvals dismissed on new commits, `isbn-9781801813358` section 573 |
+| direct push | | none | đẩy thẳng | A change that reaches the main branch without a change proposal | `isbn-9781836206057` section 164 |
+| trust root | | none | gốc tin cậy | ACF's own sense: the files the checks rely on (`acf` config, CI steps, the code owner list); changing them needs an owner approval. Not the security term "root of trust" (hardware) | own sense (C-158); "root of trust": `isbn-9781394254699` section 332 |
+| code owner | | none | người giữ tệp | The person who must approve changes that touch a set of files | `isbn-9781633438781` section 191; `isbn-9781801813358` section 470 |
+| code hosting | | none | lưu trữ mã | Where the main branch is kept, change proposals are received, approvals are recorded and checks run (SD-8) | `isbn-9781491911204` section 199; `isbn-9781484258507` section 39 |
 
 ## Choices (four quadrants)
 
