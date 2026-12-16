@@ -60,5 +60,5 @@ Mỗi lần thay một thành phần bằng cách dựng cái mới bên cạnh 
 | ID | Replacee | Replacer | Rationale | Closes with | Status |
 |---|---|---|---|---|---|
 | PC-1 | `checks/src/main.rs` (các module luật nó dùng riêng giữ nguyên chỗ, nay `acf` nạp: coldread, docread, json, mutants, naming, snapshots, who) | `checks/src/bin/acf.rs` | C-109 | SL-2e | closed |
-| PC-2 | `acf/src/choice/approval.rs`, `acf/src/choice/audit.rs` (đọc lượt duyệt và quét sau merge qua API GitHub) | port bằng từ của ACF ở BC-1 và adapter GitHub của BC-2 (tên thư mục theo prefLabel của SD-8, chủ dự án đặt ở SL-7) | D-31 | SL-7 | open |
-| PC-3 | phần đọc CODEOWNERS của `acf/src/choice/who.rs` và phần ghi `.github/` của `acf/src/installation/install.rs` | port người giữ tệp gốc tin cậy ở BC-1 và adapter GitHub của BC-2 | D-31 | SL-8 | open |
+| PC-2 | `acf/src/choice/approval.rs`; `acf/src/choice/audit.rs` | port bằng từ của ACF ở BC-1 và adapter GitHub (đọc lượt duyệt, quét sau merge) của BC-2; tên thư mục theo prefLabel của SD-8, chủ dự án đặt ở SL-7 | D-31 | SL-7 | open |
+| PC-3 | `acf/src/choice/who.rs#for_path`; `acf/src/installation/install.rs#codeowners`; `acf/src/installation/install.rs#workflow`; `acf/src/installation/install.rs#protection_command` | port người giữ tệp gốc tin cậy ở BC-1 và adapter GitHub (đọc CODEOWNERS, ghi `.github/` khi cài) của BC-2 | D-31 | SL-8 | open |
